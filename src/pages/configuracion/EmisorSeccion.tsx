@@ -77,7 +77,8 @@ function FormularioEmisor({ emisor }: { emisor: Emisor }) {
   // y sugiere el inicio de actividades.
   const [camposArca, setCamposArca] = useState<CampoArca[]>(emisor.camposDeArca ?? []);
   const sincronizar = useMutation({
-    meta: { exito: 'Datos sincronizados con ARCA.', error: 'No se pudo sincronizar con ARCA.' },
+    // Corre sola al abrir la pantalla: sin toast de éxito (el usuario no hizo nada) ni de error (no bloquea).
+    meta: { error: false },
     mutationFn: () =>
       pedir<{ camposDeArca: CampoArca[]; inicioActividadesSugerido: string | null }>('/configuracion/emisor/sincronizar-arca', 'POST'),
     onSuccess: (r) => {

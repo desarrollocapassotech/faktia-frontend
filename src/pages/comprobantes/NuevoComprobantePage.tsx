@@ -47,7 +47,9 @@ export function NuevoComprobantePage() {
   // `?modo=masiva` sin tipo (link viejo de Creación masiva) es una factura.
   const clase = (params.get('tipo') ?? (modoUrl === 'una' || modoUrl === 'masiva' ? 'factura' : null)) as Clase | null;
   const claseValida = clase && CLASES.some((c) => c.id === clase) ? clase : null;
-  const modo = claseValida && MODOS[claseValida].some((m) => m.id === modoUrl) ? (modoUrl as Modo) : null;
+  // Si el tipo tiene una sola forma habilitada (lo común), se salta ese paso y va directo al formulario.
+  const unicaForma = claseValida && MODOS[claseValida].length === 1 ? MODOS[claseValida][0].id : null;
+  const modo = claseValida && MODOS[claseValida].some((m) => m.id === modoUrl) ? (modoUrl as Modo) : unicaForma;
 
   function elegir(nuevaClase: Clase | null, nuevoModo: Modo | null) {
     const p: Record<string, string> = {};
@@ -61,7 +63,7 @@ export function NuevoComprobantePage() {
   const migas = [
     { texto: 'Comprobantes', a: '/comprobantes' },
     ...(elegidaClase ? [{ texto: 'Nuevo comprobante', a: '/comprobantes/nuevo' }] : []),
-    { texto: elegidaClase ? `${elegidaClase.titulo}${elegidoModo ? ` · ${elegidoModo.titulo.toLowerCase()}` : ''}` : 'Nuevo comprobante' },
+    { texto: elegidaClase ? `${elegidaClase.titulo}${elegidoModo && !unicaForma ? ` · ${elegidoModo.titulo.toLowerCase()}` : ''}` : 'Nuevo comprobante' },
   ];
 
   return (
@@ -83,7 +85,7 @@ export function NuevoComprobantePage() {
         <>
           <div className="flex flex-wrap items-center gap-3">
             <Selector opciones={CLASES} elegida={claseValida} onElegir={(c) => elegir(c, null)} etiqueta="Tipo de comprobante" />
-            <Selector opciones={MODOS[claseValida]} elegida={modo} onElegir={(m) => elegir(claseValida, m)} etiqueta="Forma" />
+            {!unicaForma && <Selector opciones={MODOS[claseValida]} elegida={modo} onElegir={(m) => elegir(claseValida, m)} etiqueta="Forma" />}
           </div>
           {modo === 'una' && (
             <EditorComprobante
@@ -141,7 +143,7 @@ function Tarjetas<T extends string>({
               <span className="block text-2xl font-semibold text-fk-fiordo lg:text-3xl">{o.titulo}</span>
               <span className="mt-2 block text-base text-fk-gris-texto">{o.ayuda}</span>
             </span>
-            {a && (
+            {a && a.opciones.length > 1 && (
               <span className="relative z-10 flex flex-wrap justify-center gap-2">
                 {a.opciones.map((m) => (
                   <button

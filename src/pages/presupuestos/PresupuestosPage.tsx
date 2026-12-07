@@ -1,13 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, CircleCheck, CircleX, Clock, Copy, Eye, FilePen, FileText, Layers, Pencil, Plus, Send, type LucideIcon } from 'lucide-react';
+import { BookOpen, CircleCheck, CircleX, Clock, Eye, FilePen, FileText, Layers, Pencil, Plus, Send, type LucideIcon } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
 import { AlertaError, BotonIcono, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
 import { dinero, ESTADOS_PRESUPUESTO, fecha } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
-import { confirmarCambioEstado, confirmarDuplicado } from '@/pages/presupuestos/confirmaciones';
 import type { EstadoPresupuesto, PresupuestoResumen } from '@/lib/tipos';
 import { toast } from '@/lib/toasts';
 import { useApi } from '@/lib/useApi';
@@ -56,42 +55,13 @@ function ordenarPresupuestos(lista: PresupuestoResumen[], orden: { por: OrdenPre
   });
 }
 
-type CambioEstado = 'ENVIADO' | 'ACEPTADO' | 'RECHAZADO';
-const MENSAJES_ESTADO: Record<CambioEstado, string> = {
-  ENVIADO: 'Presupuesto marcado como enviado.',
-  ACEPTADO: 'Presupuesto aceptado.',
-  RECHAZADO: 'Presupuesto rechazado.',
-};
-
 /**
- * Acciones por fila. Siempre están los seis íconos (las filas quedan alineadas); los cambios de estado
- * que no corresponden quedan deshabilitados, con las mismas reglas que el detalle del presupuesto.
+ * Acciones por fila: solo abrir y ver el PDF. Enviar, aceptar, rechazar y duplicar están dentro del
+ * presupuesto, así la lista no se llena de botones.
  */
 function AccionesFila({ presupuesto: p }: { presupuesto: PresupuestoResumen }) {
-  const { pedir, verEnPestana } = useApi();
+  const { verEnPestana } = useApi();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const refrescar = () => {
-    void queryClient.invalidateQueries({ queryKey: ['presupuestos'] });
-    void queryClient.invalidateQueries({ queryKey: ['presupuesto', p.id] });
-  };
-
-  const estado = useMutation({
-    meta: { error: 'No se pudo cambiar el estado.' },
-    mutationFn: (e: CambioEstado) => pedir(`/presupuestos/${p.id}/estado`, 'PATCH', { estado: e }),
-    onSuccess: (_r, e) => {
-      toast.exito(MENSAJES_ESTADO[e], p.numero);
-      refrescar();
-    },
-  });
-  const duplicar = useMutation({
-    meta: { exito: 'Presupuesto duplicado.', error: 'No se pudo duplicar el presupuesto.' },
-    mutationFn: () => pedir<{ id: string }>(`/presupuestos/${p.id}/duplicar`, 'POST', { reemplaza: false }),
-    onSuccess: (nuevo) => {
-      refrescar();
-      navigate(`/presupuestos/${nuevo.id}`);
-    },
-  });
 
   async function verPdf() {
     try {
@@ -101,20 +71,11 @@ function AccionesFila({ presupuesto: p }: { presupuesto: PresupuestoResumen }) {
     }
   }
 
-  const conProyecto = Boolean(p.proyectoId);
-  const decidible = !conProyecto && ['BORRADOR', 'ENVIADO', 'VENCIDO'].includes(p.estado);
   const borrador = p.estado === 'BORRADOR';
-  const cargando = (e: CambioEstado) => estado.isPending && estado.variables === e;
-  const cambiar = async (e: CambioEstado) => (await confirmarCambioEstado(p.numero, e)) && estado.mutate(e);
-
   return (
     <div className="flex justify-end gap-1">
       <BotonIcono etiqueta={borrador ? 'Editar' : 'Ver'} icono={borrador ? Pencil : Eye} onClick={() => navigate(`/presupuestos/${p.id}`)} />
       <BotonIcono etiqueta="Ver PDF" icono={FileText} onClick={() => void verPdf()} />
-      <BotonIcono etiqueta="Marcar como enviado" icono={Send} disabled={!borrador || conProyecto || estado.isPending} cargando={cargando('ENVIADO')} onClick={() => void cambiar('ENVIADO')} />
-      <BotonIcono etiqueta="Marcar como aceptado" icono={CircleCheck} disabled={!decidible || estado.isPending} cargando={cargando('ACEPTADO')} onClick={() => void cambiar('ACEPTADO')} />
-      <BotonIcono etiqueta="Marcar como rechazado" icono={CircleX} peligro disabled={!decidible || estado.isPending} cargando={cargando('RECHAZADO')} onClick={() => void cambiar('RECHAZADO')} />
-      <BotonIcono etiqueta="Duplicar" icono={Copy} cargando={duplicar.isPending} onClick={async () => (await confirmarDuplicado(p.numero)) && duplicar.mutate()} />
     </div>
   );
 }
