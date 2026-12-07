@@ -156,3 +156,358 @@
 .fk-texto-formato .c-azul { color: var(--fk-fiordo); }
 .fk-texto-formato .c-verde { color: var(--fk-pino); }
 .fk-texto-formato .c-naranja { color: var(--fk-terracota-texto); }
+
+/* Animaciones de papel (toasts y loader). Para que sean fluidas solo se animan transform y opacity:
+   - El papel "sale" deslizándose desde una boca con overflow oculto (no se anima clip-path).
+   - La sombra (drop-shadow) va en el mismo elemento que se mueve: se pinta una vez y la placa de video
+     lo desplaza sin redibujar. El zigzag (máscara) va en un hijo, quieto respecto del que se mueve.
+   - Sin animaciones con "reducir movimiento". */
+.fk-papel-sombra {
+  filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--fk-grafito) 16%, transparent)) drop-shadow(0 1px 2px color-mix(in srgb, var(--fk-grafito) 12%, transparent));
+  will-change: transform;
+}
+.fk-papel-zigzag {
+  --diente: 7px;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--diente)) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--diente)) var(--diente) repeat-x;
+}
+
+/* Toasts con forma de ticket (components/Toasts.tsx): el ticket sale desde arriba, cae el sello y al
+   cerrarse se "arranca" (gira un poco y se va). La boca deja lugar a los costados y abajo para la sombra. */
+.fk-ticket-boca {
+  overflow: hidden;
+  margin: 0 -16px -24px;
+  padding: 0 16px 24px;
+}
+.fk-ticket-mover {
+  animation: fk-ticket-imprimir 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.fk-ticket-sello {
+  transform: rotate(-8deg);
+  opacity: 0.85;
+  animation: fk-ticket-sellar 300ms cubic-bezier(0.3, 0, 0.6, 1) 420ms both;
+}
+.fk-ticket-salir {
+  will-change: transform, opacity;
+  animation: fk-ticket-arrancar 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes fk-ticket-imprimir {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+@keyframes fk-ticket-sellar {
+  0% { opacity: 0; transform: rotate(-8deg) scale(1.8); }
+  70% { opacity: 0.95; transform: rotate(-8deg) scale(0.94); }
+  100% { opacity: 0.85; transform: rotate(-8deg) scale(1); }
+}
+@keyframes fk-ticket-arrancar {
+  to { opacity: 0; transform: translate(24px, -10px) rotate(4deg); }
+}
+
+/* Loader (Cargando en ui.tsx): una impresora de tickets. El papel sale de la ranura, cae el sello, el
+   ticket se arranca y vuelve a empezar. Ciclo de 2,8 s: igual a CICLO_CARGADOR_MS (lib/cargador.ts). */
+.fk-cargador {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 140px;
+}
+.fk-cargador-ranura {
+  position: relative;
+  z-index: 1;
+  width: 112px;
+  height: 14px;
+  border-radius: 7px;
+  background: var(--fk-fiordo);
+  box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--fk-grafito) 45%, transparent);
+}
+.fk-cargador-boca {
+  overflow: hidden;
+  margin-top: -7px;
+  padding: 0 14px 24px;
+}
+.fk-cargador-mover {
+  animation: fk-cargador-imprimir 2.8s infinite;
+  /* La esquina sigue el ciclo donde lo dejó el loader grande (desfase negativo). */
+  animation-delay: var(--fk-cargador-desfase, 0ms);
+}
+.fk-cargador-papel {
+  --diente: 6px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 84px;
+  height: 112px;
+  padding: 14px 10px calc(var(--diente) + 8px);
+  background: var(--fk-blanco);
+}
+.fk-cargador-logo {
+  width: 18px;
+  height: 18px;
+  margin-bottom: 2px;
+}
+.fk-cargador-linea {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--fk-niebla);
+}
+.fk-cargador-linea-total {
+  height: 7px;
+  background: var(--fk-fiordo);
+}
+.fk-cargador-corte {
+  display: block;
+  margin: 2px 0;
+  border-top: 1.5px dashed var(--fk-borde);
+}
+.fk-cargador-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fk-cargador-sello {
+  position: absolute;
+  right: 8px;
+  top: 12px;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--fk-ok-texto);
+  border-radius: 999px;
+  opacity: 0;
+  transform: rotate(-12deg) scale(1.8);
+  animation: fk-cargador-sellar 2.8s infinite;
+  animation-delay: var(--fk-cargador-desfase, 0ms);
+}
+/* El tilde del sello, dibujado con dos bordes. */
+.fk-cargador-sello::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 3px;
+  width: 6px;
+  height: 10px;
+  border-right: 2px solid var(--fk-ok-texto);
+  border-bottom: 2px solid var(--fk-ok-texto);
+  transform: rotate(40deg);
+}
+/* En chico, abajo a la derecha (CargadorEsquina): termina el ciclo y se desvanece con el ticket. */
+.fk-cargador-esquina {
+  transform: scale(0.5);
+  transform-origin: bottom right;
+  animation: fk-cargador-esquina 2.8s forwards;
+  animation-delay: var(--fk-cargador-desfase, 0ms);
+}
+@keyframes fk-cargador-esquina {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes fk-cargador-imprimir {
+  0% { transform: translateY(-100%); opacity: 1; animation-timing-function: cubic-bezier(0.33, 0, 0.15, 1); }
+  42% { transform: translateY(0); opacity: 1; }
+  80% { transform: translateY(0) rotate(0deg); opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+  100% { transform: translate(8px, 16px) rotate(5deg); opacity: 0; }
+}
+@keyframes fk-cargador-sellar {
+  0%, 46% { opacity: 0; transform: rotate(-12deg) scale(1.8); }
+  54% { opacity: 1; transform: rotate(-12deg) scale(0.92); }
+  60%, 80% { opacity: 0.9; transform: rotate(-12deg) scale(1); }
+  100% { opacity: 0; transform: rotate(-12deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fk-ticket-mover,
+  .fk-ticket-sello,
+  .fk-ticket-salir,
+  .fk-cargador-mover,
+  .fk-cargador-esquina {
+    animation: none;
+  }
+  .fk-cargador-sello { animation: none; opacity: 0.9; transform: rotate(-12deg); }
+}
+
+/* Ilustración del login y el registro (MarcoIngreso): una factura de ejemplo que sale de una ranura
+   al entrar, con un ticket quieto atrás y el sello que cae al final. Solo transform y opacity. */
+.fk-ingreso-ilustracion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 340px;
+}
+.fk-ingreso-ranura {
+  position: relative;
+  z-index: 1;
+  width: 340px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--fk-grafito);
+  box-shadow: inset 0 -5px 0 color-mix(in srgb, var(--fk-fiordo) 45%, var(--fk-grafito));
+}
+.fk-ingreso-boca {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  margin-top: -8px;
+  padding: 0 20px 28px;
+}
+.fk-ingreso-atras {
+  position: absolute;
+  inset: 0 20px 28px;
+  background: color-mix(in srgb, var(--fk-blanco) 22%, transparent);
+  transform: translate(-18px, 16px) rotate(-4deg);
+  transform-origin: top left;
+}
+.fk-ingreso-mover {
+  position: relative;
+  animation: fk-ingreso-imprimir 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+.fk-ingreso-sello {
+  transform: rotate(-8deg);
+  opacity: 0.9;
+  animation: fk-ticket-sellar 320ms cubic-bezier(0.3, 0, 0.6, 1) 1.15s both;
+}
+/* Alto disponible → tamaño de la ilustración (la escala no ocupa lugar: los márgenes negativos lo
+   devuelven). Así entra sin scroll en notebooks y se oculta solo en ventanas muy bajas. */
+@media (max-height: 860px) {
+  .fk-ingreso-escala { margin-block: -40px; transform: scale(0.72); }
+}
+@media (max-height: 560px) {
+  .fk-ingreso-escala { display: none !important; }
+}
+/* Beneficios del panel de marca: lista vertical; en ventanas bajas, grilla de 2 × 2 (una columna si el
+   panel es angosto); en ventanas muy bajas se ocultan. */
+.fk-ingreso-beneficios { gap: 12px; }
+@media (max-height: 820px) {
+  .fk-ingreso-beneficios { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 24px; }
+  .fk-ingreso-beneficio-icono { width: 28px; height: 28px; }
+  .fk-ingreso-beneficios li { font-size: 13px; white-space: nowrap; }
+}
+@media (max-height: 600px) {
+  .fk-ingreso-beneficios { display: none !important; }
+}
+/* Apilada (panel angosto) se achica hacia su borde izquierdo, alineada con el texto. */
+.fk-ingreso-escala { transform-origin: left center; }
+/* Lado a lado (panel ancho, @container del panel de marca): no compite por el alto con el texto, así
+   que va completa y alineada a la derecha; solo se achica en ventanas muy bajas. */
+@container (min-width: 48rem) {
+  .fk-ingreso-escala { transform-origin: right center; margin-block: 0; transform: none; }
+}
+@media (max-height: 620px) {
+  @container (min-width: 48rem) {
+    .fk-ingreso-escala { margin-block: -48px; transform: scale(0.72); }
+  }
+}
+@keyframes fk-ingreso-imprimir {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fk-ingreso-mover,
+  .fk-ingreso-sello {
+    animation: none;
+  }
+}
+
+/* Tablas en celular (< 640 px, ContenedorTabla con movil="tarjetas", el default): cada fila es una
+   tarjeta. La primera celda es el título; las demás llevan el nombre de su columna (data-etiqueta, sale
+   del thead) a la izquierda y el valor a la derecha. Una celda sin etiqueta (acciones, celdas que
+   ocupan varias columnas) va sola, alineada a la derecha. */
+@media (max-width: 639px) {
+  .fk-tabla-movil .fk-tabla {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  .fk-tabla-movil .fk-tabla thead {
+    display: none;
+  }
+  .fk-tabla-movil .fk-tabla tbody {
+    display: block;
+  }
+  .fk-tabla-movil .fk-tabla tbody tr {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--fk-borde);
+  }
+  .fk-tabla-movil .fk-tabla tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .fk-tabla-movil .fk-tabla tbody td {
+    display: block;
+    height: auto;
+    padding: 0 !important;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .fk-tabla-movil .fk-tabla tbody td::before {
+    content: attr(data-etiqueta);
+    float: left;
+    margin-right: 16px;
+    padding-top: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fk-gris-texto);
+    text-align: left;
+  }
+  .fk-tabla-movil .fk-tabla tbody td::after {
+    content: '';
+    display: table;
+    clear: both;
+  }
+  .fk-tabla-movil .fk-tabla tbody td[data-etiqueta='']::before {
+    content: none;
+  }
+  /* Título de la tarjeta. */
+  .fk-tabla-movil .fk-tabla tbody td:first-child {
+    order: -1;
+    text-align: left;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .fk-tabla-movil .fk-tabla tbody td:first-child::before {
+    content: none;
+  }
+  /* Acciones al pie de la tarjeta. */
+  .fk-tabla-movil .fk-tabla tbody td[data-etiqueta='']:last-child:not(:first-child) {
+    margin-top: 4px;
+  }
+  .fk-tabla-movil .fk-tabla tbody td[colspan] {
+    text-align: left;
+  }
+}
+
+/* Barra de acciones de formularios largos (BarraAcciones en ui.tsx): fija abajo en celular, con los
+   botones repartiendo el ancho y la zona de la barra de gestos libre. */
+@media (max-width: 639px) {
+  .fk-barra-acciones {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    margin-inline: -1rem;
+    padding: 12px 1rem calc(12px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--fk-blanco-roto) 96%, transparent);
+    border-top: 1px solid var(--fk-borde);
+  }
+  .fk-barra-acciones > * {
+    flex-grow: 1;
+  }
+  /* Textos (ej.: "Hay cambios sin guardar") en su propio renglón. */
+  .fk-barra-acciones > span {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+
+/* Un <fieldset> por defecto no se achica por debajo de su contenido (min-width: min-content) y genera
+   scroll horizontal en celular: que se comporte como cualquier contenedor. */
+fieldset {
+  min-width: 0;
+}

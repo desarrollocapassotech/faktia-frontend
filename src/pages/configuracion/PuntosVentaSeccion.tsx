@@ -5,6 +5,8 @@ import { AlertaError, Aviso, Boton, BotonIcono, Campo, Cargando, ContenedorTabla
 import { ambienteTexto } from '@/lib/formato';
 import type { Ambiente, Emisor, PuntoVenta } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
+import { toast } from '@/lib/toasts';
+import { confirmar } from '@/lib/confirmar';
 
 export function PuntosVentaSeccion() {
   const { pedir } = useApi();
@@ -13,8 +15,12 @@ export function PuntosVentaSeccion() {
   const emisor = useQuery({ queryKey: ['emisor'], queryFn: () => pedir<Emisor>('/configuracion/emisor') });
 
   const cambiarActivo = useMutation({
+    meta: { error: 'No se pudo cambiar el punto de venta.' },
     mutationFn: (pv: PuntoVenta) => pedir<PuntoVenta>(`/configuracion/puntos-venta/${pv.id}`, 'PATCH', { activo: !pv.activo }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['puntos-venta'] }),
+    onSuccess: (_r, pv) => {
+      toast.exito(pv.activo ? 'Punto de venta desactivado.' : 'Punto de venta activado.');
+      return queryClient.invalidateQueries({ queryKey: ['puntos-venta'] });
+    },
   });
 
   if (puntos.error) return <AlertaError error={puntos.error} />;
@@ -62,7 +68,13 @@ export function PuntosVentaSeccion() {
                           icono={pv.activo ? PowerOff : Power}
                           peligro={pv.activo}
                           cargando={cambiarActivo.isPending && cambiarActivo.variables?.id === pv.id}
-                          onClick={() => cambiarActivo.mutate(pv)}
+                          onClick={async () =>
+                            (await confirmar(
+                              pv.activo
+                                ? { titulo: '¿Desactivar el punto de venta?', mensaje: `El punto de venta ${pv.numero} deja de estar disponible para emitir.`, accion: 'Desactivar', peligro: true }
+                                : { titulo: '¿Activar el punto de venta?', mensaje: `El punto de venta ${pv.numero} vuelve a estar disponible para emitir.`, accion: 'Activar' },
+                            )) && cambiarActivo.mutate(pv)
+                          }
                         />
                       </div>
                     </td>
@@ -89,6 +101,7 @@ function NuevoPuntoVenta({ ambiente, sugerirUno }: { ambiente: Ambiente; sugerir
   const [descripcion, setDescripcion] = useState('');
 
   const crear = useMutation({
+    meta: { exito: 'Punto de venta creado.', error: 'No se pudo crear el punto de venta.' },
     mutationFn: () =>
       pedir<PuntoVenta>('/configuracion/puntos-venta', 'POST', {
         numero: Number(numero),

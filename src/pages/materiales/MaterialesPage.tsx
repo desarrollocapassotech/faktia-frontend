@@ -8,6 +8,7 @@ import { dinero, fecha, fechaHora, saldosTexto, UNIDADES_MATERIAL } from '@/lib/
 import { useEmpresa } from '@/lib/modulos';
 import type { ListadoResumen, Material, Moneda, Proveedor } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
+import { confirmar } from '@/lib/confirmar';
 
 const PESTANAS = [
   { id: 'listados', texto: 'Listados', icono: ClipboardList },
@@ -23,18 +24,7 @@ export function MaterialesPage() {
   const pestana: Pestana = PESTANAS.some((x) => x.id === p) ? (p as Pestana) : 'listados';
   return (
     <div className="space-y-6">
-      <EncabezadoPagina
-        titulo="Materiales"
-        tituloEnBarra
-        acciones={
-          pestana === 'listados' && (
-            <Link to="/materiales/listados/nuevo" className={claseBoton('primario')}>
-              <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
-              Nuevo listado
-            </Link>
-          )
-        }
-      />
+      <EncabezadoPagina titulo="Materiales" tituloEnBarra />
       <div role="tablist" aria-label="Materiales" className="flex gap-1 overflow-x-auto border-b border-fk-borde [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {PESTANAS.map((x) => (
           <button
@@ -67,21 +57,21 @@ function Listados() {
   const q = useDeferredValue(busqueda.trim());
   const { data, error } = useQuery({ queryKey: ['listados', q], queryFn: () => pedir<ListadoResumen[]>(`/listados-materiales${q ? `?q=${encodeURIComponent(q)}` : ''}`) });
   return (
-    <Tarjeta>
+    <Tarjeta
+      titulo="Listados"
+      acciones={
+        <Link to="/materiales/listados/nuevo" className={claseBoton('terciario')}>
+          <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
+          Nuevo listado
+        </Link>
+      }
+    >
       <Entrada type="search" placeholder="Buscar por título o destino" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="mb-5 max-w-sm" />
       <AlertaError error={error} />
       {!data ? (
         <Cargando />
       ) : data.length === 0 ? (
-        <Vacio
-          accion={
-            <Link to="/materiales/listados/nuevo" className={claseBoton('terciario')}>
-              Armar un listado
-            </Link>
-          }
-        >
-          Todavía no hay listados de materiales.
-        </Vacio>
+        <Vacio>Todavía no hay listados de materiales.</Vacio>
       ) : (
         <ContenedorTabla>
           <table className="fk-tabla">
@@ -206,6 +196,7 @@ function MaterialModal({ material, onCerrar }: { material: Material | null; onCe
   });
   const cambiar = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const guardar = useMutation({
+    meta: { exito: material ? 'Material actualizado.' : 'Material creado.', error: 'No se pudo guardar el material.' },
     mutationFn: () => {
       const body = {
         ...f,
@@ -222,6 +213,7 @@ function MaterialModal({ material, onCerrar }: { material: Material | null; onCe
     },
   });
   const eliminar = useMutation({
+    meta: { exito: 'Material eliminado.', error: 'No se pudo eliminar el material.' },
     mutationFn: () => pedir(`/materiales/${material!.id}`, 'DELETE'),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['materiales'] });
@@ -290,7 +282,7 @@ function MaterialModal({ material, onCerrar }: { material: Material | null; onCe
         <AlertaError error={guardar.error ?? eliminar.error} />
         <div className="flex justify-between gap-2">
           {material ? (
-            <Boton variante="destructivo" onClick={() => eliminar.mutate()} cargando={eliminar.isPending}>
+            <Boton variante="destructivo" onClick={async () => (await confirmar({ titulo: '¿Borrar el material?', mensaje: 'Sale del catálogo y no se puede recuperar. Los listados que ya lo usan no cambian.', accion: 'Borrar', peligro: true })) && eliminar.mutate()} cargando={eliminar.isPending}>
               <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />
               Borrar
             </Boton>
@@ -387,8 +379,8 @@ function ProveedorModal({ proveedor, onCerrar }: { proveedor: Proveedor | null; 
     void queryClient.invalidateQueries({ queryKey: ['proveedores'] });
     onCerrar();
   };
-  const guardar = useMutation({ mutationFn: () => (proveedor ? pedir(`/proveedores/${proveedor.id}`, 'PATCH', f) : pedir('/proveedores', 'POST', f)), onSuccess: refrescar });
-  const eliminar = useMutation({ mutationFn: () => pedir(`/proveedores/${proveedor!.id}`, 'DELETE'), onSuccess: refrescar });
+  const guardar = useMutation({ meta: { exito: proveedor ? 'Proveedor actualizado.' : 'Proveedor creado.', error: 'No se pudo guardar el proveedor.' }, mutationFn: () => (proveedor ? pedir(`/proveedores/${proveedor.id}`, 'PATCH', f) : pedir('/proveedores', 'POST', f)), onSuccess: refrescar });
+  const eliminar = useMutation({ meta: { exito: 'Proveedor eliminado.', error: 'No se pudo eliminar el proveedor.' }, mutationFn: () => pedir(`/proveedores/${proveedor!.id}`, 'DELETE'), onSuccess: refrescar });
   return (
     <Modal abierto titulo={proveedor ? 'Editar proveedor' : 'Nuevo proveedor'} onCerrar={onCerrar}>
       <form
@@ -427,7 +419,7 @@ function ProveedorModal({ proveedor, onCerrar }: { proveedor: Proveedor | null; 
         <AlertaError error={guardar.error ?? eliminar.error} />
         <div className="flex justify-between gap-2">
           {proveedor ? (
-            <Boton variante="destructivo" onClick={() => eliminar.mutate()} cargando={eliminar.isPending}>
+            <Boton variante="destructivo" onClick={async () => (await confirmar({ titulo: '¿Borrar el proveedor?', mensaje: 'Se borra y no se puede recuperar.', accion: 'Borrar', peligro: true })) && eliminar.mutate()} cargando={eliminar.isPending}>
               Borrar
             </Boton>
           ) : (

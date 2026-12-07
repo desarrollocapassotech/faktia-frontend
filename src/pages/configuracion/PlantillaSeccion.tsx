@@ -4,6 +4,7 @@ import { claseBoton } from '@/components/estilos';
 import { AlertaError, Aviso, Boton, Campo, Cargando, Entrada, Tarjeta, claseInput } from '@/components/ui';
 import type { PlantillaPdf } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
+import { confirmar } from '@/lib/confirmar';
 
 const LOGO_MAX_KB = 300;
 
@@ -33,6 +34,7 @@ function FormularioPlantilla({ plantilla }: { plantilla: PlantillaPdf }) {
   const [guardado, setGuardado] = useState(false);
 
   const guardar = useMutation({
+    meta: { exito: 'Plantilla guardada.', error: 'No se pudo guardar la plantilla.' },
     mutationFn: () => pedir<PlantillaPdf>('/configuracion/plantilla-pdf', 'PATCH', { ...form, textoPie: form.textoPie.trim() || null, firmaTexto: form.firmaTexto.trim() || null }),
     onSuccess: (p) => {
       queryClient.setQueryData(['plantilla-pdf'], p);
@@ -138,10 +140,12 @@ function Logo({ tieneLogo }: { tieneLogo: boolean }) {
   };
 
   const subirLogo = useMutation({
+    meta: { exito: 'Logo actualizado.', error: 'No se pudo subir el logo.' },
     mutationFn: (archivo: File) => subir<PlantillaPdf>('/configuracion/plantilla-pdf/logo', 'logo', archivo),
     onSuccess: alTerminar,
   });
   const borrarLogo = useMutation({
+    meta: { exito: 'Logo quitado.', error: 'No se pudo quitar el logo.' },
     mutationFn: () => pedir<PlantillaPdf>('/configuracion/plantilla-pdf/logo', 'DELETE'),
     onSuccess: alTerminar,
   });
@@ -178,7 +182,7 @@ function Logo({ tieneLogo }: { tieneLogo: boolean }) {
             <input type="file" accept="image/png,image/jpeg" className="sr-only" onChange={elegir} disabled={subirLogo.isPending} />
           </label>
           {tieneLogo && (
-            <Boton variante="destructivo" cargando={borrarLogo.isPending} onClick={() => borrarLogo.mutate()} className="ml-2">
+            <Boton variante="destructivo" cargando={borrarLogo.isPending} onClick={async () => (await confirmar({ titulo: '¿Quitar el logo?', mensaje: 'Los PDF que se generen desde ahora salen sin logo.', accion: 'Quitar logo', peligro: true })) && borrarLogo.mutate()} className="ml-2">
               Quitar
             </Boton>
           )}

@@ -2,12 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Copy, FileText, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { AlertaError, Aviso, Boton, BotonIcono, Campo, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, EntradaNumero, Selector, SelectorBuscable, Tarjeta } from '@/components/ui';
+import { BarraAcciones, AlertaError, Aviso, Boton, BotonIcono, Campo, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, EntradaNumero, Selector, SelectorBuscable, Tarjeta } from '@/components/ui';
 import { claseInput } from '@/components/ui';
 import { dinero, hoy, PRECIOS_LISTADO } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { ListadoMateriales, Material, Moneda, PreciosListado, PresupuestoResumen, ProyectoResumen, Proveedor } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
+import { confirmar } from '@/lib/confirmar';
 
 interface RenglonForm {
   clave: string;
@@ -126,14 +127,17 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
     if (!listado) navigate(`/materiales/listados/${l.id}`, { replace: true });
   };
   const guardar = useMutation({
+    meta: { exito: listado ? 'Listado guardado.' : 'Listado creado.', error: 'No se pudo guardar el listado.' },
     mutationFn: () => (listado ? pedir<ListadoMateriales>(`/listados-materiales/${listado.id}`, 'PUT', body()) : pedir<ListadoMateriales>('/listados-materiales', 'POST', body())),
     onSuccess: alGuardar,
   });
   const actualizarPrecios = useMutation({
+    meta: { exito: 'Precios actualizados.', error: 'No se pudieron actualizar los precios.' },
     mutationFn: () => pedir<ListadoMateriales>(`/listados-materiales/${listado!.id}/actualizar-precios`, 'POST'),
     onSuccess: (l) => queryClient.setQueryData(['listado', l.id], l),
   });
   const duplicar = useMutation({
+    meta: { exito: 'Listado duplicado.', error: 'No se pudo duplicar el listado.' },
     mutationFn: () => pedir<ListadoMateriales>(`/listados-materiales/${listado!.id}/duplicar`, 'POST'),
     onSuccess: (l) => {
       void queryClient.invalidateQueries({ queryKey: ['listados'] });
@@ -141,6 +145,7 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
     },
   });
   const eliminar = useMutation({
+    meta: { exito: 'Listado eliminado.', error: 'No se pudo eliminar el listado.' },
     mutationFn: () => pedir(`/listados-materiales/${listado!.id}`, 'DELETE'),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['listados'] });
@@ -171,7 +176,7 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
         acciones={
           listado && (
             <>
-              <Boton variante="terciario" onClick={() => duplicar.mutate()} cargando={duplicar.isPending}>
+              <Boton variante="terciario" onClick={async () => (await confirmar({ titulo: '¿Duplicar el listado?', mensaje: 'Se crea un listado nuevo con los mismos materiales.', accion: 'Duplicar' })) && duplicar.mutate()} cargando={duplicar.isPending}>
                 <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden />
                 Duplicar
               </Boton>
@@ -235,7 +240,7 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
             {listado && (
               <Aviso tono="azul">
                 Los precios quedan copiados al armar el listado: cambiar el catálogo no lo modifica.{' '}
-                <button type="button" className="font-semibold text-fk-fiordo underline-offset-2 hover:underline" onClick={() => actualizarPrecios.mutate()}>
+                <button type="button" className="font-semibold text-fk-fiordo underline-offset-2 hover:underline" onClick={async () => (await confirmar({ titulo: '¿Actualizar los precios?', mensaje: 'Los precios del listado se reemplazan por los actuales del catálogo.', accion: 'Actualizar' })) && actualizarPrecios.mutate()}>
                   <RefreshCw className="mr-1 inline h-3.5 w-3.5" strokeWidth={2} aria-hidden />
                   Actualizar con el catálogo
                 </button>
@@ -312,9 +317,9 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
       </Tarjeta>
 
       <AlertaError error={guardar.error} />
-      <div className="flex flex-wrap justify-end gap-2">
+      <BarraAcciones>
         {listado && (
-          <Boton variante="destructivo" onClick={() => window.confirm('¿Borrar este listado?') && eliminar.mutate()} cargando={eliminar.isPending}>
+          <Boton variante="destructivo" onClick={async () => (await confirmar({ titulo: '¿Borrar el listado?', mensaje: 'Se borra el listado de materiales y no se puede recuperar.', accion: 'Borrar', peligro: true })) && eliminar.mutate()} cargando={eliminar.isPending}>
             Borrar
           </Boton>
         )}
@@ -324,7 +329,7 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
         <Boton type="submit" cargando={guardar.isPending}>
           {listado ? 'Guardar cambios' : 'Guardar listado'}
         </Boton>
-      </div>
+      </BarraAcciones>
     </form>
   );
 }

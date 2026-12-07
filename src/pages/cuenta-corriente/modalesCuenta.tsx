@@ -5,6 +5,7 @@ import { AlertaError, Boton, BotonIcono, Campo, Entrada, EntradaNumero, Modal, S
 import { dinero, fecha, hoy } from '@/lib/formato';
 import type { Moneda, MovimientoCc, TipoMovimientoCc } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
+import { confirmar } from '@/lib/confirmar';
 
 /** Invalida todo lo que muestra saldos (listado, resumen y la cuenta abierta). */
 function useRefrescarCuentas() {
@@ -57,6 +58,7 @@ export function MovimientoModal({
   const candidatos = useMemo(() => pendientes.filter((p) => p.moneda === moneda), [pendientes, moneda]);
 
   const guardar = useMutation({
+    meta: { exito: movimiento ? 'Movimiento actualizado.' : 'Movimiento registrado.', error: 'No se pudo guardar el movimiento.' },
     mutationFn: () => {
       const comunes = {
         concepto: concepto.trim(),
@@ -200,6 +202,7 @@ export function ImputarModal({ movimiento, movimientos, onCerrar }: { movimiento
   const valor = importe ?? (maximo ? maximo.toFixed(2) : '');
 
   const imputar = useMutation({
+    meta: { exito: 'Imputación registrada.', error: 'No se pudo imputar.' },
     mutationFn: () =>
       pedir('/cuenta-corriente/imputaciones', 'POST', {
         haberId: esHaber ? movimiento.id : elegido,
@@ -283,6 +286,7 @@ export function ImputacionesModal({ movimiento, onCerrar }: { movimiento: Movimi
   const { pedir } = useApi();
   const refrescar = useRefrescarCuentas();
   const deshacer = useMutation({
+    meta: { exito: 'Imputación deshecha.', error: 'No se pudo deshacer la imputación.' },
     mutationFn: (id: string) => pedir(`/cuenta-corriente/imputaciones/${id}`, 'DELETE'),
     onSuccess: () => {
       void refrescar();
@@ -308,7 +312,7 @@ export function ImputacionesModal({ movimiento, onCerrar }: { movimiento: Movimi
                   peligro
                   cargando={deshacer.isPending && deshacer.variables === i.id}
                   disabled={deshacer.isPending}
-                  onClick={() => deshacer.mutate(i.id)}
+                  onClick={async () => (await confirmar({ titulo: '¿Deshacer la imputación?', mensaje: 'El pago deja de aplicarse a ese comprobante y vuelve a quedar disponible.', accion: 'Deshacer', peligro: true })) && deshacer.mutate(i.id)}
                 />
               </span>
             </li>
@@ -331,6 +335,7 @@ export function VencimientoModal({ movimiento, onCerrar }: { movimiento: Movimie
   const refrescar = useRefrescarCuentas();
   const [vencimiento, setVencimiento] = useState(movimiento.fechaVencimiento ?? '');
   const guardar = useMutation({
+    meta: { exito: 'Vencimiento actualizado.', error: 'No se pudo cambiar el vencimiento.' },
     mutationFn: () => pedir(`/cuenta-corriente/movimientos/${movimiento.id}`, 'PATCH', { fechaVencimiento: vencimiento || null }),
     onSuccess: () => {
       void refrescar();
@@ -367,6 +372,7 @@ export function EliminarMovimientoModal({ movimiento, onCerrar }: { movimiento: 
   const { pedir } = useApi();
   const refrescar = useRefrescarCuentas();
   const eliminar = useMutation({
+    meta: { exito: 'Movimiento eliminado.', error: 'No se pudo eliminar el movimiento.' },
     mutationFn: () => pedir(`/cuenta-corriente/movimientos/${movimiento.id}`, 'DELETE'),
     onSuccess: () => {
       void refrescar();
@@ -387,7 +393,7 @@ export function EliminarMovimientoModal({ movimiento, onCerrar }: { movimiento: 
           <Boton variante="terciario" onClick={onCerrar} disabled={eliminar.isPending}>
             Cancelar
           </Boton>
-          <Boton variante="destructivo" cargando={eliminar.isPending} onClick={() => eliminar.mutate()}>
+          <Boton variante="destructivo" cargando={eliminar.isPending} onClick={async () => (await confirmar({ titulo: '¿Eliminar el movimiento?', mensaje: 'Se borra de la cuenta corriente y no se puede recuperar.', accion: 'Eliminar', peligro: true })) && eliminar.mutate()}>
             Eliminar
           </Boton>
         </div>

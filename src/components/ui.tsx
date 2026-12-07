@@ -6,15 +6,18 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type CSSProperties,
   type InputHTMLAttributes,
   type KeyboardEvent as EventoTeclado,
   type ReactNode,
+  type Ref,
   type SelectHTMLAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, CircleHelp, Eye, EyeOff, FlaskConical, X, type LucideIcon } from 'lucide-react';
 import { ApiError } from '@/lib/api';
+import { useCargadorEsquina, useRegistroCargador } from '@/lib/cargador';
 import type { Estado, Tono } from '@/lib/formato';
 import { etiquetaDirOrden, type OrdenColumna } from '@/lib/orden';
 import { leerNumero, numeroEditable } from '@/lib/numeros';
@@ -67,7 +70,8 @@ export function BotonIcono({
       aria-label={etiqueta}
       {...props}
       disabled={props.disabled || cargando}
-      className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-fk border border-fk-borde transition-colors disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent ${
+      // 40 px en celular (se tocan con el dedo), 32 px desde sm.
+      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk border border-fk-borde transition-colors sm:h-8 sm:w-8 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent ${
         peligro
           ? 'text-fk-gris-texto hover:border-fk-error-texto/40 hover:bg-fk-error-fondo hover:text-fk-error-texto'
           : 'text-fk-fiordo hover:bg-fk-niebla'
@@ -464,11 +468,14 @@ export function EncabezadoPagina({
   acciones,
   junto,
   tituloEnBarra,
+  inicio,
 }: {
   titulo: ReactNode;
   migas?: Array<{ texto: ReactNode; a?: string }>;
   descripcion?: ReactNode;
   acciones?: ReactNode;
+  /** Con `tituloEnBarra`: acciones a la izquierda, en la misma fila que `acciones` (ej.: cambios de estado). */
+  inicio?: ReactNode;
   /** Algo chico al lado del título (número, badge de estado). */
   junto?: ReactNode;
   /**
@@ -479,12 +486,15 @@ export function EncabezadoPagina({
 }) {
   if (tituloEnBarra) {
     return (
-      <header className={descripcion || acciones ? 'flex flex-wrap items-center justify-between gap-4' : 'contents'}>
+      <header className={descripcion || acciones || inicio ? 'flex flex-wrap items-center justify-between gap-4' : 'contents'}>
         {/* Sin migas (página de primer nivel), el título solo es la "miga". */}
         <MigasEnBarra items={migas ?? [{ texto: titulo }]} extra={junto} />
         <h1 className="sr-only">{titulo}</h1>
         {descripcion && <p className="max-w-[var(--fk-ancho-formulario)] text-fk-gris-texto">{descripcion}</p>}
-        {acciones && <div className="ml-auto flex flex-wrap gap-2">{acciones}</div>}
+        {/* Ocupa el espacio libre y se achica: un texto largo (un aviso) se parte en renglones en vez de empujar las acciones abajo. */}
+        {/* En celular los botones se reparten el ancho (cada fila llena); desde sm, a su tamaño. */}
+        {inicio && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:basis-full max-sm:[&>*]:grow">{inicio}</div>}
+        {acciones && <div className="ml-auto flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:grow">{acciones}</div>}
       </header>
     );
   }
@@ -496,7 +506,7 @@ export function EncabezadoPagina({
           <h1 className="fk-titulo">{titulo}</h1>
           {junto}
         </div>
-        {acciones && <div className="flex flex-wrap gap-2">{acciones}</div>}
+        {acciones && <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:grow">{acciones}</div>}
       </div>
       {descripcion && <p className="max-w-[var(--fk-ancho-formulario)] text-fk-gris-texto">{descripcion}</p>}
     </header>
@@ -558,8 +568,57 @@ export function TituloOrdenable({ titulo, orden }: { titulo: string; orden: Orde
 }
 
 /** Contenedor de tabla dentro de una Tarjeta: llega a los bordes y scrollea en horizontal en pantallas chicas. */
-export function ContenedorTabla({ children }: { children: ReactNode }) {
-  return <div className="-mx-4 overflow-x-auto sm:-mx-6">{children}</div>;
+/**
+ * Fila de acciones al pie de un formulario largo (Cancelar, Guardar…). En celular queda fija abajo
+ * mientras se scrollea, para que Guardar esté siempre a mano (`.fk-barra-acciones` en index.css); desde
+ * sm es la fila de siempre, alineada a la derecha.
+ */
+export function BarraAcciones({ children }: { children: ReactNode }) {
+  return <div className="fk-barra-acciones flex flex-wrap items-center justify-end gap-2">{children}</div>;
+}
+
+/**
+ * Contenedor de `<table className="fk-tabla">`: la tabla va de borde a borde de la tarjeta.
+ * En celular (< 640 px) cada fila se muestra como una tarjeta: la primera celda como título y las
+ * demás con el nombre de su columna al lado (`.fk-tabla-movil` en index.css). Los nombres salen solos
+ * del `<thead>`: acá se copian a cada celda (`data-etiqueta`) y se mantienen al día si cambian las filas.
+ * `movil="scroll"` deja la tabla tal cual, con scroll horizontal (para grillas que no se leen como tarjeta).
+ */
+export function ContenedorTabla({ children, movil = 'tarjetas' }: { children: ReactNode; movil?: 'tarjetas' | 'scroll' }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const raiz = ref.current;
+    if (!raiz || movil !== 'tarjetas') return;
+    const etiquetar = () => {
+      raiz.querySelectorAll('table.fk-tabla').forEach((tabla) => {
+        // La columna "Acciones" no lleva etiqueta en la tarjeta: los botones se entienden solos.
+        const titulos = Array.from(tabla.querySelectorAll('thead th')).map((th) => {
+          const texto = (th.textContent ?? '').trim();
+          return texto.toLowerCase() === 'acciones' ? '' : texto;
+        });
+        tabla.querySelectorAll('tbody tr').forEach((tr) => {
+          let columna = 0;
+          for (const celda of Array.from(tr.children) as HTMLTableCellElement[]) {
+            const ancho = celda.colSpan || 1;
+            // Una celda que ocupa varias columnas (vacío, totales) va a todo el ancho, sin etiqueta.
+            const etiqueta = ancho > 1 ? '' : (titulos[columna] ?? '');
+            if (celda.getAttribute('data-etiqueta') !== etiqueta) celda.setAttribute('data-etiqueta', etiqueta);
+            columna += ancho;
+          }
+        });
+      });
+    };
+    etiquetar();
+    // Solo cambios de filas y textos (no de atributos): poner la etiqueta no vuelve a disparar esto.
+    const observador = new MutationObserver(etiquetar);
+    observador.observe(raiz, { childList: true, subtree: true, characterData: true });
+    return () => observador.disconnect();
+  }, [movil]);
+  return (
+    <div ref={ref} className={`-mx-4 overflow-x-auto sm:-mx-6 ${movil === 'tarjetas' ? 'fk-tabla-movil' : ''}`}>
+      {children}
+    </div>
+  );
 }
 
 const TONOS: Record<Tono, string> = {
@@ -656,21 +715,46 @@ export function Aviso({ children, tono = 'ambar' }: { children: ReactNode; tono?
   return <div className={`rounded-fk border-l-[3px] px-4 py-3 text-sm text-fk-grafito ${TONOS_AVISO[tono]}`}>{children}</div>;
 }
 
-export function Modal({ abierto, titulo, onCerrar, children }: { abierto: boolean; titulo: string; onCerrar: () => void; children: ReactNode }) {
+const ANCHOS_MODAL = { normal: 'sm:max-w-lg', grande: 'sm:max-w-3xl' } as const;
+
+export function Modal({
+  abierto,
+  titulo,
+  onCerrar,
+  children,
+  ancho = 'normal',
+}: {
+  abierto: boolean;
+  titulo: string;
+  onCerrar: () => void;
+  children: ReactNode;
+  /** `grande` para contenido en dos columnas (ej.: compartir). */
+  ancho?: keyof typeof ANCHOS_MODAL;
+}) {
   if (!abierto) return null;
+  // El portal saca el modal del DOM del formulario de la página, pero los eventos de React
+  // siguen subiendo por el árbol de componentes: sin cortar el submit, enviar un formulario
+  // del modal (ej.: alta de cliente) también enviaría el de la página que lo abrió.
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-fk-grafito/40 p-0 sm:items-center sm:p-4"
-      onMouseDown={onCerrar}
+      // En escritorio un clic afuera nunca cierra el modal (se pierde lo cargado sin querer): se cierra con
+      // la ✕, Cancelar o su acción. En celular, tocar afuera de la hoja inferior sí la cierra.
+      onMouseDown={() => {
+        if (!window.matchMedia('(min-width: 640px)').matches) onCerrar();
+      }}
+      onSubmit={(e) => e.stopPropagation()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={titulo}
-        className="flex max-h-[95dvh] w-full flex-col overflow-hidden rounded-t-fk-modal bg-fk-blanco shadow-fk-modal sm:max-h-[90vh] sm:max-w-lg sm:rounded-fk-modal"
+        className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-fk-modal bg-fk-blanco shadow-fk-modal sm:max-h-[90vh] ${ANCHOS_MODAL[ancho]} sm:rounded-fk-modal`}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-fk-borde py-3 pr-3 pl-4 sm:pl-6">
+        {/* Manija de la hoja inferior (solo celular). */}
+        <span className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-fk-badge bg-fk-borde sm:hidden" aria-hidden />
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-fk-borde py-2 pr-2 pl-4 sm:py-3 sm:pr-3 sm:pl-6">
           <h2 className="fk-subtitulo min-w-0 truncate">{titulo}</h2>
           <button
             type="button"
@@ -681,7 +765,8 @@ export function Modal({ abierto, titulo, onCerrar, children }: { abierto: boolea
             <X className="h-5 w-5" strokeWidth={1.75} />
           </button>
         </header>
-        <div className="min-h-0 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">{children}</div>
+        {/* Abajo deja libre la zona de la barra de gestos del celular. */}
+        <div className="min-h-0 overflow-y-auto px-4 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6">{children}</div>
       </div>
     </div>,
     document.body,
@@ -740,12 +825,94 @@ export function Ayuda({ children, etiqueta = 'Ayuda', className = '' }: { childr
   );
 }
 
-export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {
+/**
+ * La impresora de tickets del loader: imprime un comprobante (ícono de la marca, renglones, total y
+ * sello), lo arranca y empieza otro. Estilos en index.css (`.fk-cargador*`). `desfaseMs` arranca la
+ * animación en otro punto del ciclo (lo usa la esquina para seguir donde quedó el loader grande).
+ */
+function ImpresoraTickets({ desfaseMs = 0, className = '', ref }: { desfaseMs?: number; className?: string; ref?: Ref<HTMLDivElement> }) {
   return (
-    <p role="status" className="flex flex-col items-center justify-center gap-3 py-12 text-center text-sm text-fk-gris-texto">
-      <img src="/brand/faktia-icono.svg" alt="" className="h-8 w-8 motion-safe:animate-pulse" />
-      {texto}
-    </p>
+    <div ref={ref} className={`fk-cargador ${className}`} style={{ '--fk-cargador-desfase': `${-desfaseMs}ms` } as CSSProperties} aria-hidden>
+      <div className="fk-cargador-ranura" />
+      {/* boca (recorta) › mover (se desliza, con la sombra) › papel (zigzag, quieto respecto del que se mueve) */}
+      <div className="fk-cargador-boca">
+        <div className="fk-cargador-mover fk-papel-sombra">
+          <div className="fk-cargador-papel fk-papel-zigzag">
+            <img src="/brand/faktia-icono.svg" alt="" className="fk-cargador-logo" />
+            <span className="fk-cargador-linea w-[78%]" />
+            <span className="fk-cargador-linea w-[56%]" />
+            <span className="fk-cargador-linea w-[68%]" />
+            <span className="fk-cargador-corte" />
+            <span className="fk-cargador-total">
+              <span className="fk-cargador-linea w-[34%]" />
+              <span className="fk-cargador-linea fk-cargador-linea-total w-[30%]" />
+            </span>
+            <span className="fk-cargador-sello" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Loader de pantalla. Si los datos llegan antes de un ciclo completo, se muestran enseguida y el
+ * loader termina su ciclo en chico en una esquina (<CargadorEsquina />, ver lib/cargador.ts).
+ * Con "reducir movimiento" se ve el ticket quieto.
+ */
+export function Cargando({ texto = 'Cargando…' }: { texto?: string }) {
+  const impresora = useRef<HTMLDivElement>(null);
+  useRegistroCargador(impresora);
+  return (
+    <div role="status" className="flex flex-col items-center justify-center gap-4 py-12 text-center text-sm text-fk-gris-texto">
+      <ImpresoraTickets ref={impresora} />
+      <p>{texto}</p>
+    </div>
+  );
+}
+
+/**
+ * El loader en chico, abajo a la derecha, terminando el ciclo que empezó en pantalla. Al aparecer vuela
+ * desde donde estaba el loader grande hasta la esquina, achicándose (FLIP: solo transform). El vuelo
+ * no se saltea con "reducir movimiento": es un pedido explícito.
+ * Se monta una vez en main.tsx.
+ */
+export function CargadorEsquina() {
+  const ciclo = useCargadorEsquina();
+  if (!ciclo) return null;
+  return <CargadorEnEsquina key={ciclo.inicio} inicio={ciclo.inicio} origen={ciclo.origen} />;
+}
+
+function CargadorEnEsquina({ inicio, origen }: { inicio: number; origen: DOMRect | null }) {
+  const contenedor = useRef<HTMLDivElement>(null);
+  const impresora = useRef<HTMLDivElement>(null);
+  // El desfase se fija al aparecer: después la animación CSS sigue sola.
+  const [desfase] = useState(() => performance.now() - inicio);
+
+  useLayoutEffect(() => {
+    const caja = contenedor.current;
+    const dibujo = impresora.current;
+    if (!caja || !dibujo) return;
+    // Lugar final (ya achicado) y lugar de partida: se lleva el dibujo del primero al segundo y se anima
+    // la vuelta. Vuela siempre (también con "reducir movimiento", a pedido): sin origen medido, desde
+    // el centro de la pantalla con el tamaño del loader grande.
+    const final = dibujo.getBoundingClientRect();
+    const base = caja.getBoundingClientRect();
+    if (!final.width) return;
+    const ancho = origen?.width ?? final.width * 2;
+    const desde = origen ?? { left: (window.innerWidth - ancho) / 2, top: (window.innerHeight - final.height * 2) / 2 };
+    const escala = ancho / final.width;
+    caja.style.transformOrigin = `${final.left - base.left}px ${final.top - base.top}px`;
+    caja.animate(
+      [{ transform: `translate(${desde.left - final.left}px, ${desde.top - final.top}px) scale(${escala})` }, { transform: 'translate(0, 0) scale(1)' }],
+      { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    );
+  }, [origen]);
+
+  return (
+    <div ref={contenedor} role="status" aria-label="Terminando de cargar" className="pointer-events-none fixed right-4 bottom-4 z-[350] will-change-transform">
+      <ImpresoraTickets ref={impresora} desfaseMs={desfase} className="fk-cargador-esquina" />
+    </div>
   );
 }
 

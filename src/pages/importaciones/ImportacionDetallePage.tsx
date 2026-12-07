@@ -23,6 +23,8 @@ import type { Cliente, CondicionIva, EstadoItem, Importacion, ItemFacturable, Mo
 import { useApi } from '@/lib/useApi';
 import { ClienteModal } from '../clientes/ClienteModal';
 import { FormularioTarifa } from '../configuracion/TarifasSeccion';
+import { toast } from '@/lib/toasts';
+import { confirmar as pedirConfirmacion } from '@/lib/confirmar';
 
 const FILTROS: Array<{ id: EstadoItem | ''; texto: string; icono: LucideIcon }> = [
   { id: '', texto: 'Todos', icono: List },
@@ -66,12 +68,16 @@ export function ImportacionDetallePage() {
   };
 
   const accionItem = useMutation({
+    meta: { error: 'No se pudo actualizar el ítem.' },
     mutationFn: ({ item, accion }: { item: ItemFacturable; accion: 'descartar' | 'restaurar' }) =>
       pedir<ItemFacturable>(`/importaciones/items/${item.id}/${accion}`, 'POST'),
-    onSuccess: refrescar,
+    onSuccess: (_r, { accion }) => {
+      toast.exito(accion === 'descartar' ? 'Ítem descartado.' : 'Ítem restaurado.');
+      refrescar();
+    },
   });
-  const confirmar = useMutation({ mutationFn: () => pedir<Importacion>(`/importaciones/${id}/confirmar`, 'POST'), onSuccess: refrescar });
-  const descartar = useMutation({ mutationFn: () => pedir<Importacion>(`/importaciones/${id}/descartar`, 'POST'), onSuccess: refrescar });
+  const confirmar = useMutation({ meta: { exito: 'Importación confirmada.', error: 'No se pudo confirmar la importación.' }, mutationFn: () => pedir<Importacion>(`/importaciones/${id}/confirmar`, 'POST'), onSuccess: refrescar });
+  const descartar = useMutation({ meta: { exito: 'Importación descartada.', error: 'No se pudo descartar la importación.' }, mutationFn: () => pedir<Importacion>(`/importaciones/${id}/descartar`, 'POST'), onSuccess: refrescar });
 
   /** Después de crear una tarifa, revalida los ítems con error del mismo cliente. */
   async function revalidarCliente(clienteId: string) {
@@ -178,7 +184,7 @@ export function ImportacionDetallePage() {
                 onEditar={() => setEditando(item)}
                 onAsignar={() => setAsignando(item)}
                 onTarifa={() => setTarifaPara(item)}
-                onDescartar={() => accionItem.mutate({ item, accion: 'descartar' })}
+                onDescartar={async () => (await pedirConfirmacion({ titulo: '¿Descartar el ítem?', mensaje: 'No se va a facturar. Se puede restaurar después.', accion: 'Descartar', peligro: true })) && accionItem.mutate({ item, accion: 'descartar' })}
                 onRestaurar={() => accionItem.mutate({ item, accion: 'restaurar' })}
               />
             ))}
@@ -234,15 +240,16 @@ function Acciones({
   const listos = i.estadosItems?.VALIDO ?? 0;
 
   const generar = useMutation({
+    meta: { exito: 'Comprobantes generados.', error: 'No se pudieron generar los comprobantes.' },
     mutationFn: () => pedir<ResultadoGenerar>('/comprobantes/generar', 'POST', { importacionId: i.id, agrupacion, fechaEmision }),
     onSuccess: onGenerado,
   });
 
   if (i.estado === 'DESCARTADA') return <Aviso tono="azul">Esta importación fue descartada.</Aviso>;
 
-  function enviar(e: FormEvent) {
+  async function enviar(e: FormEvent) {
     e.preventDefault();
-    generar.mutate();
+    if (await pedirConfirmacion({ titulo: '¿Generar los comprobantes?', mensaje: 'Se generan los comprobantes de los ítems listos de esta importación.', accion: 'Generar' })) generar.mutate();
   }
 
   return (
@@ -256,13 +263,13 @@ function Acciones({
             <Boton
               variante="destructivo"
               cargando={descartar.isPending}
-              onClick={() => {
-                if (window.confirm('¿Descartar toda la importación? Sus ítems no se van a facturar.')) descartar.mutate();
+              onClick={async () => {
+                if (await pedirConfirmacion({ titulo: '¿Descartar la importación?', mensaje: 'Ninguno de sus ítems se va a facturar.', accion: 'Descartar', peligro: true })) descartar.mutate();
               }}
             >
               Descartar lote
             </Boton>
-            <Boton cargando={confirmar.isPending} onClick={() => confirmar.mutate()} disabled={listos === 0}>
+            <Boton cargando={confirmar.isPending} onClick={async () => (await pedirConfirmacion({ titulo: '¿Confirmar la importación?', mensaje: 'Los ítems listos quedan confirmados para facturar.', accion: 'Confirmar' })) && confirmar.mutate()} disabled={listos === 0}>
               Confirmar {listos} ítem{listos === 1 ? '' : 's'}
             </Boton>
           </div>
@@ -437,6 +444,7 @@ function EditarItemModal({ item, onCerrar, onGuardado }: { item: ItemFacturable;
   }
 
   const guardar = useMutation({
+    meta: { exito: 'Ítem actualizado.', error: 'No se pudo guardar el ítem.' },
     mutationFn: () =>
       pedir<ItemFacturable>(`/importaciones/items/${item.id}`, 'PATCH', {
         descripcion: form.descripcion.trim(),
@@ -551,6 +559,7 @@ function AsignarClienteModal({ item, onCerrar, onGuardado }: { item: ItemFactura
   const clientes = useQuery({ queryKey: ['clientes', { q: '', inactivos: false }], queryFn: () => pedir<Cliente[]>('/clientes?') });
 
   const asignar = useMutation({
+    meta: { exito: 'Cliente asignado.', error: 'No se pudo asignar el cliente.' },
     mutationFn: (id: string) => pedir<ItemFacturable & { actualizadosConElMismoCliente?: number }>(`/importaciones/items/${item.id}`, 'PATCH', { clienteId: id }),
     onSuccess: () => {
       onGuardado();

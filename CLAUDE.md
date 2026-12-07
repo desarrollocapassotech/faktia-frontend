@@ -55,6 +55,17 @@ Estilo nórdico: minimalista, mucho aire, pocos colores bien usados, nada recarg
     - info: borrador, inactivo, anulado (este último tachado).
 - `Aviso` (ambar, azul, verde) y `AlertaError` (error de API con detalle técnico desplegable).
 - `Modal`, `Cargando` (ícono de la marca) y `Vacio`: ícono mono gris, frase corta y `accion` con el CTA cuando tiene sentido.
+- **Toasts (éxito y error):** toda acción que guarda, crea, borra o cambia algo avisa con un toast. Tienen forma de ticket (`components/Toasts.tsx`, estilos `.fk-ticket*` en `index.css`): no cambiarlo por un toast genérico.
+  - **Cada `useMutation` lleva `meta`** con mensajes propios, cortos y en voseo: `meta: { exito: 'Cliente creado.', error: 'No se pudo guardar el cliente.' }`. El `MutationCache` de `main.tsx` los muestra solo.
+  - `exito`: sin él no hay toast de éxito (sirve para consultas que ya muestran su resultado en pantalla). Puede depender del render: `cliente ? 'Cliente actualizado.' : 'Cliente creado.'`.
+  - `error`: es el título; debajo va el mensaje de la API. Sin él, el título es el mensaje de la API. `error: false` lo silencia (solo si el error ya se maneja de otra forma). Los 401 no muestran toast.
+  - Si el mensaje depende de las variables o de la respuesta (estado nuevo, activar/desactivar, resultado de ARCA), llamar `toast.exito()` / `toast.error()` de `@/lib/toasts` en el `onSuccess` y no poner `exito` en `meta`.
+  - El `AlertaError` del formulario se mantiene: el toast avisa aunque el error quede fuera de la vista y el `AlertaError` deja el detalle junto al formulario.
+- **Confirmación antes de las acciones importantes:** duplicar, enviar o compartir (email, WhatsApp), cambiar de estado, activar/desactivar/pausar, eliminar/quitar/descartar, revocar, reenviar, generar o confirmar en lote, reemplazar datos (actualizar precios, cargar ejemplos).
+  - Usar `await confirmar({ titulo, mensaje, accion, peligro })` de `@/lib/confirmar` (el diálogo es `components/Confirmacion.tsx`, montado en `main.tsx`). **Nunca `window.confirm`.**
+  - `titulo` como pregunta ("¿Duplicar el presupuesto?"), `mensaje` con qué pasa en concreto (y si no se puede deshacer), `accion` con el verbo del botón ("Duplicar", "Enviar"). `peligro: true` si borra, rechaza, pausa o no tiene vuelta atrás.
+  - No hace falta para guardar un formulario, navegar, ver o descargar, ni cuando la acción ya abre su propio modal de confirmación (emitir, anular recibo, crear proyecto, pasar a producción).
+  - Si se repiten en un módulo, juntar los textos en un archivo (ej.: `pages/presupuestos/confirmaciones.ts`).
 - `MarcoPublico`: pantallas sin sesión (fondo fiordo, card blanca con el logo y el tagline "Facturar no debería ser un trámite.").
 
 ## Layout y criterios de pantalla
@@ -69,8 +80,22 @@ Estilo nórdico: minimalista, mucho aire, pocos colores bien usados, nada recarg
   - Vale también para los selectores que funcionan como pestañas: filtros por estado, elección de tipo.
   - Referencias: `ConfiguracionPage.tsx`, filtros de `ImportacionDetallePage.tsx`, tipo de recibo en `RecibosPage.tsx`.
   - La fila de pestañas puede deslizarse en horizontal en mobile, **sin barra de scroll visible**.
-- **Responsive:** en mobile el sidebar pasa a menú desplegable y las tablas scrollean horizontalmente dentro de su contenedor. Nada debe generar scroll horizontal de la página.
+- **Responsive y mobile (obligatorio en todo lo nuevo):** toda pantalla y componente tiene que funcionar bien en un celular de 390 px, no solo "entrar". Nada genera scroll horizontal de la página.
+  - **Tablas:** siempre dentro de `ContenedorTabla`. En celular cada fila se ve como una tarjeta (primera columna como título, el resto con el nombre de su columna, acciones al pie): los nombres salen solos del `<thead>`, así que cada columna tiene que tener título (la de acciones puede ir vacía o decir "Acciones"). `movil="scroll"` solo para grillas que no se leen como tarjeta.
+  - **Formularios largos:** la fila de Guardar/Cancelar va en `BarraAcciones` (en celular queda fija abajo).
+  - **Encabezado:** las `acciones` de `EncabezadoPagina` se reparten el ancho en celular; no poner más de 3 botones (el resto, en la pantalla o en un menú).
+  - **Toque:** blancos de al menos 40 px en celular (`BotonIcono` ya lo hace); nada que dependa del hover.
+  - **Grillas y flex:** las celdas de un `grid`/`flex` que tienen texto largo, barras de herramientas o inputs llevan `min-w-0` (si no, no se achican y desbordan). Los `<fieldset>` ya tienen `min-width: 0` global.
+  - **Inputs:** el tamaño de letra de los inputs en celular es 16 px (global), para que iOS no haga zoom.
+  - **Revisar en 390 px** antes de dar por terminada una pantalla nueva o un cambio de layout (ver "Revisión visual").
+- **Modales:** en escritorio un clic afuera **nunca** cierra el modal (se pierde lo cargado): se cierra con la ✕, Cancelar o su acción. En celular son hojas que suben desde abajo y tocar afuera sí las cierra. Ya lo resuelve `Modal`: no armar modales a mano.
 - **Íconos:** siempre `lucide-react`, trazo 1.75, nunca emojis.
+- **Animaciones fluidas:** animar solo `transform` y `opacity` (nunca `clip-path`, `height`, `width` ni `steps()`), con curvas suaves. Si el elemento tiene sombra o máscara, la sombra va en el elemento que se mueve y la máscara en un hijo (ver `.fk-papel-*` en `index.css`). Siempre respetar `prefers-reduced-motion`.
+- **Reordenar con flechas (subir/bajar):** el movimiento se anima para que se vea qué renglón sube y cuál baja. Usar `useAnimarMovimiento()` de `src/lib/animarMovimiento.ts`:
+  - `ref={animar.ref(clave)}` en el elemento de cada renglón, con la misma clave estable del `key` (nunca el índice).
+  - `animar.capturar()` justo antes del `setState` que cambia el orden.
+  - El renglón necesita fondo propio (`bg-fk-blanco`) para no transparentar al cruzarse con el vecino.
+  - Ya respeta "reducir movimiento" del sistema. Referencia: ítems de `PresupuestoPage.tsx`.
 
 ## Revisión visual
 

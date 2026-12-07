@@ -5,6 +5,7 @@ import { EditorTexto, TextoFormato } from '@/components/EditorTexto';
 import { AlertaError, Aviso, Boton, BotonIcono, Campo, Cargando, EncabezadoPagina, Entrada, Modal, Tarjeta, Vacio } from '@/components/ui';
 import type { ItemBiblioteca, ObservacionCatalogo } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
+import { confirmar } from '@/lib/confirmar';
 
 type Pestana = 'items' | 'observaciones';
 
@@ -14,6 +15,7 @@ export function BibliotecaPage() {
   const { pedir } = useApi();
   const queryClient = useQueryClient();
   const cargar = useMutation({
+    meta: { exito: 'Biblioteca inicial cargada.', error: 'No se pudo cargar la biblioteca inicial.' },
     mutationFn: () => pedir<{ items: number; observaciones: number }>('/presupuestos/biblioteca/cargar-inicial', 'POST'),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['presupuestos'] }),
   });
@@ -24,7 +26,7 @@ export function BibliotecaPage() {
         tituloEnBarra
         migas={[{ texto: 'Presupuestos', a: '/presupuestos' }, { texto: 'Biblioteca' }]}
         acciones={
-          <Boton variante="terciario" cargando={cargar.isPending} onClick={() => cargar.mutate()}>
+          <Boton variante="terciario" cargando={cargar.isPending} onClick={async () => (await confirmar({ titulo: '¿Cargar la biblioteca inicial?', mensaje: 'Se agregan ítems y observaciones de ejemplo. Lo que ya cargaste no se toca.', accion: 'Cargar' })) && cargar.mutate()}>
             Cargar la biblioteca inicial
           </Boton>
         }
@@ -68,6 +70,7 @@ function Items() {
   const { data, error } = useQuery({ queryKey: ['presupuestos', 'biblioteca'], queryFn: () => pedir<ItemBiblioteca[]>('/presupuestos/biblioteca/items') });
   const [editando, setEditando] = useState<ItemBiblioteca | 'nuevo' | null>(null);
   const eliminar = useMutation({
+    meta: { exito: 'Ítem eliminado de la biblioteca.', error: 'No se pudo eliminar el ítem.' },
     mutationFn: (id: string) => pedir(`/presupuestos/biblioteca/items/${id}`, 'DELETE'),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['presupuestos', 'biblioteca'] }),
   });
@@ -96,7 +99,7 @@ function Items() {
               </div>
               <div className="flex gap-1">
                 <BotonIcono etiqueta="Editar" icono={Pencil} onClick={() => setEditando(i)} />
-                <BotonIcono etiqueta="Quitar" icono={Trash2} peligro onClick={() => window.confirm(`¿Quitar "${i.titulo}"?`) && eliminar.mutate(i.id)} />
+                <BotonIcono etiqueta="Quitar" icono={Trash2} peligro onClick={async () => (await confirmar({ titulo: '¿Quitar de la biblioteca?', mensaje: `"${i.titulo}" deja de estar en la biblioteca. Los presupuestos que ya lo usan no cambian.`, accion: 'Quitar', peligro: true })) && eliminar.mutate(i.id)} />
               </div>
             </li>
           ))}
@@ -114,6 +117,7 @@ function ItemModal({ item, onCerrar }: { item: ItemBiblioteca | null; onCerrar: 
   const [categoria, setCategoria] = useState(item?.categoria ?? '');
   const [descripcion, setDescripcion] = useState(item?.descripcion ?? '');
   const guardar = useMutation({
+    meta: { exito: item ? 'Ítem actualizado.' : 'Ítem agregado a la biblioteca.', error: 'No se pudo guardar el ítem.' },
     mutationFn: () => {
       const body = { titulo: titulo.trim(), categoria: categoria.trim() || undefined, descripcion };
       return item ? pedir(`/presupuestos/biblioteca/items/${item.id}`, 'PUT', body) : pedir('/presupuestos/biblioteca/items', 'POST', body);
@@ -164,6 +168,7 @@ function Observaciones() {
   const { data, error } = useQuery({ queryKey: ['presupuestos', 'observaciones'], queryFn: () => pedir<ObservacionCatalogo[]>('/presupuestos/biblioteca/observaciones') });
   const [editando, setEditando] = useState<ObservacionCatalogo | 'nueva' | null>(null);
   const eliminar = useMutation({
+    meta: { exito: 'Observación eliminada.', error: 'No se pudo eliminar la observación.' },
     mutationFn: (id: string) => pedir(`/presupuestos/biblioteca/observaciones/${id}`, 'DELETE'),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['presupuestos', 'observaciones'] }),
   });
@@ -193,7 +198,7 @@ function Observaciones() {
                 </p>
               </div>
               <BotonIcono etiqueta="Editar" icono={Pencil} onClick={() => setEditando(o)} />
-              <BotonIcono etiqueta="Quitar" icono={Trash2} peligro onClick={() => eliminar.mutate(o.id)} />
+              <BotonIcono etiqueta="Quitar" icono={Trash2} peligro onClick={async () => (await confirmar({ titulo: '¿Quitar la observación?', mensaje: 'Deja de ofrecerse en los presupuestos nuevos. Los que ya la usan no cambian.', accion: 'Quitar', peligro: true })) && eliminar.mutate(o.id)} />
             </li>
           ))}
         </ul>
@@ -210,6 +215,7 @@ function ObservacionModal({ observacion, onCerrar }: { observacion: ObservacionC
   const [valorSugerido, setValorSugerido] = useState(observacion?.valorSugerido ?? '');
   const [porDefecto, setPorDefecto] = useState(observacion?.porDefecto ?? false);
   const guardar = useMutation({
+    meta: { exito: observacion ? 'Observación actualizada.' : 'Observación agregada.', error: 'No se pudo guardar la observación.' },
     mutationFn: () => {
       const body = { texto: texto.trim(), llevaValor: texto.includes('{valor}'), valorSugerido: valorSugerido.trim() || undefined, porDefecto };
       return observacion ? pedir(`/presupuestos/biblioteca/observaciones/${observacion.id}`, 'PUT', body) : pedir('/presupuestos/biblioteca/observaciones', 'POST', body);
