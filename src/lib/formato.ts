@@ -185,7 +185,9 @@ export function ambienteTexto(a: Ambiente): string {
 
 export function dinero(v: string | number, moneda: Moneda = 'ARS'): string {
   const n = Number(v);
-  return `${moneda === 'USD' ? 'US$' : '$'} ${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  // El signo va antes del símbolo: "-$ 500.000,00", no "$ -500.000,00".
+  const texto = Math.abs(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${n < 0 && texto !== '0,00' ? '-' : ''}${moneda === 'USD' ? 'US$' : '$'} ${texto}`;
 }
 
 /** "2026-09-25T00:00:00.000Z" o "2026-09-25" → "25/09/2026" (las fechas de ARCA no tienen hora). */
@@ -224,6 +226,21 @@ export const ESTADOS_PROYECTO: Record<EstadoProyecto, Estado> = {
   CANCELADO: { texto: 'Cancelado', tono: 'info', tachado: true },
 };
 
+export type EstadoHito = 'PENDIENTE' | 'PARCIAL' | 'COBRADO' | 'VENCIDO';
+export const ESTADOS_HITO: Record<EstadoHito, Estado> = {
+  PENDIENTE: { texto: 'Pendiente', tono: 'info' },
+  PARCIAL: { texto: 'Parcial', tono: 'pendiente' },
+  COBRADO: { texto: 'Cobrado', tono: 'ok' },
+  VENCIDO: { texto: 'Vencido', tono: 'error' },
+};
+
+/** Estado de un hito o de una certificación: lo vencido manda sobre lo parcial. */
+export function estadoHito(x: { importe: string; pendiente: string; vencido: boolean }): EstadoHito {
+  if (Number(x.pendiente) <= 0) return 'COBRADO';
+  if (x.vencido) return 'VENCIDO';
+  return Number(x.pendiente) < Number(x.importe) ? 'PARCIAL' : 'PENDIENTE';
+}
+
 export const MODOS_IVA: Record<ModoIvaProyecto, string> = {
   MAS_IVA: 'Más IVA',
   ACORDADO_FINAL: 'Acordado final (IVA incluido)',
@@ -258,6 +275,19 @@ export const IVA_PRESUPUESTO: Record<IvaPresupuesto, string> = {
 export function textoObservacion(o: { texto: string; valor?: string }): string {
   if (o.texto.includes('{valor}')) return o.texto.replace('{valor}', o.valor?.trim() || '…');
   return o.valor ? `${o.texto} ${o.valor}` : o.texto;
+}
+
+/** Texto sin las marcas de formato (negrita, color…): para avisos y para saber si un campo quedó vacío. */
+export function textoSinFormato(html: string): string {
+  if (!/<[a-z!/]/i.test(html)) return html;
+  return new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
+}
+
+export const escaparHtml = (texto: string) => texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Escapa texto plano para mostrarlo junto a HTML ya saneado por el backend. */
+export function comoHtml(texto: string): string {
+  return /<[a-z!/]/i.test(texto) ? texto : escaparHtml(texto);
 }
 
 export const PRECIOS_LISTADO: Record<'NINGUNO' | 'COSTO' | 'VENTA', string> = {

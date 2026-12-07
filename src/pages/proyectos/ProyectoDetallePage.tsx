@@ -14,7 +14,7 @@ import {
   Tarjeta,
   Vacio,
 } from '@/components/ui';
-import { dinero, ESTADOS_PROYECTO, fecha, MODOS_IVA } from '@/lib/formato';
+import { dinero, ESTADOS_HITO, ESTADOS_PROYECTO, estadoHito, fecha, MODOS_IVA } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { HitoProyecto, ProyectoDetalle } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -120,7 +120,7 @@ export function ProyectoDetallePage() {
         <Indicador
           titulo="Acordado"
           valor={s.montoAcordado ? $(s.montoAcordado) : 'Sin acordado'}
-          ayuda={Number(s.adicionales) > 0 ? `Más ${$(s.adicionales)} de adicionales y facturas.` : undefined}
+          ayuda={ayudaAcordado(s.adicionales, s.ivaFacturado, $)}
         />
         <Indicador titulo="Entregado" valor={$(s.totalEntregado)} />
         <Indicador titulo="Saldo" valor={$(s.saldo)} ayuda="Todo lo que falta cobrar." />
@@ -151,6 +151,7 @@ export function ProyectoDetallePage() {
                   <th>Vence</th>
                   <th className="fk-num">Importe</th>
                   <th className="fk-num">Pendiente</th>
+                  <th>Estado</th>
                   <th aria-label="Acciones" />
                 </tr>
               </thead>
@@ -169,11 +170,12 @@ export function ProyectoDetallePage() {
                       <td className="tabular-nums">{h.porCertificacion ? '—' : fecha(h.fechaVencimiento)}</td>
                       <td className="fk-num">{$(h.importe)}</td>
                       <td className="fk-num">
-                        {Number(h.pendiente) === 0 ? (
-                          <Etiqueta tono="ok">Cobrado</Etiqueta>
-                        ) : (
-                          <span className={h.vencido ? 'font-semibold text-fk-error-texto' : ''}>{$(h.pendiente)}</span>
-                        )}
+                        <span className={h.vencido ? 'font-semibold text-fk-error-texto' : ''}>{$(h.pendiente)}</span>
+                      </td>
+                      <td>
+                        <EtiquetaEstado
+                          estado={ESTADOS_HITO[estadoHito({ importe: h.importe, pendiente: h.pendiente, vencido: h.vencido || h.certificaciones.some((c) => c.vencido) })]}
+                        />
                       </td>
                       <td className="text-right">
                         {h.porCertificacion && Number(h.aCertificar) > 0 && (
@@ -190,7 +192,10 @@ export function ProyectoDetallePage() {
                         </td>
                         <td className={`tabular-nums ${c.vencido ? 'font-semibold text-fk-error-texto' : ''}`}>{fecha(c.fechaVencimiento)}</td>
                         <td className="fk-num">{$(c.importe)}</td>
-                        <td className="fk-num">{Number(c.pendiente) === 0 ? <Etiqueta tono="ok">Cobrado</Etiqueta> : $(c.pendiente)}</td>
+                        <td className="fk-num">{$(c.pendiente)}</td>
+                        <td>
+                          <EtiquetaEstado estado={ESTADOS_HITO[estadoHito(c)]} />
+                        </td>
                         <td className="text-right">
                           <BotonIcono etiqueta="Quitar certificación" icono={Trash2} peligro onClick={async () => (await confirmar({ titulo: '¿Quitar la certificación?', mensaje: 'Se borra la certificación y su importe vuelve a quedar pendiente de certificar.', accion: 'Quitar', peligro: true })) && quitarCertificacion.mutate(c.id)} />
                         </td>
@@ -343,4 +348,14 @@ export function ProyectoDetallePage() {
       {modal?.tipo === 'certificar' && <CertificacionModal proyecto={p} hito={modal.hito} onCerrar={() => setModal(null)} />}
     </div>
   );
+}
+
+/** Debajo del acordado: los adicionales y lo facturado, por separado. */
+function ayudaAcordado(adicionales: string, ivaFacturado: string, $: (v: string) => string): string | undefined {
+  const soloAdicionales = Number(adicionales) - Number(ivaFacturado);
+  const partes = [
+    ...(soloAdicionales > 0 ? [`${$(soloAdicionales.toFixed(2))} de adicionales`] : []),
+    ...(Number(ivaFacturado) > 0 ? [`${$(ivaFacturado)} facturado`] : []),
+  ];
+  return partes.length ? `Más ${partes.join(' y ')}.` : undefined;
 }

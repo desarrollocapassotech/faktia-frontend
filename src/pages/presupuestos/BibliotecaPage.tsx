@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ListChecks, Package, Pencil, Plus, Trash2 } from 'lucide-react';
 import { EditorTexto, TextoFormato } from '@/components/EditorTexto';
 import { AlertaError, Aviso, Boton, BotonIcono, Campo, Cargando, EncabezadoPagina, Entrada, Modal, Tarjeta, Vacio } from '@/components/ui';
+import { comoHtml, textoSinFormato } from '@/lib/formato';
 import type { ItemBiblioteca, ObservacionCatalogo } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { confirmar } from '@/lib/confirmar';
@@ -192,9 +193,9 @@ function Observaciones() {
           {data.map((o) => (
             <li key={o.id} className="flex min-h-12 items-center gap-3 py-2">
               <div className="min-w-0 flex-1 text-sm">
-                <p>{o.texto}</p>
+                <TextoFormato html={comoHtml(o.texto)} />
                 <p className="text-xs text-fk-gris-texto">
-                  {[o.porDefecto ? 'Tildada por defecto' : null, o.llevaValor && o.valorSugerido ? `Valor sugerido: ${o.valorSugerido}` : null].filter(Boolean).join(' · ')}
+                  {[o.porDefecto ? 'Tildada por defecto' : null, o.llevaValor && o.valorSugerido ? `Valor sugerido: ${textoSinFormato(o.valorSugerido)}` : null].filter(Boolean).join(' · ')}
                 </p>
               </div>
               <BotonIcono etiqueta="Editar" icono={Pencil} onClick={() => setEditando(o)} />
@@ -217,7 +218,7 @@ function ObservacionModal({ observacion, onCerrar }: { observacion: ObservacionC
   const guardar = useMutation({
     meta: { exito: observacion ? 'Observación actualizada.' : 'Observación agregada.', error: 'No se pudo guardar la observación.' },
     mutationFn: () => {
-      const body = { texto: texto.trim(), llevaValor: texto.includes('{valor}'), valorSugerido: valorSugerido.trim() || undefined, porDefecto };
+      const body = { texto: texto.trim(), llevaValor: texto.includes('{valor}'), valorSugerido: textoSinFormato(valorSugerido).trim() ? valorSugerido.trim() : undefined, porDefecto };
       return observacion ? pedir(`/presupuestos/biblioteca/observaciones/${observacion.id}`, 'PUT', body) : pedir('/presupuestos/biblioteca/observaciones', 'POST', body);
     },
     onSuccess: () => {
@@ -231,16 +232,19 @@ function ObservacionModal({ observacion, onCerrar }: { observacion: ObservacionC
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          guardar.mutate();
+          if (textoSinFormato(texto).trim()) guardar.mutate();
         }}
       >
-        <Campo etiqueta="Texto">
-          <Entrada value={texto} onChange={(e) => setTexto(e.target.value)} required maxLength={500} autoFocus />
-        </Campo>
+        <div className="space-y-1">
+          <span className="text-[13px] font-semibold text-fk-grafito">Texto</span>
+          <EditorTexto etiqueta="Texto de la observación" value={texto} onChange={setTexto} minAlto="min-h-12" placeholder="La cotización adjunta NO incluye IVA 21%." />
+          <p className="text-xs text-fk-gris-texto">Podés marcar en negrita, cursiva, subrayado o color lo que quieras destacar.</p>
+        </div>
         {texto.includes('{valor}') && (
-          <Campo etiqueta="Valor sugerido">
-            <Entrada value={valorSugerido} onChange={(e) => setValorSugerido(e.target.value)} maxLength={300} placeholder="120 días hábiles" />
-          </Campo>
+          <div className="space-y-1">
+            <span className="text-[13px] font-semibold text-fk-grafito">Valor sugerido</span>
+            <EditorTexto etiqueta="Valor sugerido" value={valorSugerido} onChange={setValorSugerido} minAlto="min-h-10" placeholder="120 días hábiles" />
+          </div>
         )}
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={porDefecto} onChange={(e) => setPorDefecto(e.target.checked)} />

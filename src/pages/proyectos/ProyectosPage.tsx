@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CircleCheck, CircleSlash, HardHat, Layers, Plus, type LucideIcon } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
-import { AlertaError, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Tarjeta, Vacio } from '@/components/ui';
-import { dinero, ESTADOS_PROYECTO } from '@/lib/formato';
+import { AlertaError, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Selector, SelectorBuscable, Tarjeta, Vacio } from '@/components/ui';
+import { dinero, ESTADOS_PROYECTO, fecha } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
-import type { EstadoProyecto, ProyectoResumen } from '@/lib/tipos';
+import type { Cliente, EstadoProyecto, Moneda, ProyectoResumen } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 
 type Filtro = EstadoProyecto | 'TODOS';
@@ -24,11 +24,27 @@ export function ProyectosPage() {
   const { etiqueta, etiquetaPlural, etiquetaMin } = useEmpresa();
   const [filtro, setFiltro] = useState<Filtro>('EN_CURSO');
   const [busqueda, setBusqueda] = useState('');
+  const [clienteId, setClienteId] = useState('');
+  const [moneda, setMoneda] = useState<Moneda | ''>('');
   const q = useDeferredValue(busqueda.trim());
   const parametros = new URLSearchParams({
     ...(filtro !== 'TODOS' ? { estado: filtro } : {}),
+    ...(clienteId ? { clienteId } : {}),
+    ...(moneda ? { moneda } : {}),
     ...(q ? { q } : {}),
   }).toString();
+  const clientes = useQuery({
+    queryKey: ['clientes', { q: '', inactivos: true }],
+    queryFn: () => pedir<Cliente[]>('/clientes?incluirInactivos=true'),
+  });
+  const opcionesClientes = useMemo(
+    () =>
+      (clientes.data ?? [])
+        .map((cl) => ({ value: cl.id, label: cl.activo ? cl.razonSocial : `${cl.razonSocial} (inactivo)` }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })),
+    [clientes.data],
+  );
+  const conFiltros = Boolean(q || clienteId || moneda) || filtro !== 'EN_CURSO';
   const { data, error, isLoading } = useQuery({
     queryKey: ['proyectos', parametros],
     queryFn: () => pedir<ProyectoResumen[]>(`/proyectos${parametros ? `?${parametros}` : ''}`),
@@ -78,6 +94,23 @@ export function ProyectosPage() {
             onChange={(e) => setBusqueda(e.target.value)}
             className="max-w-sm"
           />
+          <div className="w-full min-w-0 sm:w-64">
+            <SelectorBuscable
+              aria-label="Cliente"
+              value={clienteId}
+              onChange={setClienteId}
+              opciones={opcionesClientes}
+              placeholder="Todos los clientes"
+              placeholderBusqueda="Buscar cliente…"
+            />
+          </div>
+          <div className="w-full sm:w-48">
+            <Selector aria-label="Moneda" value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')}>
+              <option value="">Todas las monedas</option>
+              <option value="ARS">Pesos</option>
+              <option value="USD">Dólares</option>
+            </Selector>
+          </div>
         </div>
         <AlertaError error={error} />
         {isLoading ? (
@@ -90,7 +123,7 @@ export function ProyectosPage() {
               </Link>
             }
           >
-            {q || filtro !== 'EN_CURSO' ? `No hay ${etiquetaPlural.toLowerCase()} con ese filtro.` : `Todavía no cargaste ninguna ${etiquetaMin}.`}
+            {conFiltros ? `No hay ${etiquetaPlural.toLowerCase()} con ese filtro.` : `Todavía no cargaste ninguna ${etiquetaMin}.`}
           </Vacio>
         ) : (
           <ContenedorTabla>
@@ -104,6 +137,7 @@ export function ProyectosPage() {
                   <th className="fk-num">Entregado</th>
                   <th className="fk-num">Saldo</th>
                   <th className="fk-num">Vencido</th>
+                  <th className="fk-num">Próximo vencimiento</th>
                 </tr>
               </thead>
               <tbody>
@@ -124,6 +158,16 @@ export function ProyectosPage() {
                     <td className="fk-num font-semibold">{dinero(p.saldos.saldo, p.moneda)}</td>
                     <td className={`fk-num ${Number(p.saldos.vencido) > 0 ? 'font-semibold text-fk-error-texto' : ''}`}>
                       {Number(p.saldos.vencido) > 0 ? dinero(p.saldos.vencido, p.moneda) : '—'}
+                    </td>
+                    <td className="fk-num">
+                      {p.saldos.proximoVencimiento ? (
+                        <>
+                          {fecha(p.saldos.proximoVencimiento.fecha)}
+                          <span className="block text-xs text-fk-gris-texto">{dinero(p.saldos.proximoVencimiento.importe, p.moneda)}</span>
+                        </>
+                      ) : (
+                        '—'
+                      )}
                     </td>
                   </tr>
                 ))}

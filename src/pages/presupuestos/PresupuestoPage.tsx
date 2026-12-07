@@ -23,7 +23,7 @@ import {
   Tarjeta,
 } from '@/components/ui';
 import { useAnimarMovimiento } from '@/lib/animarMovimiento';
-import { dinero, ESTADOS_PRESUPUESTO, hoy, IVA_PRESUPUESTO, textoObservacion } from '@/lib/formato';
+import { comoHtml, dinero, escaparHtml, ESTADOS_PRESUPUESTO, hoy, IVA_PRESUPUESTO, textoObservacion, textoSinFormato } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { Cliente, EstadoPresupuesto, FormaCotizar, ItemBiblioteca, IvaPresupuesto, Moneda, ObservacionCatalogo, PreferenciasEmpresa, Presupuesto, Superficie } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -143,7 +143,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
     items: items
       .filter((i) => i.descripcion.replace(/<[^>]*>/g, '').trim())
       .map((i) => ({ cantidad: i.cantidad.trim() || undefined, descripcion: i.descripcion, importe: forma === 'POR_ITEM' && i.importe ? Number(i.importe).toFixed(2) : null })),
-    observaciones: observaciones.filter((o) => o.elegida).map((o) => ({ texto: o.texto, ...(o.valor.trim() ? { valor: o.valor.trim() } : {}) })),
+    observaciones: observaciones.filter((o) => o.elegida).map((o) => ({ texto: o.texto, ...(textoSinFormato(o.valor).trim() ? { valor: o.valor.trim() } : {}) })),
     notas: notas.replace(/<[^>]*>/g, '').trim() ? notas : undefined,
   });
 
@@ -525,16 +525,25 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                 <li key={o.texto} className={`space-y-1 ${!editable && !o.elegida ? 'hidden' : ''}`}>
                   <label className="flex items-start gap-2 text-sm">
                     <input type="checkbox" className="mt-1" checked={o.elegida} onChange={(x) => setObservaciones((os) => os.map((y, j) => (j === i ? { ...y, elegida: x.target.checked } : y)))} />
-                    <span>{textoObservacion({ texto: o.texto, valor: o.llevaValor ? o.valor : undefined })}</span>
-                  </label>
-                  {o.llevaValor && o.elegida && (
-                    <Entrada
-                      aria-label={`Valor de: ${o.texto}`}
-                      value={o.valor}
-                      onChange={(x) => setObservaciones((os) => os.map((y, j) => (j === i ? { ...y, valor: x.target.value } : y)))}
-                      className="ml-6 max-w-md"
-                      maxLength={300}
+                    {/* El texto viene saneado del catálogo. Mientras se edita, el valor va como texto (su formato se ve en el editor de abajo). */}
+                    <TextoFormato
+                      className="min-w-0"
+                      html={
+                        o.llevaValor && editable
+                          ? comoHtml(o.texto).replace('{valor}', escaparHtml(textoSinFormato(o.valor).trim()) || '…')
+                          : textoObservacion({ texto: comoHtml(o.texto), valor: o.llevaValor ? comoHtml(o.valor) : undefined })
+                      }
                     />
+                  </label>
+                  {o.llevaValor && o.elegida && editable && (
+                    <div className="ml-6 max-w-md min-w-0">
+                      <EditorTexto
+                        etiqueta={`Valor de: ${textoSinFormato(o.texto)}`}
+                        value={o.valor}
+                        onChange={(html) => setObservaciones((os) => os.map((y, j) => (j === i ? { ...y, valor: html } : y)))}
+                        minAlto="min-h-10"
+                      />
+                    </div>
                   )}
                 </li>
               ))}
@@ -671,7 +680,7 @@ function CrearObraModal({ presupuesto, onCerrar }: { presupuesto: Presupuesto; o
   const queryClient = useQueryClient();
   const { etiquetaMin } = useEmpresa();
   const acordado = presupuesto.ivaModo === 'NO_INCLUYE' ? presupuesto.subtotal : presupuesto.total;
-  const condicion = presupuesto.observaciones.find((o) => o.texto.toLowerCase().startsWith('condición de pago'));
+  const condicion = presupuesto.observaciones.find((o) => textoSinFormato(o.texto).toLowerCase().startsWith('condición de pago'));
   const [nombre, setNombre] = useState(presupuesto.titulo ?? presupuesto.lugar ?? '');
   const [hitos, setHitos] = useState<HitoEditable[]>([]);
   const descuadre = hitos.length > 0 && Math.abs(sumaHitos(hitos) - Number(acordado)) > 0.004;
@@ -694,7 +703,7 @@ function CrearObraModal({ presupuesto, onCerrar }: { presupuesto: Presupuesto; o
           Monto acordado: <strong className="tabular-nums">{dinero(acordado, presupuesto.moneda)}</strong>
           {presupuesto.ivaModo === 'NO_INCLUYE' ? ' más IVA.' : ' (precio final).'}
         </p>
-        {condicion && <Aviso tono="azul">{textoObservacion(condicion)}</Aviso>}
+        {condicion && <Aviso tono="azul">{textoSinFormato(textoObservacion(condicion))}</Aviso>}
         <EditorPlan hitos={hitos} onCambiar={setHitos} montoAcordado={acordado} moneda={presupuesto.moneda} />
         <AlertaError error={crear.error} />
         <div className="flex justify-end gap-2">

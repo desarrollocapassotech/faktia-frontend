@@ -500,12 +500,17 @@ export type ModoIvaProyecto = 'MAS_IVA' | 'ACORDADO_FINAL';
 
 export interface SaldosProyecto {
   montoAcordado: string | null;
+  /** Adicionales y cargos de facturas (incluye `ivaFacturado`). */
   adicionales: string;
+  /** Parte de `adicionales` que viene de facturas y notas de débito. */
+  ivaFacturado: string;
   totalEntregado: string;
   saldo: string;
   saldoExigible: string;
   aCertificar: string;
   vencido: string;
+  /** Lo exigible que vence primero (sin lo vencido ni lo que falta certificar). */
+  proximoVencimiento: { fecha: string; importe: string } | null;
 }
 
 export interface ProyectoResumen {
