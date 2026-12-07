@@ -160,7 +160,7 @@ function FormularioEmisor({ emisor }: { emisor: Emisor }) {
     <Tarjeta
       titulo={
         <span className="inline-flex items-center gap-1.5">
-          Datos del emisor
+          Datos de tu empresa
           <Ayuda etiqueta="Para qué son">
             Salen impresos en cada comprobante y son obligatorios para facturar. Con el CUIT, Faktia completa el resto con lo registrado en
             ARCA.
@@ -212,7 +212,7 @@ function FormularioEmisor({ emisor }: { emisor: Emisor }) {
               </div>
             </Campo>
           ) : (
-            <Campo etiqueta="CUIT" ayuda="Se cambia desde soporte: define con qué CUIT se emite en ARCA.">
+            <Campo etiqueta="CUIT" ayuda="Para cambiarlo, escribinos.">
               <Entrada value={cuit(emisor.cuit ?? '')} disabled className="tabular-nums" />
             </Campo>
           )}
@@ -261,23 +261,23 @@ function FormularioEmisor({ emisor }: { emisor: Emisor }) {
               className={bloqueado.domicilioFiscal ? claseBloqueado : ''}
             />
           </Campo>
-          <Campo etiqueta="Ingresos brutos" ayuda="Opcional. Se imprime en el PDF.">
+          <Campo etiqueta="Ingresos brutos">
             <Entrada value={form.ingresosBrutos} onChange={(e) => cambiar('ingresosBrutos', e.target.value)} maxLength={40} />
           </Campo>
           <Campo
             etiqueta="Inicio de actividades"
             ayuda={
               inicioSugerido && form.inicioActividades === inicioSugerido
-                ? 'Sugerido según ARCA (mes de alta del primer impuesto). Revisalo: se imprime en el PDF.'
-                : 'Obligatorio para emitir. Se imprime en el PDF.'
+                ? 'Sugerido según ARCA. Revisalo.'
+                : 'Obligatorio para facturar.'
             }
           >
             <Entrada type="date" value={form.inicioActividades} onChange={(e) => cambiar('inicioActividades', e.target.value)} />
           </Campo>
-          <Campo etiqueta="Teléfono" ayuda="Opcional. Va en el encabezado de presupuestos y recibos.">
+          <Campo etiqueta="Teléfono">
             <Entrada value={form.telefono} onChange={(e) => cambiar('telefono', e.target.value)} maxLength={60} />
           </Campo>
-          <Campo etiqueta="Email de contacto" ayuda="Opcional. Va en el encabezado de presupuestos y recibos.">
+          <Campo etiqueta="Email de contacto">
             <Entrada type="email" value={form.emailContacto} onChange={(e) => cambiar('emailContacto', e.target.value)} maxLength={120} />
           </Campo>
         </div>

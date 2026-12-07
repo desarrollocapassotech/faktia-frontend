@@ -101,14 +101,14 @@ export function NuevoProyectoPage() {
             <Campo etiqueta="Inicio">
               <Entrada type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)} />
             </Campo>
-            <Campo etiqueta="Moneda" ayuda="Si el cliente paga en otra moneda, cada entrega guarda su tipo de cambio.">
+            <Campo etiqueta="Moneda">
               <Selector value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda)}>
                 <option value="ARS">Pesos</option>
                 <option value="USD">Dólares</option>
               </Selector>
             </Campo>
             {moneda === 'USD' ? (
-              <Campo etiqueta="Tipo de cambio fijo" ayuda="Opcional. Sin esto se usa la cotización oficial de ARCA del día.">
+              <Campo etiqueta="Tipo de cambio fijo" ayuda="Vacío: la cotización oficial del día.">
                 <EntradaNumero value={tipoCambioFijo} onValueChange={setTipoCambioFijo} maxDecimales={4} sinNegativos />
               </Campo>
             ) : (
@@ -122,7 +122,7 @@ export function NuevoProyectoPage() {
         <Tarjeta titulo="Monto acordado y plan de pagos">
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo etiqueta="Monto acordado" ayuda="Opcional. Sin acordado, las facturas suman su total.">
+              <Campo etiqueta="Monto acordado" ayuda="Si lo dejás vacío, suman las facturas.">
                 <EntradaNumero value={montoAcordado} onValueChange={setMontoAcordado} sinNegativos />
               </Campo>
               <Campo etiqueta="IVA" ayuda={MODOS_IVA_AYUDA[modoIva]}>

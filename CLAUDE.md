@@ -55,9 +55,11 @@ Estilo nórdico: minimalista, mucho aire, pocos colores bien usados, nada recarg
     - info: borrador, inactivo, anulado (este último tachado).
 - `Aviso` (ambar, azul, verde) y `AlertaError` (error de API con detalle técnico desplegable).
 - `Modal`, `Cargando` (ícono de la marca) y `Vacio`: ícono mono gris, frase corta y `accion` con el CTA cuando tiene sentido.
+- **Acciones por fila:** pocas (idealmente una o dos: abrir y PDF). Las demás van dentro de la pantalla del registro. **No mostrar íconos deshabilitados**: solo los que se pueden usar en esa fila.
+- `MenuAcciones` (botón "⋯"): en el encabezado de una pantalla de detalle, para lo que no es del día a día (editar datos, eliminar, listados). A la vista queda solo la acción principal (ej.: obra → Registrar entrega).
 - **Toasts (éxito y error):** toda acción que guarda, crea, borra o cambia algo avisa con un toast. Tienen forma de ticket (`components/Toasts.tsx`, estilos `.fk-ticket*` en `index.css`): no cambiarlo por un toast genérico.
   - **Cada `useMutation` lleva `meta`** con mensajes propios, cortos y en voseo: `meta: { exito: 'Cliente creado.', error: 'No se pudo guardar el cliente.' }`. El `MutationCache` de `main.tsx` los muestra solo.
-  - `exito`: sin él no hay toast de éxito (sirve para consultas que ya muestran su resultado en pantalla). Puede depender del render: `cliente ? 'Cliente actualizado.' : 'Cliente creado.'`.
+  - `exito`: sin él no hay toast de éxito (sirve para consultas que ya muestran su resultado en pantalla, y para lo que corre solo al abrir una pantalla: el usuario no hizo nada). Puede depender del render: `cliente ? 'Cliente actualizado.' : 'Cliente creado.'`.
   - `error`: es el título; debajo va el mensaje de la API. Sin él, el título es el mensaje de la API. `error: false` lo silencia (solo si el error ya se maneja de otra forma). Los 401 no muestran toast.
   - Si el mensaje depende de las variables o de la respuesta (estado nuevo, activar/desactivar, resultado de ARCA), llamar `toast.exito()` / `toast.error()` de `@/lib/toasts` en el `onSuccess` y no poner `exito` en `meta`.
   - El `AlertaError` del formulario se mantiene: el toast avisa aunque el error quede fuera de la vista y el `AlertaError` deja el detalle junto al formulario.
@@ -73,7 +75,13 @@ Estilo nórdico: minimalista, mucho aire, pocos colores bien usados, nada recarg
 - `AppLayout`:
   - **Desktop:** sidebar fiordo a toda la altura, con el logo negativo arriba (ícono cuando está colapsado). Ítems en blanco roto; el activo lleva barra terracota de 3 px, fondo y texto en 600 (la barra sola no llega a 3:1).
   - **Mobile:** header fiordo con el logo y menú desplegable.
-- **Barra superior:** solo el aviso de "Ambiente de pruebas" y el usuario. **No repetir el nombre de la empresa** (es redundante con el usuario).
+- **Usuario:** pensar siempre en alguien que no usa sistemas y se agobia con mucho texto o muchos botones. Lo de todos los días tiene que estar a pocos clics, con poco texto y bien visual.
+  - **Inicio** (`pages/InicioPage.tsx`, ruta `/`): botones grandes con lo diario (según los módulos: nuevo presupuesto, registrar entrega, nueva factura, nuevo cliente) y, con cuenta corriente, "Te deben", "Vencido" y los vencidos para cobrar. "Registrar entrega" elige la obra y abre `/proyectos/:id?entrega=1`, que abre el modal solo.
+  - **Menú:** Inicio, Obras, Presupuestos y Cuenta corriente primero; lo administrativo después. Abierto en pantallas anchas (≥ 1280 px) y se recuerda si el usuario lo cierra (`localStorage` `fk-menu`).
+  - **Si hay una sola opción, no se pregunta:** no mostrar un paso, selector o campo con una única opción (ej.: forma de factura, punto de venta). Lo que se puede deducir se completa solo y se deja cambiar (ej.: "Factura A · Cambiar", período y vencimiento de servicios ya cargados).
+  - **Textos de ayuda:** solo los que evitan un error. Nada de "Opcional.", "Por defecto…" ni explicaciones técnicas (CAE, ARCA) donde no hacen falta. Buscadores con placeholder "Buscar" y el detalle en `aria-label`.
+  - **Números de resumen:** pocos y en palabras de todos los días (ej.: obra = Acordado, Cobrado, Falta cobrar con lo vencido en rojo debajo). Nada de jerga contable ("exigible").
+- **Barra superior:** el usuario y, **solo en Comprobantes, Configuración y Primeros pasos**, el aviso de "Ambiente de pruebas" y lo que falta para facturar (certificado, producción). En el resto de las pantallas es ruido. **No repetir el nombre de la empresa** (es redundante con el usuario).
 - **Aprovechar el ancho:** el contenido usa casi todo el ancho (`--fk-ancho-contenido`) con márgenes laterales, sin grandes vacíos arriba ni a los costados.
   - Formularios largos: en pantallas anchas, cards lado a lado (`xl:grid-cols-2`) o más columnas en la grilla de campos (ej.: Recibos, Datos del emisor).
 - **Pestañas: cada pestaña lleva un ícono** de `lucide-react` a la izquierda del texto (`h-4 w-4`, `strokeWidth={1.75}`, `aria-hidden`).
@@ -81,6 +89,7 @@ Estilo nórdico: minimalista, mucho aire, pocos colores bien usados, nada recarg
   - Referencias: `ConfiguracionPage.tsx`, filtros de `ImportacionDetallePage.tsx`, tipo de recibo en `RecibosPage.tsx`.
   - La fila de pestañas puede deslizarse en horizontal en mobile, **sin barra de scroll visible**.
 - **Responsive y mobile (obligatorio en todo lo nuevo):** toda pantalla y componente tiene que funcionar bien en un celular de 390 px, no solo "entrar". Nada genera scroll horizontal de la página.
+  - **Filtros:** en celular, todo lo que no es la búsqueda va plegado en `FiltrosPlegables` (botón "Filtrar (n)"), para que la lista se vea apenas se entra. Desde `sm` se ven en la fila.
   - **Tablas:** siempre dentro de `ContenedorTabla`. En celular cada fila se ve como una tarjeta (primera columna como título, el resto con el nombre de su columna, acciones al pie): los nombres salen solos del `<thead>`, así que cada columna tiene que tener título (la de acciones puede ir vacía o decir "Acciones"). `movil="scroll"` solo para grillas que no se leen como tarjeta.
   - **Formularios largos:** la fila de Guardar/Cancelar va en `BarraAcciones` (en celular queda fija abajo).
   - **Encabezado:** las `acciones` de `EncabezadoPagina` se reparten el ancho en celular; no poner más de 3 botones (el resto, en la pantalla o en un menú).

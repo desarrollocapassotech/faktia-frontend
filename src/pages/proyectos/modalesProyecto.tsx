@@ -128,7 +128,7 @@ export function EntregaModal({ proyecto, onCerrar, onRecibo }: { proyecto: Proye
           <input type="checkbox" className="mt-1" checked={conRecibo} onChange={(e) => setConRecibo(e.target.checked)} />
           <span>
             Generar el recibo
-            <span className="block text-xs text-fk-gris-texto">Destildalo para cargar entregas viejas que no llevan recibo.</span>
+            <span className="block text-xs text-fk-gris-texto">Destildalo para entregas viejas sin recibo.</span>
           </span>
         </label>
         <AlertaError error={guardar.error} />
@@ -189,7 +189,7 @@ export function CertificacionModal({ proyecto, hito, onCerrar }: { proyecto: Pro
           />
         </Campo>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Campo etiqueta="% del hito" ayuda="Ayuda para el importe.">
+          <Campo etiqueta="% del hito">
             <EntradaNumero
               value={porcentaje}
               onValueChange={(v) => {
@@ -387,7 +387,7 @@ export function DatosProyectoModal({ proyecto, onCerrar }: { proyecto: ProyectoD
               ))}
             </Selector>
           </Campo>
-          <Campo etiqueta="Tipo de cambio fijo" ayuda="Opcional. Gana sobre la cotización de ARCA.">
+          <Campo etiqueta="Tipo de cambio fijo" ayuda="Vacío: la cotización oficial del día.">
             <EntradaNumero value={tipoCambioFijo} onValueChange={setTipoCambioFijo} maxDecimales={4} sinNegativos />
           </Campo>
         </div>

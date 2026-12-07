@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { RequireAuth } from './auth/RequireAuth';
 import { PrimerosPasosPage } from './pages/PrimerosPasosPage';
+import { InicioPage } from './pages/InicioPage';
 import { AppLayout } from './components/AppLayout';
 import { ClienteDetallePage } from './pages/clientes/ClienteDetallePage';
 import { ClientePage } from './pages/clientes/ClientePage';
@@ -24,7 +25,6 @@ import { PresupuestoPage } from './pages/presupuestos/PresupuestoPage';
 import { PresupuestosPage } from './pages/presupuestos/PresupuestosPage';
 import { ProyectoDetallePage } from './pages/proyectos/ProyectoDetallePage';
 import { ProyectosPage } from './pages/proyectos/ProyectosPage';
-import { useEmpresa } from './lib/modulos';
 import { ReciboDetallePage } from './pages/recibos/ReciboDetallePage';
 import { RegistroPage } from './pages/RegistroPage';
 import { VerificarReciboPage } from './pages/VerificarReciboPage';
@@ -32,13 +32,6 @@ import { VerificarReciboPage } from './pages/VerificarReciboPage';
 function RedirigirImportacion() {
   const { id = '' } = useParams();
   return <Navigate to={rutaImportacion(id)} replace />;
-}
-
-/** Pantalla de entrada: Comprobantes si la empresa factura; si no, sus proyectos. */
-function Inicio() {
-  const { tiene } = useEmpresa();
-  const destino = tiene('comprobantes') ? '/comprobantes' : tiene('proyectos') ? '/proyectos' : '/clientes';
-  return <Navigate to={destino} replace />;
 }
 
 /** Al entrar (el login lleva a "/"): si la empresa no terminó de configurarse, lo primero es eso. */
@@ -58,7 +51,7 @@ export default function App() {
         }
       >
         {/* Si falta configurar, AppLayout lo avisa con un modal al ingresar. */}
-        <Route index element={<Inicio />} />
+        <Route index element={<InicioPage />} />
         <Route path="primeros-pasos" element={<PrimerosPasosPage />} />
         <Route path="comprobantes" element={<ComprobantesPage />} />
         <Route path="comprobantes/nuevo" element={<NuevoComprobantePage />} />

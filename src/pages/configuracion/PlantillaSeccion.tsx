@@ -56,7 +56,7 @@ function FormularioPlantilla({ plantilla }: { plantilla: PlantillaPdf }) {
     <Tarjeta titulo="Diseño del PDF">
       <form onSubmit={enviar} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo etiqueta="Color principal" ayuda="Encabezado y títulos.">
+          <Campo etiqueta="Color principal">
             <div className="flex gap-2">
               <input
                 type="color"
@@ -67,7 +67,7 @@ function FormularioPlantilla({ plantilla }: { plantilla: PlantillaPdf }) {
               <Entrada value={form.colorPrimario} onChange={(e) => cambiar('colorPrimario', e.target.value)} pattern="#[0-9a-fA-F]{6}" />
             </div>
           </Campo>
-          <Campo etiqueta="Color secundario" ayuda="Fondos de tablas y detalles.">
+          <Campo etiqueta="Color secundario">
             <div className="flex gap-2">
               <input
                 type="color"
@@ -79,16 +79,17 @@ function FormularioPlantilla({ plantilla }: { plantilla: PlantillaPdf }) {
             </div>
           </Campo>
         </div>
-        <Campo etiqueta="Texto al pie" ayuda="Opcional. Por ejemplo, datos bancarios para el pago.">
+        <Campo etiqueta="Texto al pie">
           <textarea
             className={`${claseInput} h-24`}
             value={form.textoPie}
             onChange={(e) => cambiar('textoPie', e.target.value)}
             maxLength={500}
+            placeholder="Ej.: datos bancarios para el pago"
           />
         </Campo>
-        <Campo etiqueta="Firma" ayuda="Va al pie de presupuestos, recibos y listados. Por ejemplo: ATTE. ALEXIS NAHUEL HERMAN.">
-          <Entrada value={form.firmaTexto} onChange={(e) => cambiar('firmaTexto', e.target.value)} maxLength={200} />
+        <Campo etiqueta="Firma">
+          <Entrada value={form.firmaTexto} onChange={(e) => cambiar('firmaTexto', e.target.value)} maxLength={200} placeholder="Ej.: ATTE. Juan Pérez" />
         </Campo>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={form.mostrarDuplicado} onChange={(e) => cambiar('mostrarDuplicado', e.target.checked)} />

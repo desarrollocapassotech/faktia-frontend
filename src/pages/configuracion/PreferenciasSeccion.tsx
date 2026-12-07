@@ -1,26 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '@/auth/auth-context';
-import { AlertaError, Aviso, Boton, Campo, Cargando, Entrada, EntradaNumero, Etiqueta, Tarjeta } from '@/components/ui';
+import { AlertaError, Aviso, Boton, Campo, Cargando, Entrada, EntradaNumero, Tarjeta } from '@/components/ui';
 import { dinero, fecha } from '@/lib/formato';
 import type { HistorialAvisos, PreferenciasEmpresa, VistaPreviaAviso } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { toast } from '@/lib/toasts';
 
-const NOMBRE_MODULO: Record<string, string> = {
-  comprobantes: 'Facturación electrónica',
-  recibos: 'Recibos de cobro',
-  'recibos-pago': 'Recibos de pago',
-  'cuenta-corriente': 'Cuenta corriente',
-  proyectos: 'Proyectos',
-  presupuestos: 'Presupuestos',
-  materiales: 'Materiales y proveedores',
-  importaciones: 'Importaciones',
-  integraciones: 'Integraciones y API',
-  webhooks: 'Webhooks',
-};
 
-/** Cómo se llaman los proyectos en la empresa y qué módulos tiene habilitados (eso lo cambia Faktia). */
+/** Cómo se llaman los proyectos en la empresa, validez de presupuestos y avisos de vencimientos. */
 export function PreferenciasSeccion() {
   const { pedir } = useApi();
   const { data, error } = useQuery({ queryKey: ['preferencias'], queryFn: () => pedir<PreferenciasEmpresa>('/configuracion/preferencias') });
@@ -31,16 +19,6 @@ export function PreferenciasSeccion() {
       <FormularioEtiquetas key={`${data.etiquetaProyecto}|${data.etiquetaProyectoPlural}`} preferencias={data} />
       {data.modulos.includes('presupuestos') && <ValidezPresupuestos key={data.diasValidezPresupuesto} dias={data.diasValidezPresupuesto} />}
       {data.modulos.includes('cuenta-corriente') && <Avisos key={`${data.avisosEmail}|${data.diasAvisoVencimiento}`} preferencias={data} />}
-      <Tarjeta titulo="Módulos habilitados">
-        <p className="mb-3 text-sm text-fk-gris-texto">Para sumar o quitar un módulo, escribinos.</p>
-        <div className="flex flex-wrap gap-2">
-          {data.modulos.map((m) => (
-            <Etiqueta key={m} tono="ok">
-              {NOMBRE_MODULO[m] ?? m}
-            </Etiqueta>
-          ))}
-        </div>
-      </Tarjeta>
     </div>
   );
 }
@@ -70,7 +48,7 @@ function FormularioEtiquetas({ preferencias }: { preferencias: PreferenciasEmpre
   return (
     <Tarjeta titulo="Nombre de los proyectos">
       <form onSubmit={enviar} className="space-y-4">
-        <p className="text-sm text-fk-gris-texto">Cómo aparecen en el menú, las pantallas y los documentos. Por ejemplo: Obra y Obras.</p>
+        <p className="text-sm text-fk-gris-texto">Por ejemplo: Obra y Obras.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo etiqueta="Singular">
             <Entrada
@@ -154,7 +132,7 @@ function Avisos({ preferencias }: { preferencias: PreferenciasEmpresa }) {
           />
           <span>
             Mandar un resumen por email cada mañana
-            <span className="block text-xs text-fk-gris-texto">Llega a todos los usuarios de la empresa, solo los días que hay algo vencido o por vencer.</span>
+            <span className="block text-xs text-fk-gris-texto">Solo los días que hay algo vencido o por vencer.</span>
           </span>
         </label>
         <Campo etiqueta="Avisar con anticipación (días)" className="max-w-xs">
@@ -236,7 +214,7 @@ function ValidezPresupuestos({ dias: inicial }: { dias: number }) {
           guardar.mutate();
         }}
       >
-        <Campo etiqueta="Validez por defecto (días)" ayuda="Al llegar a la fecha sin aceptarse ni rechazarse, pasa solo a vencido.">
+        <Campo etiqueta="Validez por defecto (días)" ayuda="Después pasa solo a vencido.">
           <EntradaNumero value={dias} onValueChange={setDias} maxDecimales={0} sinNegativos />
         </Campo>
         <Boton type="submit" variante="terciario" cargando={guardar.isPending}>

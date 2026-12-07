@@ -17,12 +17,13 @@ import { WebhooksSeccion } from './WebhooksSeccion';
 // requiereDatosFiscales: no se muestran hasta que la empresa cargue CUIT, razón social y demás datos del emisor.
 // modulo: la pestaña se ve solo si la empresa tiene ese módulo habilitado.
 const PESTANAS = [
-  { id: 'emisor', texto: 'Datos del emisor', icono: Building2 },
+  // Lo que se toca más seguido primero; lo de ARCA (se configura una vez) después.
+  { id: 'emisor', texto: 'Tu empresa', icono: Building2 },
+  { id: 'plantilla', texto: 'Diseño del PDF', icono: FileText },
   { id: 'preferencias', texto: 'Preferencias', icono: SlidersHorizontal },
-  { id: 'puntos', texto: 'Puntos de venta', icono: Store, modulo: 'comprobantes' },
   { id: 'certificados', texto: 'Certificados ARCA', icono: ShieldCheck, requiereDatosFiscales: true, modulo: 'comprobantes' },
-  { id: 'plantilla', texto: 'Plantilla PDF', icono: FileText },
-  { id: 'produccion', texto: 'Producción', icono: Rocket, requiereDatosFiscales: true, modulo: 'comprobantes' },
+  { id: 'puntos', texto: 'Puntos de venta', icono: Store, modulo: 'comprobantes' },
+  { id: 'produccion', texto: 'Activar facturación', icono: Rocket, requiereDatosFiscales: true, modulo: 'comprobantes' },
   { id: 'tarifas', texto: 'Tarifas', icono: Tags, modulo: 'importaciones' },
   { id: 'mapeo', texto: 'Plantillas Excel', icono: FileSpreadsheet, modulo: 'importaciones' },
   { id: 'integraciones', texto: 'Integraciones', icono: Plug, modulo: 'integraciones' },
@@ -41,7 +42,7 @@ export function ConfiguracionPage() {
   const datosCompletos = tenant?.datosFiscalesCompletos !== false;
   const { tiene } = useEmpresa();
   const visibles = PESTANAS.filter((p) => (datosCompletos || !('requiereDatosFiscales' in p)) && (!('modulo' in p) || tiene(p.modulo)));
-  // Si llega por ?tab=certificados sin datos fiscales, cae en Datos del emisor.
+  // Si llega por ?tab=certificados sin datos fiscales, cae en Tu empresa.
   const pestana: Pestana = visibles.some((p) => p.id === elegida) ? elegida : 'emisor';
 
   return (

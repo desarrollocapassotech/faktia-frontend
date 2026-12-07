@@ -14,6 +14,7 @@ import {
   EtiquetaEstado,
   EtiquetaPrueba,
   FiltrosAplicados,
+  FiltrosPlegables,
   Modal,
   Selector,
   SelectorBuscable,
@@ -66,8 +67,6 @@ type OrdenComprobantes = 'comprobante' | 'numero' | 'fecha' | 'cliente' | 'total
 type AccionFila = {
   id: string;
   texto: string;
-  /** Tooltip del ícono deshabilitado: cuándo se puede usar. */
-  noDisponible: string;
   icono: LucideIcon;
   disponible: boolean;
   ejecutar: () => void;
@@ -97,11 +96,10 @@ export function ComprobantesPage() {
   function accionesDe(f: FilaComprobantes): AccionFila[] {
     const c = f.clase === 'comprobante' ? f : null;
     return [
-      { id: 'ver', texto: 'Ver detalle', noDisponible: '', icono: Eye, disponible: true, ejecutar: () => navigate(rutaDetalle(f)) },
+      { id: 'ver', texto: 'Ver detalle', icono: Eye, disponible: true, ejecutar: () => navigate(rutaDetalle(f)) },
       {
         id: 'reemitir',
         texto: 'Volver a emitir',
-        noDisponible: 'Volver a emitir (solo rechazados)',
         icono: RotateCw,
         disponible: c?.estado === 'RECHAZADO',
         ejecutar: () => setAccion({ tipo: 'emitir', id: f.id }),
@@ -109,7 +107,6 @@ export function ComprobantesPage() {
       {
         id: 'nc',
         texto: 'Emitir nota de crédito',
-        noDisponible: 'Nota de crédito (solo facturas emitidas)',
         icono: FileMinus,
         disponible: Boolean(c && puedeNota(c)),
         ejecutar: () => c && setAccion({ tipo: 'nota', clase: 'NOTA_CREDITO', comprobante: c }),
@@ -117,7 +114,6 @@ export function ComprobantesPage() {
       {
         id: 'nd',
         texto: 'Emitir nota de débito',
-        noDisponible: 'Nota de débito (solo facturas emitidas)',
         icono: FilePlus,
         disponible: Boolean(c && puedeNota(c)),
         ejecutar: () => c && setAccion({ tipo: 'nota', clase: 'NOTA_DEBITO', comprobante: c }),
@@ -125,7 +121,6 @@ export function ComprobantesPage() {
       {
         id: 'pdf',
         texto: 'Ver PDF',
-        noDisponible: 'PDF (solo comprobantes autorizados)',
         icono: FileText,
         disponible: !c || tienePdf(c),
         ejecutar: () => void verPdf(f),
@@ -239,74 +234,85 @@ export function ComprobantesPage() {
 
   return (
     <div className="space-y-8">
-      <EncabezadoPagina titulo="Comprobantes" tituloEnBarra />
-      <Tarjeta>
-        <div className="mb-5 flex flex-wrap items-end gap-3">
-          <Campo etiqueta="Tipo" className="w-44">
-            <Selector
-              value={clase}
-              onChange={(e) => {
-                setClase(e.target.value as ClaseFiltro | '');
-                setPagina(1);
-              }}
-            >
-              <option value="">Todos</option>
-              {CLASES_FILTRO.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </Selector>
-          </Campo>
-          <Campo etiqueta="Número" className="w-44" error={numeroInvalido ? 'Ej.: 15 o 00002-00000015' : null}>
-            <Entrada
-              type="search"
-              inputMode="numeric"
-              placeholder="00002-00000015"
-              value={numero}
-              onChange={(e) => setNumero(e.target.value)}
-              aria-invalid={numeroInvalido}
-            />
-          </Campo>
-          <Campo etiqueta="Cliente" className="w-64">
-            <SelectorBuscable
-              value={clienteId}
-              onChange={(v) => {
-                setClienteId(v);
-                setPagina(1);
-              }}
-              opciones={opcionesClientes}
-              placeholder="Todos los clientes"
-              placeholderBusqueda="Buscar cliente…"
-            />
-          </Campo>
-          <Campo etiqueta="Desde" className="w-40">
-            <Entrada
-              type="date"
-              value={fechaDesde}
-              max={fechaHasta || undefined}
-              onChange={(e) => {
-                setFechaDesde(e.target.value);
-                setPagina(1);
-              }}
-            />
-          </Campo>
-          <Campo etiqueta="Hasta" className="w-40">
-            <Entrada
-              type="date"
-              value={fechaHasta}
-              min={fechaDesde || undefined}
-              onChange={(e) => {
-                setFechaHasta(e.target.value);
-                setPagina(1);
-              }}
-            />
-          </Campo>
-          {isFetching && <span className="self-center text-xs text-fk-gris-texto">Actualizando…</span>}
-          <Boton className="ml-auto" onClick={() => navigate('/comprobantes/nuevo')}>
+      <EncabezadoPagina
+        titulo="Comprobantes"
+        tituloEnBarra
+        acciones={
+          <Boton onClick={() => navigate('/comprobantes/nuevo')}>
             <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
             Nuevo comprobante
           </Boton>
+        }
+      />
+      <Tarjeta>
+        <div className="mb-5 flex flex-wrap items-end gap-3">
+          <FiltrosPlegables
+            activos={(clase ? 1 : 0) + (clienteId ? 1 : 0) + (fechaDesde ? 1 : 0) + (fechaHasta ? 1 : 0)}
+            busqueda={
+                <Campo etiqueta="Número" className="sm:w-44" error={numeroInvalido ? 'Ej.: 15 o 00002-00000015' : null}>
+                  <Entrada
+                    type="search"
+                    inputMode="numeric"
+                    placeholder="00002-00000015"
+                    value={numero}
+                    onChange={(e) => setNumero(e.target.value)}
+                    aria-invalid={numeroInvalido}
+                  />
+                </Campo>
+            }
+          >
+            <Campo etiqueta="Tipo" className="w-44">
+              <Selector
+                value={clase}
+                onChange={(e) => {
+                  setClase(e.target.value as ClaseFiltro | '');
+                  setPagina(1);
+                }}
+              >
+                <option value="">Todos</option>
+                {CLASES_FILTRO.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </Selector>
+            </Campo>
+            <Campo etiqueta="Cliente" className="w-64">
+              <SelectorBuscable
+                value={clienteId}
+                onChange={(v) => {
+                  setClienteId(v);
+                  setPagina(1);
+                }}
+                opciones={opcionesClientes}
+                placeholder="Todos los clientes"
+                placeholderBusqueda="Buscar cliente…"
+              />
+            </Campo>
+            <Campo etiqueta="Desde" className="w-40">
+              <Entrada
+                type="date"
+                value={fechaDesde}
+                max={fechaHasta || undefined}
+                onChange={(e) => {
+                  setFechaDesde(e.target.value);
+                  setPagina(1);
+                }}
+              />
+            </Campo>
+            <Campo etiqueta="Hasta" className="w-40">
+              <Entrada
+                type="date"
+                value={fechaHasta}
+                min={fechaDesde || undefined}
+                onChange={(e) => {
+                  setFechaHasta(e.target.value);
+                  setPagina(1);
+                }}
+              />
+            </Campo>
+          </FiltrosPlegables>
+          {isFetching && <span className="self-center text-xs text-fk-gris-texto">Actualizando…</span>}
         </div>
         {filtrosAplicados.length > 0 && (
           <div className="mb-5">
@@ -384,18 +390,15 @@ export function ComprobantesPage() {
                           <EtiquetaPrueba ambiente={c.ambiente ?? ''} soloIcono />
                         </span>
                       </td>
-                      {/* Los íconos hacen su acción; no abren el modal de la fila. */}
+                      {/* Los íconos hacen su acción; no abren el modal de la fila. Solo las que se pueden
+                          usar ahora: los íconos grises confunden y llenan la fila. */}
                       <td className="py-1" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end gap-1">
-                          {accionesDe(c).map((a) => (
-                            <BotonIcono
-                              key={a.id}
-                              etiqueta={a.disponible ? a.texto : a.noDisponible}
-                              icono={a.icono}
-                              disabled={!a.disponible}
-                              onClick={a.ejecutar}
-                            />
-                          ))}
+                          {accionesDe(c)
+                            .filter((a) => a.disponible)
+                            .map((a) => (
+                              <BotonIcono key={a.id} etiqueta={a.texto} icono={a.icono} onClick={a.ejecutar} />
+                            ))}
                         </div>
                       </td>
                     </tr>

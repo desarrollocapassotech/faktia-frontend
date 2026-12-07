@@ -198,7 +198,7 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
             <Campo etiqueta="Fecha">
               <Entrada type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
             </Campo>
-            <Campo etiqueta="Proveedor destinatario" ayuda="Opcional.">
+            <Campo etiqueta="Proveedor destinatario">
               <Selector value={proveedorId} onChange={(e) => setProveedorId(e.target.value)}>
                 <option value="">Sin proveedor</option>
                 {(proveedores.data ?? []).map((p) => (

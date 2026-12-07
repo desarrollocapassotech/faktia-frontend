@@ -84,9 +84,11 @@ function formInicial(c?: Comprobante): Form {
       letra: null,
       fechaEmision: hoy(),
       concepto: 'SERVICIOS',
-      fechaServicioDesde: '',
-      fechaServicioHasta: '',
-      fechaVtoPago: '',
+      // ARCA los exige en servicios: arrancan con el mes en curso y 10 días para pagar (el
+      // vencimiento sigue al cliente cuando se lo elige), así no frenan la carga.
+      fechaServicioDesde: inicioDeMes(hoy()),
+      fechaServicioHasta: finDeMes(hoy()),
+      fechaVtoPago: sumarDias(hoy(), 10),
       moneda: 'ARS',
       cancelaMismaMoneda: false,
       observaciones: '',
@@ -162,6 +164,8 @@ export function EditorComprobante({
   const clientes = useQuery({ queryKey: ['clientes', { q: '', inactivos: false }], queryFn: () => pedir<Cliente[]>('/clientes?') });
   const empresa = useEmpresa();
   const [nuevaObra, setNuevaObra] = useState(false);
+  // La letra se elige sola (según emisor y cliente); los botones A/B/C aparecen solo si se pide cambiarla.
+  const [cambiarLetra, setCambiarLetra] = useState(false);
   const proyectos = useQuery({
     queryKey: ['proyectos', `clienteId=${form.clienteId}`],
     queryFn: () => pedir<ProyectoResumen[]>(`/proyectos?clienteId=${form.clienteId}`),
@@ -325,39 +329,53 @@ export function EditorComprobante({
               ))}
             </Selector>
           </Campo>
-          <Campo etiqueta="Punto de venta">
-            <Selector value={puntoVentaId} onChange={(e) => cambiar('puntoVentaId', e.target.value)} disabled={esNota}>
-              {puntosDisponibles.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {String(p.numero).padStart(5, '0')}
-                  {p.descripcion ? ` · ${p.descripcion}` : ''}
-                </option>
-              ))}
-            </Selector>
-          </Campo>
+          {/* Con un solo punto de venta no hay nada que elegir: no se muestra. */}
+          {puntosDisponibles.length > 1 && (
+            <Campo etiqueta="Punto de venta">
+              <Selector value={puntoVentaId} onChange={(e) => cambiar('puntoVentaId', e.target.value)} disabled={esNota}>
+                {puntosDisponibles.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {String(p.numero).padStart(5, '0')}
+                    {p.descripcion ? ` · ${p.descripcion}` : ''}
+                  </option>
+                ))}
+              </Selector>
+            </Campo>
+          )}
 
-          <Campo
-            etiqueta="Letra"
-            ayuda={esNota ? 'La define la factura asociada.' : letraSugerida ? `Sugerida: ${letraSugerida}` : 'Elegí el cliente para ver la sugerencia.'}
-          >
-            <div className="flex gap-1" role="radiogroup" aria-label="Letra">
-              {(['A', 'B', 'C'] as const).map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  role="radio"
-                  aria-checked={letra === l}
-                  disabled={esNota}
-                  onClick={() => cambiar('letra', l)}
-                  className={`h-10 w-12 rounded-fk border text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                    letra === l ? 'border-fk-fiordo bg-fk-fiordo text-fk-blanco' : 'border-fk-borde bg-fk-blanco text-fk-grafito hover:bg-fk-niebla'
-                  }`}
-                >
-                  {l}
+          {!esNota && !cambiarLetra ? (
+            <Campo etiqueta="Tipo">
+              <div className="flex min-h-10 items-center gap-2">
+                <span className="text-base font-semibold text-fk-fiordo">Factura {letra}</span>
+                <button type="button" onClick={() => setCambiarLetra(true)} className="text-sm text-fk-gris-texto underline underline-offset-2 hover:text-fk-fiordo">
+                  Cambiar
                 </button>
-              ))}
-            </div>
-          </Campo>
+              </div>
+            </Campo>
+          ) : (
+            <Campo
+              etiqueta="Letra"
+              ayuda={esNota ? 'La define la factura asociada.' : letraSugerida ? `Lo habitual: ${letraSugerida}` : undefined}
+            >
+              <div className="flex gap-1" role="radiogroup" aria-label="Letra">
+                {(['A', 'B', 'C'] as const).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    role="radio"
+                    aria-checked={letra === l}
+                    disabled={esNota}
+                    onClick={() => cambiar('letra', l)}
+                    className={`h-10 w-12 rounded-fk border text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                      letra === l ? 'border-fk-fiordo bg-fk-fiordo text-fk-blanco' : 'border-fk-borde bg-fk-blanco text-fk-grafito hover:bg-fk-niebla'
+                    }`}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </Campo>
+          )}
           <Campo etiqueta="Fecha de emisión">
             <Entrada type="date" value={form.fechaEmision} onChange={(e) => cambiar('fechaEmision', e.target.value)} required />
           </Campo>
@@ -481,7 +499,7 @@ export function EditorComprobante({
             Total estimado: <span className="fk-num text-lg font-semibold text-fk-fiordo">{dinero(total, form.moneda)}</span>
           </p>
           <p className="text-xs text-fk-gris-texto">
-            {letra === 'C' ? 'La Factura C no discrimina IVA.' : 'Incluye IVA.'} El importe definitivo se calcula al guardar.
+            {letra === 'C' ? 'Sin IVA discriminado.' : 'Con IVA.'}
           </p>
         </div>
       </Tarjeta>
@@ -494,7 +512,7 @@ export function EditorComprobante({
             </Campo>
           )}
           {empresa.tiene('proyectos') && !esNota && form.clienteId && (
-            <Campo etiqueta={empresa.etiqueta} ayuda="Opcional. Con monto acordado, la factura suma a la cuenta según el IVA de la obra.">
+            <Campo etiqueta={empresa.etiqueta}>
               <div className="flex gap-2">
                 <Selector value={form.proyectoId} onChange={(e) => cambiar('proyectoId', e.target.value)} className="min-w-0 flex-1">
                   <option value="">Sin {empresa.etiquetaMin}</option>
@@ -511,7 +529,7 @@ export function EditorComprobante({
               </div>
             </Campo>
           )}
-          <Campo etiqueta="Observaciones" ayuda="Opcional. Se imprimen en el PDF.">
+          <Campo etiqueta="Observaciones">
             <textarea
               className={`${claseInput} h-20`}
               value={form.observaciones}

@@ -15,7 +15,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, CircleHelp, Eye, EyeOff, FlaskConical, X, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, CircleHelp, Ellipsis, Eye, EyeOff, FlaskConical, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
 import { ApiError } from '@/lib/api';
 import { useCargadorEsquina, useRegistroCargador } from '@/lib/cargador';
 import type { Estado, Tono } from '@/lib/formato';
@@ -371,6 +371,91 @@ export function SelectorBuscable({
           document.body,
         )}
     </>
+  );
+}
+
+/**
+ * Filtros que no son la búsqueda. En celular quedan plegados detrás de un botón "Filtrar" (con
+ * cuántos hay aplicados), para que la lista se vea apenas se entra; desde `sm` se ven siempre en
+ * la misma fila. Va dentro de una fila `flex flex-wrap`: `busqueda` queda al lado del botón.
+ */
+export function FiltrosPlegables({ busqueda, activos, children }: { busqueda?: ReactNode; activos: number; children: ReactNode }) {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <>
+      <div className="flex w-full min-w-0 items-end gap-2 sm:contents">
+        {busqueda && <div className="min-w-0 flex-1 sm:flex-none">{busqueda}</div>}
+        <button
+          type="button"
+          onClick={() => setAbierto((a) => !a)}
+          aria-expanded={abierto}
+          className={`${claseBoton('terciario')} shrink-0 sm:hidden`}
+        >
+          <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+          {activos > 0 ? `Filtrar (${activos})` : 'Filtrar'}
+        </button>
+      </div>
+      <div className={`${abierto ? 'flex' : 'hidden'} w-full min-w-0 flex-col gap-3 sm:contents`}>{children}</div>
+    </>
+  );
+}
+
+export type OpcionMenu = { texto: string; icono: LucideIcon; onClick: () => void; peligro?: boolean };
+
+/**
+ * Botón "⋯" con las acciones que no son del día a día (editar datos, eliminar…), para que el
+ * encabezado no se llene de botones. Se cierra al elegir, con Escape o tocando afuera.
+ */
+export function MenuAcciones({ opciones, etiqueta = 'Más opciones' }: { opciones: OpcionMenu[]; etiqueta?: string }) {
+  const [abierto, setAbierto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setAbierto(false);
+    const escape = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && setAbierto(false);
+    document.addEventListener('mousedown', fuera);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('mousedown', fuera);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [abierto]);
+  if (opciones.length === 0) return null;
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-label={etiqueta}
+        title={etiqueta}
+        aria-haspopup="menu"
+        aria-expanded={abierto}
+        onClick={() => setAbierto((a) => !a)}
+        className={`${claseBoton('terciario')} w-full px-3`}
+      >
+        <Ellipsis className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+      </button>
+      {abierto && (
+        <div role="menu" className="absolute right-0 z-30 mt-1 min-w-56 rounded-fk border border-fk-borde bg-fk-blanco py-1 shadow-fk-modal">
+          {opciones.map((o) => (
+            <button
+              key={o.texto}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setAbierto(false);
+                o.onClick();
+              }}
+              className={`flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm font-medium transition-colors hover:bg-fk-niebla ${
+                o.peligro ? 'text-fk-error-texto' : 'text-fk-grafito'
+              }`}
+            >
+              <o.icono className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+              {o.texto}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

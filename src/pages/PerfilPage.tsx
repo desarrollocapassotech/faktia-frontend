@@ -35,7 +35,7 @@ function DatosPersonales() {
   return (
     <Tarjeta titulo="Datos personales">
       <form onSubmit={enviar} className="space-y-5">
-        <Campo etiqueta="Nombre" ayuda="Se muestra en la barra de arriba, con tus iniciales.">
+        <Campo etiqueta="Nombre">
           <Entrada
             value={nombre}
             onChange={(e) => {

@@ -253,7 +253,7 @@ function MaterialModal({ material, onCerrar }: { material: Material | null; onCe
               </Selector>
             </div>
           </Campo>
-          <Campo etiqueta="Precio de venta" ayuda="Se carga a mano.">
+          <Campo etiqueta="Precio de venta">
             <div className="flex gap-2">
               <EntradaNumero value={f.precioVenta} onValueChange={(v) => cambiar('precioVenta', v)} sinNegativos />
               <Selector aria-label="Moneda de la venta" value={f.monedaVenta} onChange={(e) => cambiar('monedaVenta', e.target.value as Moneda)} className="w-24">
@@ -394,7 +394,7 @@ function ProveedorModal({ proveedor, onCerrar }: { proveedor: Proveedor | null; 
           <Entrada value={f.nombre} onChange={(e) => cambiar('nombre', e.target.value)} required maxLength={200} autoFocus />
         </Campo>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo etiqueta="CUIT" ayuda="Opcional.">
+          <Campo etiqueta="CUIT">
             <Entrada value={f.cuit} onChange={(e) => cambiar('cuit', e.target.value)} maxLength={13} inputMode="numeric" />
           </Campo>
           <Campo etiqueta="Contacto">

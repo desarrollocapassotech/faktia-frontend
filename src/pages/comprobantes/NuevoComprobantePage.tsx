@@ -13,8 +13,8 @@ type Modo = 'una' | 'masiva' | 'cobro' | 'pago';
 type Opcion<T extends string> = { id: T; titulo: string; ayuda: string; icono: LucideIcon; modulo?: Modulo };
 
 const TODAS_CLASES: Opcion<Clase>[] = [
-  { id: 'factura', titulo: 'Factura', ayuda: 'Con CAE de ARCA', icono: Receipt, modulo: 'comprobantes' },
-  { id: 'recibo', titulo: 'Recibo', ayuda: 'PDF con tu logo', icono: ScrollText, modulo: 'recibos' },
+  { id: 'factura', titulo: 'Factura', ayuda: '', icono: Receipt, modulo: 'comprobantes' },
+  { id: 'recibo', titulo: 'Recibo', ayuda: '', icono: ScrollText, modulo: 'recibos' },
 ];
 
 const TODOS_MODOS: Record<Clase, Opcion<Modo>[]> = {
@@ -135,13 +135,13 @@ function Tarjetas<T extends string>({
             className="group relative flex min-h-72 flex-col items-center justify-center gap-6 rounded-fk border border-fk-borde bg-fk-blanco px-6 py-12 text-center transition-all hover:-translate-y-1 hover:border-fk-fiordo hover:shadow-lg has-[:focus-visible]:border-fk-fiordo"
           >
             {/* Toda la tarjeta es el botón (las pastillas de abajo van por encima). */}
-            <button type="button" onClick={() => onElegir(o.id)} className="absolute inset-0 rounded-fk focus:outline-none" aria-label={`${o.titulo}: ${o.ayuda}`} />
+            <button type="button" onClick={() => onElegir(o.id)} className="absolute inset-0 rounded-fk focus:outline-none" aria-label={o.ayuda ? `${o.titulo}: ${o.ayuda}` : o.titulo} />
             <span className="pointer-events-none flex h-24 w-24 items-center justify-center rounded-full bg-fk-niebla text-fk-fiordo transition-all duration-300 group-hover:scale-105 group-hover:bg-fk-fiordo group-hover:text-fk-blanco lg:h-32 lg:w-32">
               <o.icono className="h-12 w-12 lg:h-16 lg:w-16" strokeWidth={1.25} aria-hidden />
             </span>
             <span className="pointer-events-none">
               <span className="block text-2xl font-semibold text-fk-fiordo lg:text-3xl">{o.titulo}</span>
-              <span className="mt-2 block text-base text-fk-gris-texto">{o.ayuda}</span>
+              {o.ayuda && <span className="mt-2 block text-base text-fk-gris-texto">{o.ayuda}</span>}
             </span>
             {a && a.opciones.length > 1 && (
               <span className="relative z-10 flex flex-wrap justify-center gap-2">

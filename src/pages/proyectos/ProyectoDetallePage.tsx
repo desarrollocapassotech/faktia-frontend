@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { FileText, HandCoins, Package, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   AlertaError,
@@ -11,6 +11,7 @@ import {
   EncabezadoPagina,
   Etiqueta,
   EtiquetaEstado,
+  MenuAcciones,
   Tarjeta,
   Vacio,
 } from '@/components/ui';
@@ -36,8 +37,14 @@ export function ProyectoDetallePage() {
   const { pedir, verEnPestana } = useApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { etiqueta, etiquetaPlural, etiquetaMin, tiene } = useEmpresa();
-  const [modal, setModal] = useState<ModalAbierto>(null);
+  const { etiquetaPlural, etiquetaMin, tiene } = useEmpresa();
+  // `?entrega=1` (desde Inicio → Registrar entrega) abre directo el modal de la entrega.
+  const [params, setParams] = useSearchParams();
+  const [modal, setModalEstado] = useState<ModalAbierto>(params.get('entrega') ? { tipo: 'entrega' } : null);
+  const setModal = (m: ModalAbierto) => {
+    setModalEstado(m);
+    if (!m && params.get('entrega')) setParams({}, { replace: true });
+  };
   const [errorPdf, setErrorPdf] = useState<unknown>(null);
   const { data: p, error } = useQuery({
     queryKey: ['proyecto', id],
@@ -73,6 +80,9 @@ export function ProyectoDetallePage() {
   if (error) return <AlertaError error={error} />;
   if (!p) return <Cargando />;
   const $ = (v: string | number) => dinero(v, p.moneda);
+  async function pedirEliminar() {
+    if (await confirmar({ titulo: `¿Eliminar: ${etiquetaMin}?`, mensaje: 'Se borra con su plan y no se puede recuperar.', accion: 'Eliminar', peligro: true })) eliminar.mutate();
+  }
   const s = p.saldos;
   const sinMovimientos = p.entregas.length === 0 && p.cargos.length === 0 && p.hitos.every((h) => h.editable);
 
@@ -95,16 +105,16 @@ export function ProyectoDetallePage() {
         }
         acciones={
           <>
-            {tiene('materiales') && (
-              <Boton variante="terciario" onClick={() => navigate(`/materiales/listados/nuevo?proyecto=${p.id}`)}>
-                <Package className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                Listado de materiales
-              </Boton>
-            )}
-            <Boton variante="terciario" onClick={() => setModal({ tipo: 'datos' })}>
-              <Pencil className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-              Editar datos
-            </Boton>
+            {/* Lo de todos los días a la vista (Registrar entrega); el resto, en el menú "⋯". */}
+            <MenuAcciones
+              opciones={[
+                { texto: 'Editar datos', icono: Pencil, onClick: () => setModal({ tipo: 'datos' }) },
+                ...(tiene('materiales')
+                  ? [{ texto: 'Listado de materiales', icono: Package, onClick: () => navigate(`/materiales/listados/nuevo?proyecto=${p.id}`) }]
+                  : []),
+                ...(sinMovimientos ? [{ texto: `Eliminar ${etiquetaMin}`, icono: Trash2, peligro: true, onClick: () => void pedirEliminar() }] : []),
+              ]}
+            />
             {p.estado !== 'CANCELADO' && (
               <Boton onClick={() => setModal({ tipo: 'entrega' })}>
                 <HandCoins className="h-4 w-4" strokeWidth={1.75} aria-hidden />
@@ -116,20 +126,26 @@ export function ProyectoDetallePage() {
       />
       <AlertaError error={errorPdf ?? quitarCertificacion.error ?? eliminar.error} />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      {/* Tres números: lo acordado, lo cobrado y lo que falta (con lo vencido en rojo debajo). */}
+      <div className="grid gap-4 sm:grid-cols-3">
         <Indicador
           titulo="Acordado"
           valor={s.montoAcordado ? $(s.montoAcordado) : 'Sin acordado'}
           ayuda={ayudaAcordado(s.adicionales, s.ivaFacturado, $)}
         />
-        <Indicador titulo="Entregado" valor={$(s.totalEntregado)} />
-        <Indicador titulo="Saldo" valor={$(s.saldo)} ayuda="Todo lo que falta cobrar." />
+        <Indicador titulo="Cobrado" valor={$(s.totalEntregado)} />
         <Indicador
-          titulo="Exigible"
-          valor={$(s.saldoExigible)}
-          ayuda={Number(s.aCertificar) > 0 ? `${$(s.aCertificar)} todavía a certificar.` : 'Lo que se puede cobrar hoy.'}
+          titulo="Falta cobrar"
+          valor={$(s.saldo)}
+          ayuda={
+            Number(s.vencido) > 0
+              ? `${$(s.vencido)} vencido`
+              : Number(s.aCertificar) > 0
+                ? `${$(s.aCertificar)} sin certificar todavía`
+                : undefined
+          }
+          ayudaAlerta={Number(s.vencido) > 0}
         />
-        <Indicador titulo="Vencido" valor={$(s.vencido)} alerta={Number(s.vencido) > 0} />
       </div>
 
       <Tarjeta
@@ -329,17 +345,6 @@ export function ProyectoDetallePage() {
         </Tarjeta>
       </div>
 
-      {sinMovimientos && (
-        <div className="flex justify-end">
-          <Boton
-            variante="destructivo"
-            cargando={eliminar.isPending}
-            onClick={async () => (await confirmar({ titulo: `¿Eliminar: ${etiquetaMin}?`, mensaje: 'Se borra con su plan y no se puede recuperar.', accion: 'Eliminar', peligro: true })) && eliminar.mutate()}
-          >
-            Eliminar {etiqueta.toLowerCase()}
-          </Boton>
-        </div>
-      )}
 
       {modal?.tipo === 'entrega' && <EntregaModal proyecto={p} onCerrar={() => setModal(null)} onRecibo={(r) => void verRecibo(r)} />}
       {modal?.tipo === 'adicional' && <AdicionalModal proyecto={p} onCerrar={() => setModal(null)} />}

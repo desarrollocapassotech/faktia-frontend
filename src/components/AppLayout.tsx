@@ -6,6 +6,7 @@ import {
   ArrowRight,
   FileText,
   HardHat,
+  House,
   LogOut,
   Package,
   Menu,
@@ -26,20 +27,25 @@ import { useApi } from '@/lib/useApi';
 import { Aviso, Boton, Etiqueta, ID_BARRA_MIGAS, Modal } from './ui';
 
 /** `modulos`: el ítem se ve si la empresa tiene alguno de esos módulos habilitado. */
-type ItemNav = { a: string; texto: string; icono: LucideIcon; secundario?: boolean; modulos?: Modulo[] };
+type ItemNav = { a: string; texto: string; icono: LucideIcon; secundario?: boolean; modulos?: Modulo[]; fin?: boolean };
 
 function itemsNav(etiquetaPlural: string): ItemNav[] {
   return [
+    // Lo de todos los días primero; lo administrativo después.
+    { a: '/', texto: 'Inicio', icono: House, fin: true },
+    { a: '/proyectos', texto: etiquetaPlural, icono: HardHat, modulos: ['proyectos'] },
+    { a: '/presupuestos', texto: 'Presupuestos', icono: FileText, modulos: ['presupuestos'] },
+    { a: '/cuenta-corriente', texto: 'Cuenta corriente', icono: Wallet, modulos: ['cuenta-corriente'] },
     { a: '/comprobantes', texto: 'Comprobantes', icono: Receipt, modulos: ['comprobantes', 'recibos'] },
     { a: '/clientes', texto: 'Clientes', icono: Users },
-    { a: '/proyectos', texto: etiquetaPlural, icono: HardHat, modulos: ['proyectos'] },
-    { a: '/cuenta-corriente', texto: 'Cuenta corriente', icono: Wallet, modulos: ['cuenta-corriente'] },
-    { a: '/presupuestos', texto: 'Presupuestos', icono: FileText, modulos: ['presupuestos'] },
     { a: '/materiales', texto: 'Materiales', icono: Package, modulos: ['materiales'] },
     // Secundario: va pegado al fondo del menú.
     { a: '/configuracion', texto: 'Configuración', icono: Settings, secundario: true },
   ];
 }
+
+const CLAVE_MENU = 'fk-menu';
+const pantallaAncha = () => window.matchMedia('(min-width: 1280px)').matches;
 
 const claseMenuBase =
   'fk-sobre-oscuro flex shrink-0 flex-col gap-8 overflow-y-auto bg-fk-fiordo py-6 text-fk-blanco-roto transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [scrollbar-width:thin] [scrollbar-color:color-mix(in_srgb,var(--fk-blanco-roto)_25%,transparent)_transparent]';
@@ -156,7 +162,18 @@ export function AppLayout() {
   const queryClient = useQueryClient();
   const location = useLocation();
   const [menuAbierto, setMenuAbierto] = useState(false);
-  const [colapsado, setColapsado] = useState(true);
+  // Abierto (con los nombres a la vista) salvo que el usuario lo cierre; se recuerda. En pantallas
+  // medianas arranca cerrado y se abre por encima del contenido.
+  const [colapsado, setColapsadoEstado] = useState(() => {
+    const guardado = localStorage.getItem(CLAVE_MENU);
+    return guardado ? guardado === 'cerrado' : !pantallaAncha();
+  });
+  const setColapsado = (v: boolean | ((c: boolean) => boolean)) =>
+    setColapsadoEstado((c) => {
+      const nuevo = typeof v === 'function' ? v(c) : v;
+      localStorage.setItem(CLAVE_MENU, nuevo ? 'cerrado' : 'abierto');
+      return nuevo;
+    });
   const [tooltip, setTooltip] = useState<{ texto: string; top: number; left: number } | null>(null);
   const menuDesktopRef = useRef<HTMLDivElement>(null);
 
@@ -169,9 +186,9 @@ export function AppLayout() {
     setMenuAbierto(false);
   }, [location.pathname]);
 
-  // Desktop: con el menú expandido, un click fuera de él lo colapsa.
+  // Pantallas medianas: con el menú expandido, un click fuera de él lo colapsa (en las anchas queda abierto).
   useEffect(() => {
-    if (colapsado) return;
+    if (colapsado || pantallaAncha()) return;
     function onMouseDown(e: MouseEvent) {
       if (menuDesktopRef.current?.contains(e.target as Node)) return;
       setColapsado(true);
@@ -201,7 +218,9 @@ export function AppLayout() {
   const empresa = useEmpresa();
   const NAV = itemsNav(empresa.etiquetaPlural).filter((i) => !i.modulos || i.modulos.some((m) => empresa.tiene(m)));
   // El ambiente de pruebas de ARCA solo importa si la empresa factura.
-  const enPruebas = tenant?.ambienteArca === 'HOMOLOGACION' && empresa.tiene('comprobantes');
+  // Y solo donde se factura o se configura: en obras, presupuestos o cuenta corriente es ruido.
+  const pantallaFiscal = ['/comprobantes', '/configuracion', '/primeros-pasos'].some((r) => location.pathname.startsWith(r));
+  const enPruebas = tenant?.ambienteArca === 'HOMOLOGACION' && empresa.tiene('comprobantes') && pantallaFiscal;
   // Empresa recién registrada: en Configuración y en Primeros pasos ya está el formulario, ahí el aviso sobra.
   const enConfiguracion = location.pathname.startsWith('/configuracion') || location.pathname.startsWith('/primeros-pasos');
   const faltanDatosFiscales = tenant?.datosFiscalesCompletos === false && !enConfiguracion;
@@ -215,6 +234,7 @@ export function AppLayout() {
             <NavLink
               key={item.a}
               to={item.a}
+              end={item.fin}
               aria-label={enRiel ? item.texto : undefined}
               onMouseEnter={(e) => enRiel && mostrarTooltip(e, item.texto)}
               onMouseLeave={() => setTooltip(null)}

@@ -133,7 +133,7 @@ export function PresupuestosPage() {
               </button>
             ))}
           </div>
-          <Entrada type="search" placeholder="Buscar por número, cliente, trabajo o lugar" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm" />
+          <Entrada type="search" placeholder="Buscar" aria-label="Buscar por número, cliente, trabajo o lugar" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm" />
         </div>
         <AlertaError error={error} />
         {isLoading ? (

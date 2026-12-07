@@ -133,7 +133,7 @@ function NuevoPuntoVenta({ ambiente, sugerirUno }: { ambiente: Ambiente; sugerir
               <option value="PRODUCCION">{ambienteTexto('PRODUCCION')}</option>
             </Selector>
           </Campo>
-          <Campo etiqueta="Descripción" ayuda="Opcional.">
+          <Campo etiqueta="Descripción">
             <Entrada value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={100} />
           </Campo>
         </div>

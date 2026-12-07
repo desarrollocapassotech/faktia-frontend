@@ -340,7 +340,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
               <Campo etiqueta="Fecha">
                 <Entrada type="date" value={fecha} onChange={(x) => setFecha(x.target.value)} required />
               </Campo>
-              <Campo etiqueta="Válido hasta" ayuda={editable ? `Por defecto, ${diasValidez} días.` : undefined}>
+              <Campo etiqueta="Válido hasta" >
                 <Entrada
                   type="date"
                   value={vencimiento}
@@ -434,15 +434,15 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
             ))}
             {editable && (
               <div className="flex flex-wrap items-center gap-3">
-                <Boton variante="terciario" disabled={hayIncompletos} onClick={() => setItems((xs) => [...xs, nuevoItem()])}>
+                <Boton
+                  variante="terciario"
+                  disabled={hayIncompletos}
+                  title={hayIncompletos ? 'Completá los ítems antes de agregar otro' : undefined}
+                  onClick={() => setItems((xs) => [...xs, nuevoItem()])}
+                >
                   <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
                   Agregar ítem
                 </Boton>
-                {hayIncompletos && (
-                  <span className="text-xs text-fk-gris-texto">
-                    {forma === 'POR_ITEM' ? 'Completá la descripción y el importe de los ítems para agregar otro.' : 'Completá la descripción de los ítems para agregar otro.'}
-                  </span>
-                )}
               </div>
             )}
           </div>

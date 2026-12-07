@@ -3,7 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CircleCheck, CircleSlash, HardHat, Layers, Plus, type LucideIcon } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
-import { AlertaError, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Selector, SelectorBuscable, Tarjeta, Vacio } from '@/components/ui';
+import { AlertaError, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, FiltrosPlegables, Selector, SelectorBuscable, Tarjeta, Vacio } from '@/components/ui';
 import { dinero, ESTADOS_PROYECTO, fecha } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { Cliente, EstadoProyecto, Moneda, ProyectoResumen } from '@/lib/tipos';
@@ -87,30 +87,32 @@ export function ProyectosPage() {
               </button>
             ))}
           </div>
-          <Entrada
-            type="search"
-            placeholder={`Buscar por ${etiquetaMin}, ubicación o cliente`}
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="max-w-sm"
-          />
-          <div className="w-full min-w-0 sm:w-64">
-            <SelectorBuscable
-              aria-label="Cliente"
-              value={clienteId}
-              onChange={setClienteId}
-              opciones={opcionesClientes}
-              placeholder="Todos los clientes"
-              placeholderBusqueda="Buscar cliente…"
-            />
-          </div>
-          <div className="w-full sm:w-48">
-            <Selector aria-label="Moneda" value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')}>
-              <option value="">Todas las monedas</option>
-              <option value="ARS">Pesos</option>
-              <option value="USD">Dólares</option>
-            </Selector>
-          </div>
+          <FiltrosPlegables
+            activos={(clienteId ? 1 : 0) + (moneda ? 1 : 0)}
+            busqueda={
+              <div className="sm:w-56">
+                <Entrada type="search" placeholder="Buscar" aria-label={`Buscar por ${etiquetaMin}, ubicación o cliente`} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+              </div>
+            }
+          >
+            <div className="w-full min-w-0 sm:w-64">
+              <SelectorBuscable
+                aria-label="Cliente"
+                value={clienteId}
+                onChange={setClienteId}
+                opciones={opcionesClientes}
+                placeholder="Todos los clientes"
+                placeholderBusqueda="Buscar cliente…"
+              />
+            </div>
+            <div className="w-full sm:w-48">
+              <Selector aria-label="Moneda" value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')}>
+                <option value="">Todas las monedas</option>
+                <option value="ARS">Pesos</option>
+                <option value="USD">Dólares</option>
+              </Selector>
+            </div>
+          </FiltrosPlegables>
         </div>
         <AlertaError error={error} />
         {isLoading ? (
@@ -132,11 +134,8 @@ export function ProyectosPage() {
                 <tr>
                   <th>{etiqueta}</th>
                   <th>Cliente</th>
-                  <th>Estado</th>
-                  <th className="fk-num">Acordado</th>
-                  <th className="fk-num">Entregado</th>
-                  <th className="fk-num">Saldo</th>
-                  <th className="fk-num">Vencido</th>
+                  {filtro === 'TODOS' && <th>Estado</th>}
+                  <th className="fk-num">Falta cobrar</th>
                   <th className="fk-num">Próximo vencimiento</th>
                 </tr>
               </thead>
@@ -150,14 +149,17 @@ export function ProyectosPage() {
                       {p.ubicacion && <span className="block text-xs text-fk-gris-texto">{p.ubicacion}</span>}
                     </td>
                     <td>{p.cliente.razonSocial}</td>
-                    <td>
-                      <EtiquetaEstado estado={ESTADOS_PROYECTO[p.estado]} />
-                    </td>
-                    <td className="fk-num">{p.saldos.montoAcordado ? dinero(p.saldos.montoAcordado, p.moneda) : '—'}</td>
-                    <td className="fk-num">{dinero(p.saldos.totalEntregado, p.moneda)}</td>
-                    <td className="fk-num font-semibold">{dinero(p.saldos.saldo, p.moneda)}</td>
-                    <td className={`fk-num ${Number(p.saldos.vencido) > 0 ? 'font-semibold text-fk-error-texto' : ''}`}>
-                      {Number(p.saldos.vencido) > 0 ? dinero(p.saldos.vencido, p.moneda) : '—'}
+                    {filtro === 'TODOS' && (
+                      <td>
+                        <EtiquetaEstado estado={ESTADOS_PROYECTO[p.estado]} />
+                      </td>
+                    )}
+                    {/* Lo acordado y lo cobrado están en el detalle: acá, lo que falta y lo vencido. */}
+                    <td className="fk-num">
+                      <span className="font-semibold">{dinero(p.saldos.saldo, p.moneda)}</span>
+                      {Number(p.saldos.vencido) > 0 && (
+                        <span className="block text-xs font-semibold text-fk-error-texto">{dinero(p.saldos.vencido, p.moneda)} vencido</span>
+                      )}
                     </td>
                     <td className="fk-num">
                       {p.saldos.proximoVencimiento ? (

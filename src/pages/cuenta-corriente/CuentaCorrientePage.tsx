@@ -256,12 +256,25 @@ function FilaPendiente({ p, vencido, onAbrir }: { p: PendienteCc; vencido: boole
 }
 
 /** Número grande con su título, para el resumen de arriba. */
-export function Indicador({ titulo, valor, ayuda, alerta }: { titulo: string; valor: ReactNode; ayuda?: string; alerta?: boolean }) {
+export function Indicador({
+  titulo,
+  valor,
+  ayuda,
+  alerta,
+  ayudaAlerta,
+}: {
+  titulo: string;
+  valor: ReactNode;
+  ayuda?: string;
+  alerta?: boolean;
+  /** La ayuda en rojo (ej.: "$ X vencido" debajo de lo que falta cobrar). */
+  ayudaAlerta?: boolean;
+}) {
   return (
     <section className="rounded-fk border border-fk-borde bg-fk-blanco px-5 py-4">
       <h2 className="fk-etiqueta">{titulo}</h2>
       <p className={`mt-2 text-xl font-semibold tabular-nums ${alerta ? 'text-fk-error-texto' : 'text-fk-fiordo'}`}>{valor}</p>
-      {ayuda && <p className="mt-1 text-xs text-fk-gris-texto">{ayuda}</p>}
+      {ayuda && <p className={`mt-1 text-xs ${ayudaAlerta ? 'font-semibold text-fk-error-texto' : 'text-fk-gris-texto'}`}>{ayuda}</p>}
     </section>
   );
 }
