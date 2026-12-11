@@ -25,3 +25,33 @@ export function useEmpresa() {
   const etiquetaPlural = tenant?.etiquetaProyectoPlural || 'Proyectos';
   return { tiene, etiqueta, etiquetaPlural, etiquetaMin: etiqueta.toLowerCase(), etiquetaPluralMin: etiquetaPlural.toLowerCase() };
 }
+
+/** Nombre de cada módulo en pantalla, en el orden oficial del backend (shared/modulos). */
+export const NOMBRES_MODULO: Record<Modulo, string> = {
+  comprobantes: 'Facturación electrónica',
+  recibos: 'Recibos de cobro',
+  'recibos-pago': 'Recibos de pago',
+  'cuenta-corriente': 'Cuenta corriente',
+  proyectos: 'Proyectos',
+  presupuestos: 'Presupuestos',
+  materiales: 'Materiales y proveedores',
+  importaciones: 'Importaciones',
+  integraciones: 'Integraciones y API',
+  webhooks: 'Webhooks',
+};
+
+/** Qué habilita cada módulo (para el panel de administración). */
+export const DESCRIPCIONES_MODULO: Record<Modulo, string> = {
+  comprobantes: 'Facturas A, B y C, notas de crédito y débito con CAE de ARCA.',
+  recibos: 'Recibos de cobro en PDF con la plantilla de la empresa.',
+  'recibos-pago': 'Recibos de pago a empleados, contratistas o proveedores.',
+  'cuenta-corriente': 'Deudas, cobros, imputaciones, vencimientos y avisos por email.',
+  proyectos: 'Obras o proyectos con monto acordado, hitos, certificaciones y entregas.',
+  presupuestos: 'Presupuestos con biblioteca de ítems, observaciones y PDF.',
+  materiales: 'Catálogo de materiales, proveedores y listados por obra.',
+  importaciones: 'Facturación masiva desde Excel o CSV, con tarifas.',
+  integraciones: 'API keys y API pública para sistemas externos.',
+  webhooks: 'Avisos a sistemas externos cuando se emite un comprobante.',
+};
+
+export const MODULOS: Modulo[] = Object.keys(NOMBRES_MODULO) as Modulo[];

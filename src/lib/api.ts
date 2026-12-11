@@ -17,6 +17,11 @@ type Opciones = {
   token?: string | null;
   signal?: AbortSignal;
   headers?: Record<string, string>;
+  /**
+   * Qué hacer ante un 401. Sin esto, el de la sesión de la empresa (AuthProvider). El panel de
+   * administración pasa el suyo: un 401 del panel no tiene que cerrar la sesión de la empresa.
+   */
+  alNoAutorizado?: () => void;
 };
 
 let onNoAutorizado: (() => void) | null = null;
@@ -35,7 +40,7 @@ function mensajeDeError(status: number, body: unknown): string {
   return `Error ${status}`;
 }
 
-export async function api<T>(ruta: string, { method = 'GET', body, token, signal, headers }: Opciones = {}): Promise<T> {
+export async function api<T>(ruta: string, { method = 'GET', body, token, signal, headers, alNoAutorizado }: Opciones = {}): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${ruta}`, {
@@ -62,7 +67,7 @@ export async function api<T>(ruta: string, { method = 'GET', body, token, signal
   }
 
   if (!res.ok) {
-    if (res.status === 401 && token) onNoAutorizado?.();
+    if (res.status === 401 && token) (alNoAutorizado ?? onNoAutorizado)?.();
     throw new ApiError(res.status, mensajeDeError(res.status, data), data);
   }
   return data as T;
