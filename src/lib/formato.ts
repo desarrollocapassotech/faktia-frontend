@@ -267,3 +267,14 @@ export const PRECIOS_LISTADO: Record<'NINGUNO' | 'COSTO' | 'VENTA', string> = {
 };
 
 export const UNIDADES_MATERIAL = ['barras', 'metros', 'chapas', 'unidades', 'litros', 'm³', 'kg', 'rollos'];
+
+/** Panel de administración: empresa activa o suspendida, usuario activo o desactivado. */
+export const ESTADOS_EMPRESA: Record<'activa' | 'suspendida', Estado> = {
+  activa: { texto: 'Activa', tono: 'ok' },
+  suspendida: { texto: 'Suspendida', tono: 'error' },
+};
+
+export const ESTADOS_USUARIO: Record<'activo' | 'inactivo', Estado> = {
+  activo: { texto: 'Activo', tono: 'ok' },
+  inactivo: { texto: 'Inactivo', tono: 'info' },
+};

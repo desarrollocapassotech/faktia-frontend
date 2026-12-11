@@ -5,20 +5,9 @@ import { AlertaError, Aviso, Boton, Campo, Cargando, Entrada, EntradaNumero, Eti
 import { dinero, fecha } from '@/lib/formato';
 import type { HistorialAvisos, PreferenciasEmpresa, VistaPreviaAviso } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
+import { NOMBRES_MODULO, type Modulo } from '@/lib/modulos';
 import { toast } from '@/lib/toasts';
 
-const NOMBRE_MODULO: Record<string, string> = {
-  comprobantes: 'Facturación electrónica',
-  recibos: 'Recibos de cobro',
-  'recibos-pago': 'Recibos de pago',
-  'cuenta-corriente': 'Cuenta corriente',
-  proyectos: 'Proyectos',
-  presupuestos: 'Presupuestos',
-  materiales: 'Materiales y proveedores',
-  importaciones: 'Importaciones',
-  integraciones: 'Integraciones y API',
-  webhooks: 'Webhooks',
-};
 
 /** Cómo se llaman los proyectos en la empresa y qué módulos tiene habilitados (eso lo cambia Faktia). */
 export function PreferenciasSeccion() {
@@ -36,7 +25,7 @@ export function PreferenciasSeccion() {
         <div className="flex flex-wrap gap-2">
           {data.modulos.map((m) => (
             <Etiqueta key={m} tono="ok">
-              {NOMBRE_MODULO[m] ?? m}
+              {NOMBRES_MODULO[m as Modulo] ?? m}
             </Etiqueta>
           ))}
         </div>
