@@ -1,5 +1,11 @@
-import { Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom';
 import { RequireAuth } from './auth/RequireAuth';
+import { EmpresaPage } from './admin/EmpresaPage';
+import { EmpresasPage } from './admin/EmpresasPage';
+import { LayoutAdmin } from './admin/LayoutAdmin';
+import { LoginAdminPage } from './admin/LoginAdminPage';
+import { NuevaEmpresaPage } from './admin/NuevaEmpresaPage';
+import { ProveedorAdmin } from './admin/ProveedorAdmin';
 import { PrimerosPasosPage } from './pages/PrimerosPasosPage';
 import { AppLayout } from './components/AppLayout';
 import { ClienteDetallePage } from './pages/clientes/ClienteDetallePage';
@@ -46,6 +52,24 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      {/* Panel de administración de Faktia: sesión propia, separada de la de las empresas. */}
+      <Route
+        path="/admin"
+        element={
+          <ProveedorAdmin>
+            <Outlet />
+          </ProveedorAdmin>
+        }
+      >
+        <Route path="login" element={<LoginAdminPage />} />
+        <Route element={<LayoutAdmin />}>
+          <Route index element={<Navigate to="empresas" replace />} />
+          <Route path="empresas" element={<EmpresasPage />} />
+          <Route path="empresas/nueva" element={<NuevaEmpresaPage />} />
+          <Route path="empresas/:id" element={<EmpresaPage />} />
+          <Route path="*" element={<Navigate to="empresas" replace />} />
+        </Route>
+      </Route>
       <Route path="/registro" element={<RegistroPage />} />
       <Route path="/acceso" element={<AccesoPage />} />
       {/* Pública: a dónde lleva el QR de un recibo. */}
