@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { History, KeyRound, Pause, Play, RotateCw, Send, Trash2 } from 'lucide-react';
-import { AlertaError, Aviso, Boton, BotonIcono, Campo, Cargando, Entrada, Etiqueta, Modal, Tarjeta, Vacio } from '@/components/ui';
+import { EsqueletoCampos, EsqueletoLista, EsqueletoSeccion, EsqueletoTarjeta } from '@/components/Esqueletos';
+import { AlertaError, Aviso, Boton, BotonIcono, Campo, Entrada, Etiqueta, Modal, Tarjeta, Vacio } from '@/components/ui';
 import { API_URL } from '@/lib/api';
 import { fechaHora, type Tono } from '@/lib/formato';
 import { useApi } from '@/lib/useApi';
@@ -74,7 +75,17 @@ export function WebhooksSeccion() {
   });
 
   if (error) return <AlertaError error={error} />;
-  if (!data) return <Cargando />;
+  if (!data)
+    return (
+      <EsqueletoSeccion>
+        <EsqueletoTarjeta>
+          <EsqueletoLista filas={3} conImporte={false} />
+        </EsqueletoTarjeta>
+        <EsqueletoTarjeta>
+          <EsqueletoCampos campos={2} />
+        </EsqueletoTarjeta>
+      </EsqueletoSeccion>
+    );
 
   return (
     <div className="space-y-4">
@@ -249,7 +260,7 @@ function EntregasModal({ suscripcion, onCerrar }: { suscripcion: Suscripcion; on
       {error ? (
         <AlertaError error={error} />
       ) : !data ? (
-        <Cargando />
+        <EsqueletoLista filas={4} />
       ) : data.length === 0 ? (
         <Vacio>Todavía no hubo envíos.</Vacio>
       ) : (

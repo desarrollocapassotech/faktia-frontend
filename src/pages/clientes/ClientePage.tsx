@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AlertaError, Cargando, EncabezadoPagina, Tarjeta } from '@/components/ui';
+import { EsqueletoCampos, EsqueletoSeccion, EsqueletoTarjeta } from '@/components/Esqueletos';
+import { AlertaError, EncabezadoPagina, Tarjeta } from '@/components/ui';
 import type { Cliente } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { FormularioCliente } from './ClienteModal';
@@ -29,7 +30,11 @@ export function ClientePage() {
       {error ? (
         <AlertaError error={error} />
       ) : !esNuevo && !cliente ? (
-        <Cargando />
+        <EsqueletoSeccion>
+          <EsqueletoTarjeta titulo={false} className="max-w-[var(--fk-ancho-formulario)]">
+            <EsqueletoCampos campos={6} />
+          </EsqueletoTarjeta>
+        </EsqueletoSeccion>
       ) : (
         <Tarjeta className="max-w-[var(--fk-ancho-formulario)]">
           <FormularioCliente

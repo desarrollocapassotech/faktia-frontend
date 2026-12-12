@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertaError, Aviso, Boton, Cargando, ContenedorTabla, EncabezadoPagina, EtiquetaEstado, EtiquetaPrueba, Tarjeta } from '@/components/ui';
+import { EsqueletoDatos, EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
+import { AlertaError, Aviso, Boton, ContenedorTabla, EncabezadoPagina, EtiquetaEstado, EtiquetaPrueba, Tarjeta } from '@/components/ui';
 import {
   CONCEPTOS,
   CONDICIONES_IVA,
@@ -41,7 +42,20 @@ export function ComprobanteDetallePage() {
   }
 
   if (error) return <AlertaError error={error} />;
-  if (!c) return <Cargando />;
+  if (!c)
+    return (
+      <EsqueletoPagina migas={[{ texto: 'Comprobantes', a: '/comprobantes' }]} junto acciones={2}>
+        <EsqueletoTarjeta>
+          <EsqueletoDatos />
+        </EsqueletoTarjeta>
+        <EsqueletoTarjeta>
+          <EsqueletoDatos datos={8} />
+        </EsqueletoTarjeta>
+        <EsqueletoTarjeta>
+          <EsqueletoTabla columnas={4} numericas={[1, 2, 3]} filas={3} />
+        </EsqueletoTarjeta>
+      </EsqueletoPagina>
+    );
 
   const editable = EDITABLES.includes(c.estado);
 

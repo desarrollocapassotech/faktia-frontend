@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, BookOpen, Calculator, Copy, FileText, Grid2x2, Hard
 import { CompartirModal } from '@/components/CompartirModal';
 import { confirmarCambioEstado, confirmarDuplicado, confirmarEliminacion } from '@/pages/presupuestos/confirmaciones';
 import { EditorTexto, TextoFormato } from '@/components/EditorTexto';
+import { EsqueletoCampos, EsqueletoLista, EsqueletoPagina, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
   BarraAcciones,
   AlertaError,
@@ -12,7 +13,6 @@ import {
   Boton,
   BotonIcono,
   Campo,
-  Cargando,
   EncabezadoPagina,
   Entrada,
   EntradaNumero,
@@ -69,7 +69,27 @@ export function PresupuestoPage() {
   const catalogo = useQuery({ queryKey: ['presupuestos', 'observaciones'], queryFn: () => pedir<ObservacionCatalogo[]>('/presupuestos/biblioteca/observaciones') });
   const preferencias = useQuery({ queryKey: ['preferencias'], queryFn: () => pedir<PreferenciasEmpresa>('/configuracion/preferencias') });
   if (existente.error) return <AlertaError error={existente.error} />;
-  if ((id && !existente.data) || !catalogo.data || !preferencias.data) return <Cargando />;
+  if ((id && !existente.data) || !catalogo.data || !preferencias.data)
+    return (
+      <EsqueletoPagina
+        migas={[{ texto: 'Presupuestos', a: '/presupuestos' }]}
+        actual={id ? undefined : 'Nuevo presupuesto'}
+        junto={Boolean(id)}
+        acciones={id ? 2 : 0}
+      >
+        <div className="grid gap-6 xl:grid-cols-2">
+          <EsqueletoTarjeta>
+            <EsqueletoCampos campos={4} />
+          </EsqueletoTarjeta>
+          <EsqueletoTarjeta>
+            <EsqueletoCampos campos={3} className="sm:grid-cols-3" />
+          </EsqueletoTarjeta>
+        </div>
+        <EsqueletoTarjeta>
+          <EsqueletoLista filas={3} />
+        </EsqueletoTarjeta>
+      </EsqueletoPagina>
+    );
   return <Formulario key={existente.data ? `${existente.data.id}-${existente.data.estado}` : 'nuevo'} presupuesto={existente.data} catalogo={catalogo.data} diasValidez={preferencias.data.diasValidezPresupuesto} />;
 }
 
@@ -636,7 +656,7 @@ function BibliotecaModal({ onCerrar, onElegir }: { onCerrar: () => void; onElegi
         <AlertaError error={error} />
         <Entrada type="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
         {!data ? (
-          <Cargando />
+          <EsqueletoLista filas={5} conImporte={false} />
         ) : data.length === 0 ? (
           <p className="text-sm text-fk-gris-texto">La biblioteca está vacía. Cargá los ítems frecuentes desde Presupuestos → Biblioteca.</p>
         ) : (

@@ -133,6 +133,11 @@
     }
   }
 
+  /* Tabla de esqueleto (EsqueletoTabla): sin hover, no es algo que se pueda tocar. */
+  .fk-tabla-esqueleto tbody tr:hover {
+    background-color: transparent;
+  }
+
   /* En pantallas chicas la tabla toma su ancho natural y scrollea dentro de su contenedor. */
   @media (max-width: 767px) {
     .fk-tabla {
@@ -510,4 +515,32 @@
    scroll horizontal en celular: que se comporte como cualquier contenedor. */
 fieldset {
   min-width: 0;
+}
+
+/* Esqueletos de carga (components/Esqueletos.tsx): bloques niebla que laten (solo opacidad). */
+.fk-esqueleto {
+  background-color: var(--fk-niebla);
+  animation: fk-esqueleto-latir 1.4s ease-in-out infinite;
+}
+@keyframes fk-esqueleto-latir {
+  0%,
+  100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+/* Lo que llega en lugar de un esqueleto aparece suave, sin salto. */
+.fk-aparecer {
+  animation: fk-aparecer 240ms ease-out both;
+}
+@keyframes fk-aparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fk-esqueleto {
+    animation: none;
+    opacity: 0.7;
+  }
+  .fk-aparecer {
+    animation: none;
+  }
 }

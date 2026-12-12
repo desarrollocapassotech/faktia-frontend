@@ -54,7 +54,12 @@ Estilo nórdico: minimalista, mucho aire, pocos colores bien usados, nada recarg
     - error: rechazado, con errores, fallido.
     - info: borrador, inactivo, anulado (este último tachado).
 - `Aviso` (ambar, azul, verde) y `AlertaError` (error de API con detalle técnico desplegable).
-- `Modal`, `Cargando` (ícono de la marca) y `Vacio`: ícono mono gris, frase corta y `accion` con el CTA cuando tiene sentido.
+- `Modal` y `Vacio`: ícono mono gris, frase corta y `accion` con el CTA cuando tiene sentido.
+- **Carga progresiva con esqueletos** (`components/Esqueletos.tsx`): mientras llegan los datos, cada parte de la pantalla muestra la forma de lo que va a aparecer. Lo que ya está listo se muestra enseguida; lo que falta, en esqueleto. Nada de partes vacías ni de un loader que tape la pantalla entera.
+  - Piezas: `EsqueletoTabla` (dentro de la Tarjeta, en lugar de `ContenedorTabla`; en celular se ve como tarjetas), `EsqueletoLista`, `EsqueletoIndicadores`, `EsqueletoDatos`, `EsqueletoCampos`, `EsqueletoFichas`, `EsqueletoTarjeta`, `EsqueletoTexto`.
+  - Pantalla entera (`return` antes de tener el registro): `EsqueletoPagina` con las `migas` de arriba (la última queda en esqueleto) y `children` con la forma de la pantalla. Secciones dentro de una pantalla que ya tiene encabezado (pestañas de Configuración, editor): `EsqueletoSeccion`.
+  - Copiar la forma real (cantidad de columnas, columnas de importes en `numericas`, cards lado a lado) para que al llegar los datos no se mueva nada.
+  - `Cargando` (la impresora de tickets) queda solo para arrancar la sesión o la app (`RequireAuth`, `LayoutAdmin`, `AccesoPage`, `VerificarReciboPage`), donde todavía no hay pantalla que dibujar.
 - **Acciones por fila:** pocas (idealmente una o dos: abrir y PDF). Las demás van dentro de la pantalla del registro. **No mostrar íconos deshabilitados**: solo los que se pueden usar en esa fila.
 - `MenuAcciones` (botón "⋯"): en el encabezado de una pantalla de detalle, para lo que no es del día a día (editar datos, eliminar, listados). A la vista queda solo la acción principal (ej.: obra → Registrar entrega).
 - **Toasts (éxito y error):** toda acción que guarda, crea, borra o cambia algo avisa con un toast. Tienen forma de ticket (`components/Toasts.tsx`, estilos `.fk-ticket*` en `index.css`): no cambiarlo por un toast genérico.

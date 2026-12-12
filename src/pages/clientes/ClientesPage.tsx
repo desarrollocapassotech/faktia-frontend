@@ -2,7 +2,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, Pencil, Plus } from 'lucide-react';
-import { AlertaError, Boton, BotonIcono, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
+import { EsqueletoTabla } from '@/components/Esqueletos';
+import { AlertaError, Boton, BotonIcono, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
 import { CONDICIONES_IVA, documentoCliente } from '@/lib/formato';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
 import type { Cliente } from '@/lib/tipos';
@@ -73,7 +74,7 @@ export function ClientesPage() {
         {error ? (
           <AlertaError error={error} />
         ) : !data ? (
-          <Cargando />
+          <EsqueletoTabla columnas={4} />
         ) : data.length === 0 ? (
           q ? (
             <Vacio>No hay clientes que coincidan con la búsqueda.</Vacio>

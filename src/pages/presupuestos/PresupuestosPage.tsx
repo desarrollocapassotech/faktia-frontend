@@ -3,7 +3,8 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, CircleCheck, CircleX, Clock, Eye, FilePen, FileText, Layers, Pencil, Plus, Send, type LucideIcon } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
-import { AlertaError, BotonIcono, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
+import { EsqueletoTabla } from '@/components/Esqueletos';
+import { AlertaError, BotonIcono, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
 import { dinero, ESTADOS_PRESUPUESTO, fecha } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
@@ -137,7 +138,7 @@ export function PresupuestosPage() {
         </div>
         <AlertaError error={error} />
         {isLoading ? (
-          <Cargando />
+          <EsqueletoTabla columnas={7} numericas={[6]} />
         ) : !data?.length ? (
           <Vacio
             accion={

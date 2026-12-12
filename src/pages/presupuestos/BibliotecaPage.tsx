@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ListChecks, Package, Pencil, Plus, Trash2 } from 'lucide-react';
 import { EditorTexto, TextoFormato } from '@/components/EditorTexto';
-import { AlertaError, Aviso, Boton, BotonIcono, Campo, Cargando, EncabezadoPagina, Entrada, Modal, Tarjeta, Vacio } from '@/components/ui';
+import { EsqueletoFichas, EsqueletoTarjeta } from '@/components/Esqueletos';
+import { AlertaError, Aviso, Boton, BotonIcono, Campo, EncabezadoPagina, Entrada, Modal, Tarjeta, Vacio } from '@/components/ui';
 import { comoHtml, textoSinFormato } from '@/lib/formato';
 import type { ItemBiblioteca, ObservacionCatalogo } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -76,7 +77,12 @@ function Items() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['presupuestos', 'biblioteca'] }),
   });
   if (error) return <AlertaError error={error} />;
-  if (!data) return <Cargando />;
+  if (!data)
+    return (
+      <EsqueletoTarjeta>
+        <EsqueletoFichas />
+      </EsqueletoTarjeta>
+    );
   return (
     <Tarjeta
       titulo="Ítems frecuentes"
@@ -174,7 +180,12 @@ function Observaciones() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['presupuestos', 'observaciones'] }),
   });
   if (error) return <AlertaError error={error} />;
-  if (!data) return <Cargando />;
+  if (!data)
+    return (
+      <EsqueletoTarjeta>
+        <EsqueletoFichas />
+      </EsqueletoTarjeta>
+    );
   return (
     <Tarjeta
       titulo="Observaciones"

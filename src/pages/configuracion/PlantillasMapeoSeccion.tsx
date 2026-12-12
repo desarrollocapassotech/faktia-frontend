@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Pencil } from 'lucide-react';
-import { AlertaError, Aviso, Boton, BotonIcono, Campo, Cargando, claseArchivo, Entrada, Etiqueta, Selector, Tarjeta, Vacio } from '@/components/ui';
+import { EsqueletoSeccion } from '@/components/Esqueletos';
+import { AlertaError, Aviso, Boton, BotonIcono, Campo, claseArchivo, Entrada, Etiqueta, Selector, Tarjeta, Vacio } from '@/components/ui';
 import { ALICUOTAS, UNIDADES } from '@/lib/formato';
 import type { CampoMapeo, ColumnaMapeo, Moneda, PlantillaMapeo, PlantillaMapeoConfig, Unidad } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -35,7 +36,7 @@ export function PlantillasMapeoSeccion() {
   const { data, error } = useQuery({ queryKey: ['plantillas-mapeo'], queryFn: () => pedir<PlantillaMapeo[]>('/configuracion/plantillas-mapeo') });
 
   if (error) return <AlertaError error={error} />;
-  if (!data) return <Cargando />;
+  if (!data) return <EsqueletoSeccion tarjetas={2} campos={4} />;
   if (editando !== undefined) return <EditorPlantilla key={editando?.id ?? 'nueva'} plantilla={editando} onCerrar={() => setEditando(undefined)} />;
 
   return (

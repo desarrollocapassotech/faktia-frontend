@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
-import { BarraAcciones, AlertaError, Aviso, Boton, BotonIcono, Campo, Cargando, claseInput, Entrada, EntradaNumero, Modal, Selector, Tarjeta } from '@/components/ui';
+import { EsqueletoSeccion } from '@/components/Esqueletos';
+import { BarraAcciones, AlertaError, Aviso, Boton, BotonIcono, Campo, claseInput, Entrada, EntradaNumero, Modal, Selector, Tarjeta } from '@/components/ui';
 import { ALICUOTAS, CONCEPTOS, conLetra, dinero, hoy, soloFecha, sugerirLetra, UNIDADES } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { Cliente, Comprobante, Concepto, Emisor, Linea, Moneda, ProyectoResumen, PuntoVenta, Unidad } from '@/lib/tipos';
@@ -284,7 +285,7 @@ export function EditorComprobante({
   }
 
   if (emisor.error || clientes.error || puntos.error) return <AlertaError error={emisor.error ?? clientes.error ?? puntos.error} />;
-  if (!emisor.data || !clientes.data || !puntos.data) return <Cargando />;
+  if (!emisor.data || !clientes.data || !puntos.data) return <EsqueletoSeccion tarjetas={3} campos={6} />;
 
   const total = form.lineas.reduce((s, l) => s + importeEstimado(l, letra), 0);
   // No se agrega otra línea mientras alguna no tenga descripción, cantidad y precio.

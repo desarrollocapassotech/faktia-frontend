@@ -3,7 +3,8 @@ import { Pencil, Plus, Wallet } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertaError, Boton, Cargando, ContenedorTabla, EncabezadoPagina, Etiqueta, EtiquetaEstado, EtiquetaPrueba, Tarjeta, Vacio } from '@/components/ui';
+import { EsqueletoDatos, EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
+import { AlertaError, Boton, ContenedorTabla, EncabezadoPagina, Etiqueta, EtiquetaEstado, EtiquetaPrueba, Tarjeta, Vacio } from '@/components/ui';
 import { CONDICIONES_IVA, dinero, documentoCliente, ESTADOS, ESTADOS_PRESUPUESTO, ESTADOS_PROYECTO, fecha, numeroComprobante, tipoLargo } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { Cliente, FilaComprobantes, Paginado, PresupuestoResumen, ProyectoResumen } from '@/lib/tipos';
@@ -25,7 +26,17 @@ export function ClienteDetallePage() {
   });
 
   if (error) return <AlertaError error={error} />;
-  if (!c) return <Cargando />;
+  if (!c)
+    return (
+      <EsqueletoPagina migas={[{ texto: 'Clientes', a: '/clientes' }]}>
+        <EsqueletoTarjeta>
+          <EsqueletoDatos />
+        </EsqueletoTarjeta>
+        <EsqueletoTarjeta>
+          <EsqueletoTabla columnas={5} numericas={[1, 3]} filas={4} />
+        </EsqueletoTarjeta>
+      </EsqueletoPagina>
+    );
 
   return (
     <div className="space-y-6">
@@ -77,7 +88,7 @@ export function ClienteDetallePage() {
         {comprobantes.error ? (
           <AlertaError error={comprobantes.error} />
         ) : !comprobantes.data ? (
-          <Cargando />
+          <EsqueletoTabla columnas={5} numericas={[1, 3]} filas={4} />
         ) : comprobantes.data.items.length === 0 ? (
           <Vacio>Todavía no hay comprobantes para este cliente.</Vacio>
         ) : (
@@ -166,7 +177,7 @@ function ObrasYPresupuestos({ clienteId }: { clienteId: string }) {
           {proyectos.error ? (
             <AlertaError error={proyectos.error} />
           ) : !proyectos.data ? (
-            <Cargando />
+            <EsqueletoTabla columnas={3} numericas={[2]} filas={3} />
           ) : proyectos.data.length === 0 ? (
             <Vacio>Todavía no tiene {etiquetaPlural.toLowerCase()}.</Vacio>
           ) : (
@@ -213,7 +224,7 @@ function ObrasYPresupuestos({ clienteId }: { clienteId: string }) {
           {presupuestos.error ? (
             <AlertaError error={presupuestos.error} />
           ) : !presupuestos.data ? (
-            <Cargando />
+            <EsqueletoTabla columnas={4} numericas={[3]} filas={3} />
           ) : presupuestos.data.length === 0 ? (
             <Vacio>Todavía no tiene presupuestos.</Vacio>
           ) : (

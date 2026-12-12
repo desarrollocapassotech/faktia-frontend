@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Power, PowerOff } from 'lucide-react';
-import { AlertaError, Aviso, Boton, BotonIcono, Campo, Cargando, ContenedorTabla, Entrada, Etiqueta, Selector, Tarjeta, Vacio } from '@/components/ui';
+import { EsqueletoCampos, EsqueletoSeccion, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
+import { AlertaError, Aviso, Boton, BotonIcono, Campo, ContenedorTabla, Entrada, Etiqueta, Selector, Tarjeta, Vacio } from '@/components/ui';
 import { ambienteTexto } from '@/lib/formato';
 import type { Ambiente, Emisor, PuntoVenta } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -24,7 +25,17 @@ export function PuntosVentaSeccion() {
   });
 
   if (puntos.error) return <AlertaError error={puntos.error} />;
-  if (!puntos.data || !emisor.data) return <Cargando />;
+  if (!puntos.data || !emisor.data)
+    return (
+      <EsqueletoSeccion>
+        <EsqueletoTarjeta>
+          <EsqueletoTabla columnas={5} numericas={[0]} filas={2} />
+        </EsqueletoTarjeta>
+        <EsqueletoTarjeta>
+          <EsqueletoCampos campos={3} className="sm:grid-cols-3" />
+        </EsqueletoTarjeta>
+      </EsqueletoSeccion>
+    );
 
   const ambiente = emisor.data.ambienteArca;
   const delAmbiente = puntos.data.filter((p) => p.ambiente === ambiente && p.activo);

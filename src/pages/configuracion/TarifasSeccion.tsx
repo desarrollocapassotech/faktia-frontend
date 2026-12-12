@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
-import { AlertaError, Boton, BotonIcono, Campo, Cargando, ContenedorTabla, Entrada, EntradaNumero, Selector, Tarjeta, Vacio } from '@/components/ui';
+import { EsqueletoCampos, EsqueletoSeccion, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
+import { AlertaError, Boton, BotonIcono, Campo, ContenedorTabla, Entrada, EntradaNumero, Selector, Tarjeta, Vacio } from '@/components/ui';
 import { ALICUOTAS, dinero, fecha, hoy, ORIGENES, UNIDADES, unidadTexto } from '@/lib/formato';
 import type { Cliente, Moneda, OrigenItem, Tarifa, Unidad } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -28,7 +29,17 @@ export function TarifasSeccion() {
   });
 
   if (error) return <AlertaError error={error} />;
-  if (!data) return <Cargando />;
+  if (!data)
+    return (
+      <EsqueletoSeccion>
+        <EsqueletoTarjeta>
+          <EsqueletoTabla columnas={5} numericas={[2, 3]} filas={3} />
+        </EsqueletoTarjeta>
+        <EsqueletoTarjeta>
+          <EsqueletoCampos campos={4} />
+        </EsqueletoTarjeta>
+      </EsqueletoSeccion>
+    );
 
   return (
     <div className="space-y-4">

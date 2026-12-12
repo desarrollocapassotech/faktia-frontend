@@ -2,13 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { Blocks, History, KeyRound, LogOut, Plus, UserCheck, UserX, Users } from 'lucide-react';
+import { EsqueletoPagina } from '@/components/Esqueletos';
 import {
   AlertaError,
   BarraAcciones,
   Boton,
   BotonIcono,
   Campo,
-  Cargando,
   ContenedorTabla,
   EncabezadoPagina,
   Entrada,
@@ -67,7 +67,7 @@ export function EmpresaPage() {
   }
 
   if (error) return <AlertaError error={error} />;
-  if (!e) return <Cargando />;
+  if (!e) return <EsqueletoPagina migas={[{ texto: 'Empresas', a: '/admin/empresas' }]} junto acciones={1} />;
 
   return (
     <div className="space-y-6">

@@ -1,12 +1,12 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { EsqueletoTabla } from '@/components/Esqueletos';
 import {
   AlertaError,
   Aviso,
   Boton,
   Campo,
-  Cargando,
   claseArchivo,
   ContenedorTabla,
   EtiquetaEstado,
@@ -39,7 +39,7 @@ export function CreacionMasiva() {
         {error ? (
           <AlertaError error={error} />
         ) : !data ? (
-          <Cargando />
+          <EsqueletoTabla columnas={4} numericas={[2]} filas={4} />
         ) : data.items.length === 0 ? (
           <Vacio>Todavía no importaste nada.</Vacio>
         ) : (

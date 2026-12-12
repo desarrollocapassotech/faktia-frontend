@@ -2,11 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CalendarClock, HandCoins, Link2, ListTree, ListFilter, Pencil, Plus, Trash2, type LucideIcon } from 'lucide-react';
+import { EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
   AlertaError,
   Boton,
   BotonIcono,
-  Cargando,
   ContenedorTabla,
   EncabezadoPagina,
   Etiqueta,
@@ -72,7 +72,14 @@ export function CuentaClientePage() {
   );
 
   if (error) return <AlertaError error={error} />;
-  if (!data) return <Cargando />;
+  if (!data)
+    return (
+      <EsqueletoPagina migas={[{ texto: 'Cuenta corriente', a: '/cuenta-corriente' }]} acciones={2} indicadores={3}>
+        <EsqueletoTarjeta>
+          <EsqueletoTabla columnas={5} numericas={[3, 4]} />
+        </EsqueletoTarjeta>
+      </EsqueletoPagina>
+    );
   const { cliente } = data;
   const saldos = data.saldos.length ? data.saldos : [{ moneda: cliente.monedaPreferida, saldo: '0' }];
 

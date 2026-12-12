@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import { useAuth } from '@/auth/auth-context';
-import { AlertaError, Ayuda, Cargando, EncabezadoPagina } from '@/components/ui';
+import { EsqueletoPagina, EsqueletoTarjeta, EsqueletoTexto } from '@/components/Esqueletos';
+import { AlertaError, Ayuda, EncabezadoPagina } from '@/components/ui';
 import type { Emisor } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { AsistenteCertificado } from './configuracion/AsistenteCertificado';
@@ -19,7 +20,22 @@ export function PrimerosPasosPage() {
   const emisor = useQuery({ queryKey: ['emisor'], queryFn: () => pedir<Emisor>('/configuracion/emisor') });
 
   if (emisor.error) return <AlertaError error={emisor.error} />;
-  if (!emisor.data) return <Cargando />;
+  if (!emisor.data)
+    return (
+      <div className="mx-auto max-w-4xl">
+        <EsqueletoPagina acciones={1}>
+          <EsqueletoTarjeta>
+            <EsqueletoTexto lineas={2} />
+          </EsqueletoTarjeta>
+          <EsqueletoTarjeta>
+            <EsqueletoTexto lineas={2} />
+          </EsqueletoTarjeta>
+          <EsqueletoTarjeta>
+            <EsqueletoTexto lineas={2} />
+          </EsqueletoTarjeta>
+        </EsqueletoPagina>
+      </div>
+    );
 
   // El perfil de la sesión se refresca al guardar los datos; el emisor, al invalidar la consulta.
   const datosListos = emisor.data.datosFiscalesCompletos && tenant?.datosFiscalesCompletos !== false;

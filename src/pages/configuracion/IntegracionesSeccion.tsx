@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { AlertaError, Aviso, Boton, Campo, Cargando, Entrada, Etiqueta, Modal, Selector, Tarjeta, Vacio } from '@/components/ui';
+import { EsqueletoCampos, EsqueletoLista, EsqueletoSeccion, EsqueletoTarjeta } from '@/components/Esqueletos';
+import { AlertaError, Aviso, Boton, Campo, Entrada, Etiqueta, Modal, Selector, Tarjeta, Vacio } from '@/components/ui';
 import { fechaHora, ORIGENES, SCOPES } from '@/lib/formato';
 import type { Integracion, OrigenItem, Scope } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -20,7 +21,17 @@ export function IntegracionesSeccion() {
   });
 
   if (error) return <AlertaError error={error} />;
-  if (!data) return <Cargando />;
+  if (!data)
+    return (
+      <EsqueletoSeccion>
+        <EsqueletoTarjeta>
+          <EsqueletoLista filas={3} conImporte={false} />
+        </EsqueletoTarjeta>
+        <EsqueletoTarjeta>
+          <EsqueletoCampos campos={2} />
+        </EsqueletoTarjeta>
+      </EsqueletoSeccion>
+    );
 
   return (
     <div className="space-y-4">

@@ -2,12 +2,12 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Eye, FileMinus, FilePlus, FileText, Plus, RotateCw, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { EsqueletoTabla, EsqueletoTexto, ZonaCargando } from '@/components/Esqueletos';
 import {
   AlertaError,
   Boton,
   BotonIcono,
   Campo,
-  Cargando,
   ContenedorTabla,
   EncabezadoPagina,
   Entrada,
@@ -327,7 +327,7 @@ export function ComprobantesPage() {
         {error ? (
           <AlertaError error={error} />
         ) : !data ? (
-          <Cargando />
+          <EsqueletoTabla columnas={7} numericas={[1, 4]} />
         ) : data.items.length === 0 ? (
           hayFiltros ? (
             <Vacio accion={<Boton variante="terciario" onClick={limpiarFiltros}>Limpiar filtros</Boton>}>
@@ -488,7 +488,7 @@ function ReemitirDesdeLista({ id, onCerrar }: { id: string; onCerrar: () => void
   if (!data) {
     return (
       <Modal abierto titulo="Volver a emitir" onCerrar={onCerrar}>
-        <Cargando />
+        <ZonaCargando><EsqueletoTexto lineas={4} /></ZonaCargando>
       </Modal>
     );
   }

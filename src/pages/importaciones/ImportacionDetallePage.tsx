@@ -2,12 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Ban, CircleAlert, CircleCheck, FilePen, List, Receipt, type LucideIcon } from 'lucide-react';
+import { EsqueletoDatos, EsqueletoLista, EsqueletoPagina, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
   AlertaError,
   Aviso,
   Boton,
   Campo,
-  Cargando,
   EncabezadoPagina,
   Entrada,
   EntradaNumero,
@@ -87,7 +87,23 @@ export function ImportacionDetallePage() {
   }
 
   if (imp.error) return <AlertaError error={imp.error} />;
-  if (!imp.data) return <Cargando />;
+  if (!imp.data)
+    return (
+      <EsqueletoPagina
+        migas={[
+          { texto: 'Comprobantes', a: '/comprobantes' },
+          { texto: 'Creación masiva', a: RUTA_CREACION_MASIVA },
+        ]}
+        junto
+      >
+        <EsqueletoTarjeta titulo={false}>
+          <EsqueletoDatos datos={6} className="sm:grid-cols-3 lg:grid-cols-6" />
+        </EsqueletoTarjeta>
+        <EsqueletoTarjeta>
+          <EsqueletoLista filas={5} />
+        </EsqueletoTarjeta>
+      </EsqueletoPagina>
+    );
   const i = imp.data;
   const n = (e: EstadoItem) => i.estadosItems?.[e] ?? 0;
 
@@ -171,7 +187,7 @@ export function ImportacionDetallePage() {
       >
         <AlertaError error={items.error ?? accionItem.error} />
         {!items.data ? (
-          <Cargando />
+          <EsqueletoLista filas={6} />
         ) : items.data.items.length === 0 ? (
           <Vacio>No hay ítems {filtro ? 'en este estado' : 'en esta importación'}.</Vacio>
         ) : (

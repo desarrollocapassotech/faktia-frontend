@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { FileText, HandCoins, Package, Pencil, Plus, Trash2 } from 'lucide-react';
+import { EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
   AlertaError,
   Boton,
   BotonIcono,
-  Cargando,
   ContenedorTabla,
   EncabezadoPagina,
   Etiqueta,
@@ -78,7 +78,22 @@ export function ProyectoDetallePage() {
   }
 
   if (error) return <AlertaError error={error} />;
-  if (!p) return <Cargando />;
+  if (!p)
+    return (
+      <EsqueletoPagina migas={[{ texto: etiquetaPlural, a: '/proyectos' }]} junto acciones={1} indicadores={3}>
+        <EsqueletoTarjeta>
+          <EsqueletoTabla columnas={4} numericas={[3]} filas={3} />
+        </EsqueletoTarjeta>
+        <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
+          <EsqueletoTarjeta>
+            <EsqueletoTabla columnas={3} numericas={[2]} filas={3} />
+          </EsqueletoTarjeta>
+          <EsqueletoTarjeta>
+            <EsqueletoTabla columnas={3} numericas={[2]} filas={3} />
+          </EsqueletoTarjeta>
+        </div>
+      </EsqueletoPagina>
+    );
   const $ = (v: string | number) => dinero(v, p.moneda);
   async function pedirEliminar() {
     if (await confirmar({ titulo: `¿Eliminar: ${etiquetaMin}?`, mensaje: 'Se borra con su plan y no se puede recuperar.', accion: 'Eliminar', peligro: true })) eliminar.mutate();

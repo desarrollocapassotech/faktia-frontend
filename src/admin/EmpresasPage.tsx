@@ -3,7 +3,8 @@ import { useDeferredValue, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Building2, CircleCheck, CircleSlash, Plus, type LucideIcon } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
-import { AlertaError, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, EtiquetaEstado, Tarjeta, Vacio } from '@/components/ui';
+import { EsqueletoTabla } from '@/components/Esqueletos';
+import { AlertaError, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, EtiquetaEstado, Tarjeta, Vacio } from '@/components/ui';
 import { cuit, ESTADOS_EMPRESA, fecha, fechaHora } from '@/lib/formato';
 import { useApiAdmin } from './contexto';
 import type { EmpresaListado } from './tipos';
@@ -63,7 +64,7 @@ export function EmpresasPage() {
         </div>
         <AlertaError error={error} />
         {isLoading ? (
-          <Cargando />
+          <EsqueletoTabla columnas={8} numericas={[4, 5]} />
         ) : !data?.length ? (
           <Vacio>{q || filtro !== 'todas' ? 'No hay empresas con ese filtro.' : 'Todavía no hay empresas.'}</Vacio>
         ) : (

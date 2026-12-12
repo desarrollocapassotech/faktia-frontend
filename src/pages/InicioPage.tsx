@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight, FilePlus, HandCoins, HardHat, Receipt, ScrollText, UserPlus, type LucideIcon } from 'lucide-react';
-import { Cargando, EncabezadoPagina, Entrada, EtiquetaEstado, Modal, Tarjeta, Vacio } from '@/components/ui';
+import { EsqueletoIndicadores, EsqueletoLista, EsqueletoTarjeta } from '@/components/Esqueletos';
+import { EncabezadoPagina, Entrada, EtiquetaEstado, Modal, Tarjeta, Vacio } from '@/components/ui';
 import { dinero, fecha, saldosTexto, VENCIDO } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { ProyectoResumen, ResumenCc } from '@/lib/tipos';
@@ -62,8 +63,18 @@ export function InicioPage() {
         ))}
       </div>
 
-      {conCuenta && resumen.data && (
+      {/* Los atajos se ven enseguida; lo de cuenta corriente llega después y mientras tanto queda en esqueleto. */}
+      {conCuenta && resumen.isPending && (
         <>
+          <EsqueletoIndicadores />
+          <EsqueletoTarjeta>
+            <EsqueletoLista filas={3} className="-my-2" />
+          </EsqueletoTarjeta>
+        </>
+      )}
+
+      {conCuenta && resumen.data && (
+        <div className="fk-aparecer space-y-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <Indicador titulo="Te deben" valor={saldosTexto(resumen.data.porCobrar)} />
             <Indicador titulo="Vencido" valor={saldosTexto(resumen.data.vencido)} alerta={vencidos.length > 0} />
@@ -99,7 +110,7 @@ export function InicioPage() {
               </ul>
             </Tarjeta>
           )}
-        </>
+        </div>
       )}
 
       {elegirObra && <ElegirObraModal etiquetaMin={etiquetaMin} etiquetaPluralMin={etiquetaPluralMin} onCerrar={() => setElegirObra(false)} />}
@@ -123,7 +134,9 @@ function ElegirObraModal({ etiquetaMin, etiquetaPluralMin, onCerrar }: { etiquet
       <div className="space-y-4">
         <Entrada type="search" placeholder="Buscar" aria-label={`Buscar ${etiquetaMin} o cliente`} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} autoFocus />
         {!data ? (
-          <Cargando />
+          <div className="rounded-fk border border-fk-borde px-4">
+            <EsqueletoLista filas={4} />
+          </div>
         ) : data.length === 0 ? (
           <Vacio>{q ? 'No hay resultados.' : `No hay ${etiquetaPluralMin} en curso.`}</Vacio>
         ) : (

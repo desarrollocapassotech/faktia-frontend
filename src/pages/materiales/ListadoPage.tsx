@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Copy, FileText, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { BarraAcciones, AlertaError, Aviso, Boton, BotonIcono, Campo, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, EntradaNumero, Selector, SelectorBuscable, Tarjeta } from '@/components/ui';
+import { EsqueletoCampos, EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta, EsqueletoTexto } from '@/components/Esqueletos';
+import { BarraAcciones, AlertaError, Aviso, Boton, BotonIcono, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EntradaNumero, Selector, SelectorBuscable, Tarjeta } from '@/components/ui';
 import { claseInput } from '@/components/ui';
 import { dinero, hoy, PRECIOS_LISTADO } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
@@ -33,7 +34,22 @@ export function ListadoPage() {
   const { pedir } = useApi();
   const existente = useQuery({ queryKey: ['listado', id], queryFn: () => pedir<ListadoMateriales>(`/listados-materiales/${id}`), enabled: Boolean(id) });
   if (existente.error) return <AlertaError error={existente.error} />;
-  if (id && !existente.data) return <Cargando />;
+  if (id && !existente.data)
+    return (
+      <EsqueletoPagina migas={[{ texto: 'Materiales', a: '/materiales' }]} acciones={2}>
+        <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
+          <EsqueletoTarjeta>
+            <EsqueletoCampos campos={4} />
+          </EsqueletoTarjeta>
+          <EsqueletoTarjeta>
+            <EsqueletoTexto lineas={2} />
+          </EsqueletoTarjeta>
+        </div>
+        <EsqueletoTarjeta>
+          <EsqueletoTabla columnas={5} numericas={[2, 3, 4]} filas={4} />
+        </EsqueletoTarjeta>
+      </EsqueletoPagina>
+    );
   return <Formulario key={existente.data ? `${existente.data.id}-${existente.dataUpdatedAt}` : 'nuevo'} listado={existente.data} />;
 }
 

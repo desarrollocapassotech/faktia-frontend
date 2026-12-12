@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '@/auth/auth-context';
-import { AlertaError, Aviso, Boton, Campo, Cargando, Entrada, EntradaNumero, Tarjeta } from '@/components/ui';
+import { EsqueletoLista, EsqueletoSeccion } from '@/components/Esqueletos';
+import { AlertaError, Aviso, Boton, Campo, Entrada, EntradaNumero, Tarjeta } from '@/components/ui';
 import { dinero, fecha } from '@/lib/formato';
 import type { HistorialAvisos, PreferenciasEmpresa, VistaPreviaAviso } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -13,7 +14,7 @@ export function PreferenciasSeccion() {
   const { pedir } = useApi();
   const { data, error } = useQuery({ queryKey: ['preferencias'], queryFn: () => pedir<PreferenciasEmpresa>('/configuracion/preferencias') });
   if (error) return <AlertaError error={error} />;
-  if (!data) return <Cargando />;
+  if (!data) return <EsqueletoSeccion tarjetas={3} campos={4} />;
   return (
     <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
       <FormularioEtiquetas key={`${data.etiquetaProyecto}|${data.etiquetaProyectoPlural}`} preferencias={data} />
@@ -168,7 +169,7 @@ function Avisos({ preferencias }: { preferencias: PreferenciasEmpresa }) {
       <div className="mt-6 space-y-2 border-t border-fk-borde pt-4">
         <h3 className="fk-etiqueta">Lo que diría el aviso de hoy</h3>
         {vista.isLoading ? (
-          <Cargando />
+          <EsqueletoLista filas={3} />
         ) : items.length === 0 ? (
           <p className="text-sm text-fk-gris-texto">Nada vencido ni por vencer: hoy no se manda.</p>
         ) : (

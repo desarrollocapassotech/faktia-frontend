@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
-import { BarraAcciones, AlertaError, Boton, BotonIcono, Campo, Cargando, claseInput, Entrada, EntradaNumero, Selector, SelectorBuscable, Tarjeta } from '@/components/ui';
+import { EsqueletoLista } from '@/components/Esqueletos';
+import { BarraAcciones, AlertaError, Boton, BotonIcono, Campo, claseInput, Entrada, EntradaNumero, Selector, SelectorBuscable, Tarjeta } from '@/components/ui';
 import { cuit, dinero, fecha, hoy, numeroComprobante, tipoLargo } from '@/lib/formato';
 import type { Cliente, ComprobanteResumen, Moneda, Paginado } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -282,7 +283,7 @@ export function FormularioRecibo({ tipo, clienteInicial, volverACuenta }: { tipo
           {facturas.error ? (
             <AlertaError error={facturas.error} />
           ) : !facturas.data ? (
-            <Cargando texto="Cargando facturas…" />
+            <EsqueletoLista filas={3} className="-my-2" />
           ) : facturas.data.items.filter((f) => f.tipo.startsWith('FACTURA')).length === 0 ? (
             <p className="text-sm text-fk-gris-texto">Este cliente no tiene facturas emitidas.</p>
           ) : (

@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { useAuth } from '@/auth/auth-context';
-import { AlertaError, Aviso, Ayuda, Boton, Campo, Cargando, Entrada, Selector, Tarjeta } from '@/components/ui';
+import { EsqueletoSeccion } from '@/components/Esqueletos';
+import { AlertaError, Aviso, Ayuda, Boton, Campo, Entrada, Selector, Tarjeta } from '@/components/ui';
 import { CONDICIONES_IVA, cuit, soloFecha } from '@/lib/formato';
 import type { CampoArca, CondicionIva, Emisor } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -23,7 +24,7 @@ export function EmisorSeccion() {
   const { pedir } = useApi();
   const { data, error } = useQuery({ queryKey: ['emisor'], queryFn: () => pedir<Emisor>('/configuracion/emisor') });
   if (error) return <AlertaError error={error} />;
-  if (!data) return <Cargando />;
+  if (!data) return <EsqueletoSeccion campos={10} />;
   // key: al recargar los datos del servidor, el formulario arranca de nuevo con los valores guardados.
   return <FormularioEmisor key={JSON.stringify(data)} emisor={data} />;
 }

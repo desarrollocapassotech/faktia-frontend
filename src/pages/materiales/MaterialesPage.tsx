@@ -3,7 +3,8 @@ import { useDeferredValue, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ClipboardList, Package, Pencil, Plus, Trash2, Truck } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
-import { AlertaError, Boton, BotonIcono, Campo, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, EntradaNumero, Etiqueta, Modal, Selector, Tarjeta, Vacio } from '@/components/ui';
+import { EsqueletoTabla } from '@/components/Esqueletos';
+import { AlertaError, Boton, BotonIcono, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EntradaNumero, Etiqueta, Modal, Selector, Tarjeta, Vacio } from '@/components/ui';
 import { dinero, fecha, fechaHora, saldosTexto, UNIDADES_MATERIAL } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { ListadoResumen, Material, Moneda, Proveedor } from '@/lib/tipos';
@@ -69,7 +70,7 @@ function Listados() {
       <Entrada type="search" placeholder="Buscar por título o destino" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="mb-5 max-w-sm" />
       <AlertaError error={error} />
       {!data ? (
-        <Cargando />
+        <EsqueletoTabla columnas={6} numericas={[4, 5]} />
       ) : data.length === 0 ? (
         <Vacio>Todavía no hay listados de materiales.</Vacio>
       ) : (
@@ -135,7 +136,7 @@ function Catalogo() {
       </div>
       <AlertaError error={error} />
       {!data ? (
-        <Cargando />
+        <EsqueletoTabla columnas={7} numericas={[3, 4]} />
       ) : data.length === 0 ? (
         <Vacio>Todavía no hay materiales en el catálogo.</Vacio>
       ) : (
@@ -324,7 +325,7 @@ function Proveedores() {
       </label>
       <AlertaError error={error} />
       {!data ? (
-        <Cargando />
+        <EsqueletoTabla columnas={5} filas={4} />
       ) : data.length === 0 ? (
         <Vacio>Todavía no cargaste proveedores.</Vacio>
       ) : (

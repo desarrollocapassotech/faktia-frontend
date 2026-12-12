@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { claseBoton } from '@/components/estilos';
-import { AlertaError, Aviso, Boton, Campo, Cargando, Entrada, Tarjeta, claseInput } from '@/components/ui';
+import { EsqueletoSeccion } from '@/components/Esqueletos';
+import { AlertaError, Aviso, Boton, Campo, Entrada, Tarjeta, claseInput } from '@/components/ui';
 import type { PlantillaPdf } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { confirmar } from '@/lib/confirmar';
@@ -12,7 +13,7 @@ export function PlantillaSeccion() {
   const { pedir } = useApi();
   const { data, error } = useQuery({ queryKey: ['plantilla-pdf'], queryFn: () => pedir<PlantillaPdf>('/configuracion/plantilla-pdf') });
   if (error) return <AlertaError error={error} />;
-  if (!data) return <Cargando />;
+  if (!data) return <EsqueletoSeccion tarjetas={2} campos={4} />;
   return (
     <div className="space-y-4">
       <FormularioPlantilla key={JSON.stringify({ ...data, tieneLogo: undefined, logoMime: undefined })} plantilla={data} />

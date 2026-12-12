@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileText } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AlertaError, Aviso, Boton, Campo, Cargando, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Modal, Tarjeta } from '@/components/ui';
+import { EsqueletoDatos, EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
+import { AlertaError, Aviso, Boton, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Modal, Tarjeta } from '@/components/ui';
 import { dinero, ESTADOS, fecha, fechaHora } from '@/lib/formato';
 import type { Recibo } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -31,7 +32,17 @@ export function ReciboDetallePage() {
   }
 
   if (error) return <AlertaError error={error} />;
-  if (!r) return <Cargando />;
+  if (!r)
+    return (
+      <EsqueletoPagina migas={[{ texto: 'Comprobantes', a: '/comprobantes' }]} junto acciones={2}>
+        <EsqueletoTarjeta>
+          <EsqueletoDatos />
+        </EsqueletoTarjeta>
+        <EsqueletoTarjeta>
+          <EsqueletoTabla columnas={2} numericas={[1]} filas={3} />
+        </EsqueletoTarjeta>
+      </EsqueletoPagina>
+    );
 
   const titulo = TITULOS[r.tipo];
   const esCobro = r.tipo === 'COBRO';

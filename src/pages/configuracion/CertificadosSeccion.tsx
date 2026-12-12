@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
-import { AlertaError, Ayuda, Cargando, Etiqueta } from '@/components/ui';
+import { EsqueletoSeccion, EsqueletoTarjeta } from '@/components/Esqueletos';
+import { AlertaError, Ayuda, Etiqueta } from '@/components/ui';
 import { fecha } from '@/lib/formato';
 import type { Certificado, Emisor } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -18,7 +19,7 @@ export function CertificadosSeccion() {
   const emisor = useQuery({ queryKey: ['emisor'], queryFn: () => pedir<Emisor>('/configuracion/emisor') });
 
   if (certificados.error) return <AlertaError error={certificados.error} />;
-  if (!certificados.data || !emisor.data) return <Cargando />;
+  if (!certificados.data || !emisor.data) return <EsqueletoSeccion><EsqueletoTarjeta lineas={4} /></EsqueletoSeccion>;
   const tieneProduccion = certificados.data.some((c) => c.ambiente === 'PRODUCCION');
 
   return (

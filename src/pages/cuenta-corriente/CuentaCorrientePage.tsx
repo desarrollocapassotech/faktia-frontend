@@ -2,10 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Wallet } from 'lucide-react';
+import { EsqueletoIndicadores, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
   AlertaError,
   BotonIcono,
-  Cargando,
   ContenedorTabla,
   EncabezadoPagina,
   Entrada,
@@ -106,8 +106,15 @@ export function CuentaCorrientePage() {
 
       {resumen.error ? (
         <AlertaError error={resumen.error} />
+      ) : resumen.isPending ? (
+        <>
+          <EsqueletoIndicadores cantidad={3} className="sm:grid-cols-3" />
+          <EsqueletoTarjeta>
+            <EsqueletoTabla columnas={4} numericas={[3]} filas={3} />
+          </EsqueletoTarjeta>
+        </>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="fk-aparecer grid gap-4 sm:grid-cols-3">
           <Indicador
             titulo="Por cobrar"
             valor={resumen.data ? saldosTexto(resumen.data.porCobrar) : '—'}
@@ -123,7 +130,7 @@ export function CuentaCorrientePage() {
       )}
 
       {pendientes.length > 0 && (
-        <Tarjeta titulo="Vencidos y por vencer">
+        <Tarjeta titulo="Vencidos y por vencer" className="fk-aparecer">
           <ContenedorTabla>
             <table className="fk-tabla">
               <thead>
@@ -160,7 +167,7 @@ export function CuentaCorrientePage() {
         {cuentas.error ? (
           <AlertaError error={cuentas.error} />
         ) : !cuentas.data ? (
-          <Cargando />
+          <EsqueletoTabla columnas={4} numericas={[1]} />
         ) : visibles.length === 0 ? (
           <Vacio>
             {q
