@@ -248,6 +248,13 @@ export function ComprobantesPage() {
         <div className="mb-5 flex flex-wrap items-end gap-3">
           <FiltrosPlegables
             activos={(clase ? 1 : 0) + (clienteId ? 1 : 0) + (fechaDesde ? 1 : 0) + (fechaHasta ? 1 : 0)}
+            onLimpiar={() => {
+              setClase('');
+              setClienteId('');
+              setFechaDesde('');
+              setFechaHasta('');
+              setPagina(1);
+            }}
             busqueda={
                 <Campo etiqueta="Número" className="sm:w-44" error={numeroInvalido ? 'Ej.: 15 o 00002-00000015' : null}>
                   <Entrada

@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, CircleCheck, CircleX, Clock, Eye, FilePen, FileText, Layers, Pencil, Plus, Send, type LucideIcon } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoTabla } from '@/components/Esqueletos';
-import { AlertaError, BotonIcono, ContenedorTabla, FiltroPestanas, EncabezadoPagina, Entrada, EtiquetaEstado, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
+import { AlertaError, BotonIcono, ContenedorTabla, FiltroPestanas, FiltrosMovil, EncabezadoPagina, Entrada, EtiquetaEstado, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
+import { grupoOpciones } from '@/lib/filtros';
 import { dinero, ESTADOS_PRESUPUESTO, fecha } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
@@ -119,7 +120,8 @@ export function PresupuestosPage() {
       <Tarjeta>
         <div className="mb-4 flex flex-wrap items-center gap-3 sm:mb-5 sm:gap-4">
           <FiltroPestanas etiqueta="Estado" opciones={FILTROS} valor={filtro} onCambiar={setFiltro} />
-          <Entrada type="search" placeholder="Buscar" aria-label="Buscar por número, cliente, trabajo o lugar" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm" />
+          <Entrada type="search" placeholder="Buscar" aria-label="Buscar por número, cliente, trabajo o lugar" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm max-sm:min-w-0 max-sm:flex-1" />
+          <FiltrosMovil grupos={[grupoOpciones('Estado', FILTROS, filtro, setFiltro)]} />
         </div>
         <AlertaError error={error} />
         {isLoading ? (

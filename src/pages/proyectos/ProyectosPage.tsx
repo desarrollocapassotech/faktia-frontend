@@ -5,6 +5,7 @@ import { CircleCheck, CircleSlash, HardHat, Layers, Plus, type LucideIcon } from
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoTabla } from '@/components/Esqueletos';
 import { AlertaError, ContenedorTabla, FiltroPestanas, EncabezadoPagina, Entrada, EtiquetaEstado, FiltrosPlegables, Selector, SelectorBuscable, Tarjeta, Vacio } from '@/components/ui';
+import { grupoOpciones } from '@/lib/filtros';
 import { dinero, ESTADOS_PROYECTO, fecha } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { Cliente, EstadoProyecto, Moneda, ProyectoResumen } from '@/lib/tipos';
@@ -68,13 +69,18 @@ export function ProyectosPage() {
           <FiltroPestanas etiqueta="Estado" opciones={FILTROS} valor={filtro} onCambiar={setFiltro} />
           <FiltrosPlegables
             activos={(clienteId ? 1 : 0) + (moneda ? 1 : 0)}
+            grupos={[grupoOpciones('Estado', FILTROS, filtro, setFiltro)]}
+            onLimpiar={() => {
+              setClienteId('');
+              setMoneda('');
+            }}
             busqueda={
               <div className="sm:w-56">
                 <Entrada type="search" placeholder="Buscar" aria-label={`Buscar por ${etiquetaMin}, ubicación o cliente`} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
               </div>
             }
           >
-            <div className="w-full min-w-0 sm:w-64">
+            <div className="w-full min-w-0 sm:w-64" data-etiqueta-hoja="Cliente">
               <SelectorBuscable
                 aria-label="Cliente"
                 value={clienteId}
@@ -84,7 +90,7 @@ export function ProyectosPage() {
                 placeholderBusqueda="Buscar cliente…"
               />
             </div>
-            <div className="w-full sm:w-48">
+            <div className="w-full sm:w-48" data-etiqueta-hoja="Moneda">
               <Selector aria-label="Moneda" value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')}>
                 <option value="">Todas las monedas</option>
                 <option value="ARS">Pesos</option>

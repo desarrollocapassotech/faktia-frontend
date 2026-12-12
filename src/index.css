@@ -653,17 +653,31 @@
   }
 }
 
-/* Fila que se desliza en horizontal (FiltroPestanas): el borde con más contenido se desvanece. */
-@media (max-width: 639px) {
-  .fk-desvanecer-derecha {
-    mask-image: linear-gradient(to right, black calc(100% - 40px), transparent);
+/* Hoja de filtros de celular (FiltrosMovil en ui.tsx): sube desde abajo y ocupa toda la pantalla. */
+.fk-hoja-filtros {
+  animation: fk-hoja-subir 220ms ease-out both;
+}
+@keyframes fk-hoja-subir {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fk-hoja-filtros {
+    animation: none;
   }
-  .fk-desvanecer-izquierda {
-    mask-image: linear-gradient(to left, black calc(100% - 40px), transparent);
-  }
-  .fk-desvanecer-ambos {
-    mask-image: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent);
-  }
+}
+/* En la hoja, cada campo de filtro (Tipo, Cliente, fechas) va a todo el ancho, aunque en escritorio tenga uno fijo. */
+.fk-hoja-filtros-campos > * {
+  width: 100% !important;
+}
+/* Campos que en escritorio van sin título (solo aria-label): en la hoja lo muestran, como un Campo. */
+.fk-hoja-filtros-campos > [data-etiqueta-hoja]::before {
+  content: attr(data-etiqueta-hoja);
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fk-grafito);
 }
 
 /* Barra de acciones de formularios largos (BarraAcciones en ui.tsx): fija abajo en celular, con los

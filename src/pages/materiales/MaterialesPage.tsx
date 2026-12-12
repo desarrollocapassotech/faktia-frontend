@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ClipboardList, Package, Pencil, Plus, Trash2, Truck } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoTabla } from '@/components/Esqueletos';
-import { AlertaError, Boton, BotonIcono, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EntradaNumero, Etiqueta, Modal, Selector, Tarjeta, Vacio } from '@/components/ui';
+import { AlertaError, Boton, BotonIcono, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EntradaNumero, Etiqueta, Modal, Selector, Tarjeta, Vacio, FiltrosMovil } from '@/components/ui';
 import { dinero, fecha, fechaHora, saldosTexto, UNIDADES_MATERIAL } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { ListadoResumen, Material, Moneda, Proveedor } from '@/lib/tipos';
@@ -128,8 +128,9 @@ function Catalogo() {
       }
     >
       <div className="mb-5 flex flex-wrap items-center gap-4">
-        <Entrada type="search" placeholder="Buscar por nombre o categoría" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm" />
-        <label className="flex items-center gap-2 text-sm text-fk-gris-texto">
+        <Entrada type="search" placeholder="Buscar por nombre o categoría" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm max-sm:min-w-0 max-sm:flex-1" />
+        <FiltrosMovil grupos={[{ tipo: 'interruptor', etiqueta: 'Ver desactivados', activo: inactivos, onCambiar: setInactivos }]} />
+        <label className="flex items-center gap-2 text-sm text-fk-gris-texto max-sm:hidden">
           <input type="checkbox" checked={inactivos} onChange={(e) => setInactivos(e.target.checked)} />
           Ver desactivados
         </label>
@@ -319,7 +320,10 @@ function Proveedores() {
         </Boton>
       }
     >
-      <label className="mb-5 flex items-center gap-2 text-sm text-fk-gris-texto">
+      <div className="mb-5 sm:hidden">
+        <FiltrosMovil conTexto grupos={[{ tipo: 'interruptor', etiqueta: 'Ver desactivados', activo: inactivos, onCambiar: setInactivos }]} />
+      </div>
+      <label className="mb-5 flex items-center gap-2 text-sm text-fk-gris-texto max-sm:hidden">
         <input type="checkbox" checked={inactivos} onChange={(e) => setInactivos(e.target.checked)} />
         Ver desactivados
       </label>

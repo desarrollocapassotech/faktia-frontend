@@ -16,7 +16,9 @@ import {
   Selector,
   Tarjeta,
   Vacio,
+  FiltrosMovil,
 } from '@/components/ui';
+import { grupoOpciones } from '@/lib/filtros';
 import { ALICUOTAS, cantidad, cuit, dinero, ESTADOS_IMPORTACION, ESTADOS_ITEM, fecha, fechaHora, hoy, ORIGENES, soloFecha, UNIDADES, unidadTexto } from '@/lib/formato';
 import { RUTA_CREACION_MASIVA } from '@/lib/rutas';
 import type { Cliente, CondicionIva, EstadoItem, Importacion, ItemFacturable, Moneda, Paginado, TipoComprobante, Unidad } from '@/lib/tipos';
@@ -167,17 +169,17 @@ export function ImportacionDetallePage() {
       <Tarjeta
         titulo="Ítems"
         acciones={
-          <div className="flex flex-wrap gap-1 max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:flex-nowrap max-sm:gap-2 max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrar ítems">
+          <>
+          <FiltrosMovil grupos={[grupoOpciones('Estado', FILTROS, filtro, setFiltro)]} />
+          <div className="flex flex-wrap gap-1 max-sm:hidden" role="group" aria-label="Filtrar ítems">
             {FILTROS.map((f) => (
               <button
                 key={f.id}
                 type="button"
                 aria-pressed={filtro === f.id}
                 onClick={() => setFiltro(f.id)}
-                className={`inline-flex min-h-8 items-center gap-1.5 rounded-fk px-3 text-[13px] font-medium transition-colors max-sm:min-h-10 max-sm:shrink-0 max-sm:border max-sm:text-sm ${
-                  filtro === f.id
-                    ? 'bg-fk-fiordo text-fk-blanco max-sm:border-fk-fiordo'
-                    : 'text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-grafito max-sm:border-fk-borde max-sm:bg-fk-blanco'
+                className={`inline-flex min-h-8 items-center gap-1.5 rounded-fk px-3 text-[13px] font-medium transition-colors ${
+                  filtro === f.id ? 'bg-fk-fiordo text-fk-blanco' : 'text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-grafito'
                 }`}
               >
                 <f.icono className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
@@ -185,6 +187,7 @@ export function ImportacionDetallePage() {
               </button>
             ))}
           </div>
+          </>
         }
       >
         <AlertaError error={items.error ?? accionItem.error} />

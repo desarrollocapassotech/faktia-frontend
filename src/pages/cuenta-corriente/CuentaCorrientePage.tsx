@@ -14,6 +14,7 @@ import {
   Tarjeta,
   TituloOrdenable,
   Vacio,
+  FiltrosMovil,
 } from '@/components/ui';
 import { dinero, documentoCliente, fecha, saldosTexto, VENCIDO } from '@/lib/formato';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
@@ -158,8 +159,9 @@ export function CuentaCorrientePage() {
 
       <Tarjeta titulo="Cuentas">
         <div className="mb-5 flex flex-wrap items-center gap-4">
-          <Entrada type="search" placeholder="Buscar por nombre o documento" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm" />
-          <label className="flex items-center gap-2 text-sm text-fk-gris-texto">
+          <Entrada type="search" placeholder="Buscar por nombre o documento" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm max-sm:min-w-0 max-sm:flex-1" />
+          <FiltrosMovil grupos={[{ tipo: 'interruptor', etiqueta: 'Solo con saldo', activo: soloConSaldo, onCambiar: setSoloConSaldo }]} />
+          <label className="flex items-center gap-2 text-sm text-fk-gris-texto max-sm:hidden">
             <input type="checkbox" checked={soloConSaldo} onChange={(e) => setSoloConSaldo(e.target.checked)} />
             Solo con saldo
           </label>

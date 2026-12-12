@@ -3,7 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, Pencil, Plus } from 'lucide-react';
 import { EsqueletoTabla } from '@/components/Esqueletos';
-import { AlertaError, Boton, BotonIcono, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
+import { AlertaError, Boton, BotonIcono, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, Tarjeta, TituloOrdenable, Vacio, FiltrosMovil } from '@/components/ui';
 import { CONDICIONES_IVA, documentoCliente } from '@/lib/formato';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
 import type { Cliente } from '@/lib/tipos';
@@ -59,9 +59,10 @@ export function ClientesPage() {
             placeholder="Buscar por nombre o documento"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            className="max-w-sm"
+            className="max-w-sm max-sm:min-w-0 max-sm:flex-1"
           />
-          <label className="flex items-center gap-2 text-sm text-fk-gris-texto">
+          <FiltrosMovil grupos={[{ tipo: 'interruptor', etiqueta: 'Mostrar inactivos', activo: inactivos, onCambiar: setInactivos }]} />
+          <label className="flex items-center gap-2 text-sm text-fk-gris-texto max-sm:hidden">
             <input type="checkbox" checked={inactivos} onChange={(e) => setInactivos(e.target.checked)} />
             Mostrar inactivos
           </label>

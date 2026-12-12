@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Building2, CircleCheck, CircleSlash, Plus, type LucideIcon } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoTabla } from '@/components/Esqueletos';
-import { AlertaError, ContenedorTabla, FiltroPestanas, EncabezadoPagina, Entrada, Etiqueta, EtiquetaEstado, Tarjeta, Vacio } from '@/components/ui';
+import { AlertaError, ContenedorTabla, FiltroPestanas, FiltrosMovil, EncabezadoPagina, Entrada, Etiqueta, EtiquetaEstado, Tarjeta, Vacio } from '@/components/ui';
+import { grupoOpciones } from '@/lib/filtros';
 import { cuit, ESTADOS_EMPRESA, fecha, fechaHora } from '@/lib/formato';
 import { useApiAdmin } from './contexto';
 import type { EmpresaListado } from './tipos';
@@ -44,7 +45,8 @@ export function EmpresasPage() {
       <Tarjeta>
         <div className="mb-5 flex flex-wrap items-center gap-4">
           <FiltroPestanas etiqueta="Estado" opciones={FILTROS} valor={filtro} onCambiar={setFiltro} />
-          <Entrada type="search" placeholder="Buscar por nombre, razón social, CUIT o identificador" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="min-w-0 max-w-md" />
+          <Entrada type="search" placeholder="Buscar por nombre, razón social, CUIT o identificador" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="min-w-0 max-w-md max-sm:flex-1" />
+          <FiltrosMovil grupos={[grupoOpciones('Estado', FILTROS, filtro, setFiltro)]} />
         </div>
         <AlertaError error={error} />
         {isLoading ? (

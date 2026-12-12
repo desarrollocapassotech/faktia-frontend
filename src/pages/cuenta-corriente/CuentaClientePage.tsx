@@ -14,7 +14,10 @@ import {
   Selector,
   Tarjeta,
   Vacio,
+  FiltrosMovil,
+  Campo,
 } from '@/components/ui';
+import { grupoOpciones } from '@/lib/filtros';
 import { dinero, documentoCliente, ESTADOS_CC, fecha, VENCIDO } from '@/lib/formato';
 import type { CuentaClienteCc, Moneda, MovimientoCc } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -138,7 +141,23 @@ export function CuentaClientePage() {
 
       <Tarjeta titulo="Movimientos">
         <div className="mb-5 flex flex-wrap items-center gap-3">
-          <div role="radiogroup" aria-label="Filtrar movimientos" className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] max-sm:-mx-4 max-sm:gap-2 max-sm:px-4 [&::-webkit-scrollbar]:hidden">
+          <FiltrosMovil
+            conTexto
+            grupos={[grupoOpciones('Movimientos', FILTROS, filtro, setFiltro)]}
+            activos={moneda ? 1 : 0}
+            onLimpiar={() => setMoneda('')}
+          >
+            {monedas.length > 1 && (
+              <Campo etiqueta="Moneda">
+                <Selector value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')}>
+                  <option value="">Todas las monedas</option>
+                  <option value="ARS">Pesos</option>
+                  <option value="USD">Dólares</option>
+                </Selector>
+              </Campo>
+            )}
+          </FiltrosMovil>
+          <div role="radiogroup" aria-label="Filtrar movimientos" className="flex gap-1 overflow-x-auto [scrollbar-width:none] max-sm:hidden">
             {FILTROS.map((f) => (
               <button
                 key={f.id}
@@ -146,10 +165,8 @@ export function CuentaClientePage() {
                 role="radio"
                 aria-checked={filtro === f.id}
                 onClick={() => setFiltro(f.id)}
-                className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-fk px-3 text-sm font-medium transition-colors max-sm:min-h-10 max-sm:border ${
-                  filtro === f.id
-                    ? 'bg-fk-fiordo text-fk-blanco max-sm:border-fk-fiordo'
-                    : 'text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-fiordo max-sm:border-fk-borde max-sm:bg-fk-blanco'
+                className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-fk px-3 text-sm font-medium transition-colors ${
+                  filtro === f.id ? 'bg-fk-fiordo text-fk-blanco' : 'text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-fiordo'
                 }`}
               >
                 <f.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
@@ -158,7 +175,7 @@ export function CuentaClientePage() {
             ))}
           </div>
           {monedas.length > 1 && (
-            <Selector aria-label="Moneda" value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')} className="ml-auto w-auto">
+            <Selector aria-label="Moneda" value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')} className="ml-auto w-auto max-sm:hidden">
               <option value="">Todas las monedas</option>
               <option value="ARS">Pesos</option>
               <option value="USD">Dólares</option>

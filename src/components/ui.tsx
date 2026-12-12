@@ -15,7 +15,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight, CircleHelp, Ellipsis, Eye, EyeOff, FlaskConical, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, CircleHelp, Ellipsis, Eye, EyeOff, FlaskConical, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
 import { ApiError } from '@/lib/api';
 import { useCargadorEsquina, useRegistroCargador } from '@/lib/cargador';
 import type { Estado, Tono } from '@/lib/formato';
@@ -375,40 +375,223 @@ export function SelectorBuscable({
 }
 
 /**
- * Filtros que no son la búsqueda. En celular quedan plegados detrás de un botón con el ícono de filtros (con
- * cuántos hay aplicados), para que la lista se vea apenas se entra; desde `sm` se ven siempre en
- * la misma fila. Va dentro de una fila `flex flex-wrap`: `busqueda` queda al lado del botón.
+ * Filtros que en escritorio van en la fila (búsqueda y selectores, como siempre) y en celular quedan
+ * detrás de un único botón que abre la hoja de filtros (FiltrosMovil): la búsqueda se lleva el ancho.
+ * `grupos` suma, solo en celular, opciones que en escritorio se muestran como pestañas (FiltroPestanas).
  */
-export function FiltrosPlegables({ busqueda, activos, children }: { busqueda?: ReactNode; activos: number; children: ReactNode }) {
-  const [abierto, setAbierto] = useState(false);
+export function FiltrosPlegables({
+  busqueda,
+  activos,
+  grupos,
+  onLimpiar,
+  children,
+}: {
+  busqueda?: ReactNode;
+  activos: number;
+  grupos?: GrupoFiltro[];
+  onLimpiar?: () => void;
+  children: ReactNode;
+}) {
   return (
     <>
       <div className="flex w-full min-w-0 items-end gap-2 sm:contents">
         {busqueda && <div className="min-w-0 flex-1 sm:flex-none">{busqueda}</div>}
-        {/* En celular, solo el ícono (y cuántos filtros hay aplicados): la búsqueda se lleva el ancho. */}
-        <button
-          type="button"
-          onClick={() => setAbierto((a) => !a)}
-          aria-expanded={abierto}
-          aria-label={activos > 0 ? `Filtrar (${activos} aplicados)` : 'Filtrar'}
-          title="Filtrar"
-          className={`${claseBoton(abierto || activos > 0 ? 'secundario' : 'terciario')} shrink-0 px-3 sm:hidden`}
-        >
-          <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-          {activos > 0 && <span className="tabular-nums">{activos}</span>}
-        </button>
+        <FiltrosMovil activos={activos} grupos={grupos} onLimpiar={onLimpiar}>
+          {children}
+        </FiltrosMovil>
       </div>
-      <div className={`${abierto ? 'flex' : 'hidden'} w-full min-w-0 flex-col gap-3 sm:contents`}>{children}</div>
+      <div className="hidden sm:contents">{children}</div>
     </>
   );
 }
 
 export type OpcionFiltro<T extends string> = { id: T; texto: string; icono: LucideIcon };
 
+/** Un filtro de la hoja de celular: opciones para elegir una (estado, tipo) o un sí/no (ver inactivos). */
+export type GrupoFiltro =
+  | { tipo?: 'opciones'; etiqueta: string; opciones: Array<OpcionFiltro<string>>; valor: string; onCambiar: (valor: string) => void }
+  | { tipo: 'interruptor'; etiqueta: string; activo: boolean; onCambiar: (activo: boolean) => void };
+
+/** Un grupo cuenta como aplicado si no está en su valor por defecto (la primera opción, o apagado). */
+const grupoAplicado = (g: GrupoFiltro) => (g.tipo === 'interruptor' ? g.activo : g.valor !== g.opciones[0]?.id);
+
 /**
- * Pestañas de filtro (por estado, por tipo). Desde `sm` son las pestañas de siempre; en celular son
- * chips con borde que se deslizan en horizontal, con un desvanecido en el borde cuando hay más para ver,
- * y la elegida se centra sola.
+ * Filtros en celular (< 640 px): un único botón (ícono y cuántos filtros hay aplicados) que abre, desde
+ * abajo y a pantalla completa, la lista de filtros disponibles. Los cambios se aplican al momento; la hoja
+ * se cierra con "Ver resultados", la ✕ o Escape. En escritorio no se dibuja: cada pantalla muestra sus
+ * filtros como siempre. `activos` cuenta los filtros de `children`; los de `grupos` se cuentan solos.
+ */
+export function FiltrosMovil({
+  grupos = [],
+  activos = 0,
+  onLimpiar,
+  conTexto = false,
+  children,
+}: {
+  grupos?: GrupoFiltro[];
+  activos?: number;
+  onLimpiar?: () => void;
+  /** Muestra "Filtrar" junto al ícono, para cuando el botón está solo (sin búsqueda al lado). */
+  conTexto?: boolean;
+  children?: ReactNode;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const total = activos + grupos.filter(grupoAplicado).length;
+  const limpiar = () => {
+    for (const g of grupos) {
+      if (g.tipo === 'interruptor') g.onCambiar(false);
+      else if (g.opciones[0]) g.onCambiar(g.opciones[0].id);
+    }
+    onLimpiar?.();
+  };
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        aria-haspopup="dialog"
+        aria-label={total > 0 ? `Filtrar (${total} aplicados)` : 'Filtrar'}
+        title="Filtrar"
+        className={`${claseBoton(total > 0 ? 'secundario' : 'terciario')} shrink-0 px-3 sm:hidden`}
+      >
+        <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        {conTexto && <span>Filtrar</span>}
+        {total > 0 && <span className="tabular-nums">{total}</span>}
+      </button>
+      {abierto && (
+        <HojaFiltros grupos={grupos} aplicados={total} onLimpiar={limpiar} onCerrar={() => setAbierto(false)}>
+          {children}
+        </HojaFiltros>
+      )}
+    </>
+  );
+}
+
+function HojaFiltros({
+  grupos,
+  aplicados,
+  onLimpiar,
+  onCerrar,
+  children,
+}: {
+  grupos: GrupoFiltro[];
+  aplicados: number;
+  onLimpiar: () => void;
+  onCerrar: () => void;
+  children?: ReactNode;
+}) {
+  const titulo = useId();
+  const cerrar = useRef<HTMLButtonElement>(null);
+  // La página se vuelve a dibujar con cada filtro que se toca: el efecto (bloquear el scroll, el foco) corre una sola vez.
+  const alCerrar = useRef(onCerrar);
+  useEffect(() => {
+    alCerrar.current = onCerrar;
+  });
+  useEffect(() => {
+    const anterior = document.activeElement as HTMLElement | null;
+    const desborde = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    cerrar.current?.focus();
+    const escape = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && alCerrar.current();
+    // Si la pantalla pasa a escritorio con la hoja abierta (girar una tablet), se cierra: ahí los filtros están a la vista.
+    const escritorio = window.matchMedia('(min-width: 640px)');
+    const alCambiar = () => escritorio.matches && alCerrar.current();
+    document.addEventListener('keydown', escape);
+    escritorio.addEventListener('change', alCambiar);
+    return () => {
+      document.body.style.overflow = desborde;
+      document.removeEventListener('keydown', escape);
+      escritorio.removeEventListener('change', alCambiar);
+      anterior?.focus?.();
+    };
+  }, []);
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titulo}
+      className="fk-hoja-filtros fixed inset-0 z-50 flex flex-col bg-fk-blanco sm:hidden"
+      onSubmit={(e) => e.stopPropagation()}
+    >
+      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-fk-borde py-2 pr-2 pl-4 pt-[calc(0.5rem+env(safe-area-inset-top))]">
+        <h2 id={titulo} className="fk-subtitulo">
+          Filtros
+        </h2>
+        <button
+          ref={cerrar}
+          type="button"
+          onClick={onCerrar}
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-grafito"
+          aria-label="Cerrar filtros"
+        >
+          <X className="h-5 w-5" strokeWidth={1.75} />
+        </button>
+      </header>
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-5">
+        {grupos.map((g) =>
+          g.tipo === 'interruptor' ? (
+            <button
+              key={g.etiqueta}
+              type="button"
+              role="switch"
+              aria-checked={g.activo}
+              onClick={() => g.onCambiar(!g.activo)}
+              className="flex min-h-12 w-full items-center justify-between gap-3 rounded-fk border border-fk-borde px-4 text-left text-sm font-medium text-fk-grafito"
+            >
+              {g.etiqueta}
+              <span
+                aria-hidden
+                className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-fk border ${g.activo ? 'border-fk-fiordo bg-fk-fiordo text-fk-blanco' : 'border-fk-borde bg-fk-blanco'}`}
+              >
+                {g.activo && <Check className="h-3.5 w-3.5" strokeWidth={2.5} />}
+              </span>
+            </button>
+          ) : (
+            <section key={g.etiqueta}>
+              <h3 className="mb-1.5 text-[13px] font-semibold text-fk-grafito">{g.etiqueta}</h3>
+              <div role="radiogroup" aria-label={g.etiqueta} className="divide-y divide-fk-borde overflow-hidden rounded-fk border border-fk-borde">
+                {g.opciones.map((o) => {
+                  const elegida = g.valor === o.id;
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={elegida}
+                      onClick={() => g.onCambiar(o.id)}
+                      className={`flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm transition-colors ${
+                        elegida ? 'bg-fk-niebla font-semibold text-fk-fiordo' : 'font-medium text-fk-grafito active:bg-fk-niebla/60'
+                      }`}
+                    >
+                      <o.icono className={`h-4 w-4 shrink-0 ${elegida ? '' : 'text-fk-gris-texto'}`} strokeWidth={1.75} aria-hidden />
+                      <span className="min-w-0 flex-1">{o.texto}</span>
+                      {elegida && <Check className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ),
+        )}
+        {children && <div className="fk-hoja-filtros-campos flex flex-col gap-4">{children}</div>}
+      </div>
+      <footer className="flex shrink-0 gap-3 border-t border-fk-borde px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <button type="button" onClick={onLimpiar} disabled={aplicados === 0} className={`${claseBoton('terciario')} disabled:opacity-50`}>
+          Limpiar
+        </button>
+        <button type="button" onClick={onCerrar} className={`${claseBoton('primario')} flex-1`}>
+          Ver resultados
+        </button>
+      </footer>
+    </div>,
+    document.body,
+  );
+}
+
+/**
+ * Pestañas de filtro (por estado, por tipo), desde `sm`. En celular no se muestran: las mismas opciones
+ * van en la hoja de filtros (pasalas como grupo a FiltrosMovil o FiltrosPlegables).
  */
 export function FiltroPestanas<T extends string>({
   opciones,
@@ -421,64 +604,23 @@ export function FiltroPestanas<T extends string>({
   onCambiar: (valor: T) => void;
   etiqueta: string;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [bordes, setBordes] = useState({ izquierda: false, derecha: false });
-
-  useLayoutEffect(() => {
-    const lista = ref.current;
-    if (!lista) return;
-    const medir = () => {
-      const izquierda = lista.scrollLeft > 4;
-      const derecha = lista.scrollLeft + lista.clientWidth < lista.scrollWidth - 4;
-      setBordes((b) => (b.izquierda === izquierda && b.derecha === derecha ? b : { izquierda, derecha }));
-    };
-    medir();
-    lista.addEventListener('scroll', medir, { passive: true });
-    const observador = new ResizeObserver(medir);
-    observador.observe(lista);
-    return () => {
-      lista.removeEventListener('scroll', medir);
-      observador.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    const lista = ref.current;
-    const elegida = lista?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (!lista || !elegida || lista.scrollWidth <= lista.clientWidth) return;
-    const destino = elegida.offsetLeft - (lista.clientWidth - elegida.offsetWidth) / 2;
-    const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    lista.scrollTo({ left: destino, behavior: reducir ? 'auto' : 'smooth' });
-  }, [valor]);
-
-  const mascara = bordes.izquierda && bordes.derecha ? 'fk-desvanecer-ambos' : bordes.izquierda ? 'fk-desvanecer-izquierda' : bordes.derecha ? 'fk-desvanecer-derecha' : '';
   return (
-    <div
-      ref={ref}
-      role="tablist"
-      aria-label={etiqueta}
-      className={`-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:gap-1 sm:px-0 [&::-webkit-scrollbar]:hidden ${mascara}`}
-    >
-      {opciones.map((o) => {
-        const elegida = valor === o.id;
-        return (
-          <button
-            key={o.id}
-            role="tab"
-            type="button"
-            aria-selected={elegida}
-            onClick={() => onCambiar(o.id)}
-            className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-fk px-3 text-sm whitespace-nowrap transition-colors max-sm:border ${
-              elegida
-                ? 'bg-fk-niebla font-semibold text-fk-fiordo max-sm:border-fk-fiordo max-sm:bg-fk-fiordo max-sm:text-fk-blanco-roto'
-                : 'font-medium text-fk-gris-texto hover:bg-fk-niebla/60 hover:text-fk-grafito max-sm:border-fk-borde max-sm:bg-fk-blanco'
-            }`}
-          >
-            <o.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-            {o.texto}
-          </button>
-        );
-      })}
+    <div role="tablist" aria-label={etiqueta} className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] max-sm:hidden sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+      {opciones.map((o) => (
+        <button
+          key={o.id}
+          role="tab"
+          type="button"
+          aria-selected={valor === o.id}
+          onClick={() => onCambiar(o.id)}
+          className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-fk px-3 text-sm whitespace-nowrap transition-colors ${
+            valor === o.id ? 'bg-fk-niebla font-semibold text-fk-fiordo' : 'font-medium text-fk-gris-texto hover:bg-fk-niebla/60 hover:text-fk-grafito'
+          }`}
+        >
+          <o.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+          {o.texto}
+        </button>
+      ))}
     </div>
   );
 }
