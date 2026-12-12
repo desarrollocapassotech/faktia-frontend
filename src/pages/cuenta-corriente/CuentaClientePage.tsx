@@ -138,7 +138,7 @@ export function CuentaClientePage() {
 
       <Tarjeta titulo="Movimientos">
         <div className="mb-5 flex flex-wrap items-center gap-3">
-          <div role="radiogroup" aria-label="Filtrar movimientos" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+          <div role="radiogroup" aria-label="Filtrar movimientos" className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] max-sm:-mx-4 max-sm:gap-2 max-sm:px-4 [&::-webkit-scrollbar]:hidden">
             {FILTROS.map((f) => (
               <button
                 key={f.id}
@@ -146,8 +146,10 @@ export function CuentaClientePage() {
                 role="radio"
                 aria-checked={filtro === f.id}
                 onClick={() => setFiltro(f.id)}
-                className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-fk px-3 text-sm font-medium transition-colors ${
-                  filtro === f.id ? 'bg-fk-fiordo text-fk-blanco' : 'text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-fiordo'
+                className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-fk px-3 text-sm font-medium transition-colors max-sm:min-h-10 max-sm:border ${
+                  filtro === f.id
+                    ? 'bg-fk-fiordo text-fk-blanco max-sm:border-fk-fiordo'
+                    : 'text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-fiordo max-sm:border-fk-borde max-sm:bg-fk-blanco'
                 }`}
               >
                 <f.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
@@ -175,13 +177,24 @@ export function CuentaClientePage() {
             <table className="fk-tabla">
               <thead>
                 <tr>
-                  <th>Fecha</th>
-                  <th>Comprobante</th>
-                  <th>Vencimiento</th>
-                  <th className="fk-num">Debe</th>
-                  <th className="fk-num">Haber</th>
-                  <th className="fk-num">Pendiente</th>
-                  <th className="fk-num">Saldo</th>
+                  <th data-movil="meta">Fecha</th>
+                  <th data-movil="titulo">Comprobante</th>
+                  <th data-movil="detalle" data-etiqueta-movil="Vence">
+                    Vencimiento
+                  </th>
+                  {/* En la tarjeta, Debe o Haber (el que tiene importe) es el monto: el otro queda vacío y no se ve. */}
+                  <th className="fk-num" data-movil="monto">
+                    Debe
+                  </th>
+                  <th className="fk-num" data-movil="monto">
+                    Haber
+                  </th>
+                  <th className="fk-num" data-movil="detalle">
+                    Pendiente
+                  </th>
+                  <th className="fk-num" data-movil="detalle">
+                    Saldo
+                  </th>
                   <th>Estado</th>
                   <th className="text-right">Acciones</th>
                 </tr>

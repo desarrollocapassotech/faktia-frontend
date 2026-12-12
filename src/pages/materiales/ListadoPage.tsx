@@ -271,9 +271,13 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
           <table className="fk-tabla">
             <thead>
               <tr>
-                <th className="w-28">Cantidad</th>
-                <th>Material</th>
-                <th className="w-32">Unidad</th>
+                <th className="w-28" data-movil="detalle">
+                  Cantidad
+                </th>
+                <th data-movil="titulo">Material</th>
+                <th className="w-32" data-movil="detalle">
+                  Unidad
+                </th>
                 {precios !== 'NINGUNO' && <th className="fk-num">Precio</th>}
                 {precios !== 'NINGUNO' && <th className="fk-num">Subtotal</th>}
                 <th aria-label="Acciones" />

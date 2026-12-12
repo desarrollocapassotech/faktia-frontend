@@ -179,9 +179,13 @@ export function ProyectoDetallePage() {
               <thead>
                 <tr>
                   <th>Hito</th>
-                  <th>Vence</th>
-                  <th className="fk-num">Importe</th>
-                  <th className="fk-num">Pendiente</th>
+                  <th data-movil="detalle">Vence</th>
+                  <th className="fk-num" data-movil="monto">
+                    Importe
+                  </th>
+                  <th className="fk-num" data-movil="detalle">
+                    Pendiente
+                  </th>
                   <th>Estado</th>
                   <th aria-label="Acciones" />
                 </tr>
@@ -258,9 +262,13 @@ export function ProyectoDetallePage() {
                 <thead>
                   <tr>
                     <th>Concepto</th>
-                    <th>Fecha</th>
-                    <th className="fk-num">Importe</th>
-                    <th className="fk-num">Pendiente</th>
+                    <th data-movil="meta">Fecha</th>
+                    <th className="fk-num" data-movil="monto">
+                      Importe
+                    </th>
+                    <th className="fk-num" data-movil="detalle">
+                      Pendiente
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -317,8 +325,8 @@ export function ProyectoDetallePage() {
               <table className="fk-tabla">
                 <thead>
                   <tr>
-                    <th>Fecha</th>
-                    <th>Comprobante</th>
+                    <th data-movil="meta">Fecha</th>
+                    <th data-movil="titulo">Comprobante</th>
                     <th>Detalle</th>
                     <th className="fk-num">Importe</th>
                     <th aria-label="Acciones" />

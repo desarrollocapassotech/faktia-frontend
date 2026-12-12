@@ -49,8 +49,10 @@ export function CreacionMasiva() {
                 <thead>
                   <tr>
                     <th>Lote</th>
-                    <th>Fecha</th>
-                    <th className="fk-num">Ítems</th>
+                    <th data-movil="meta">Fecha</th>
+                    <th className="fk-num" data-movil="meta">
+                      Ítems
+                    </th>
                     <th>Estado</th>
                   </tr>
                 </thead>

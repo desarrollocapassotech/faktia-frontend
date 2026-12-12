@@ -342,16 +342,16 @@ export function ComprobantesPage() {
               <table className="fk-tabla">
                 <thead>
                   <tr>
-                    <th>
+                    <th data-movil="linea">
                       <TituloOrdenable titulo="Comprobante" orden={ordenColumna('comprobante')} />
                     </th>
-                    <th className="fk-num">
+                    <th className="fk-num" data-movil="linea">
                       <TituloOrdenable titulo="Número" orden={ordenColumna('numero')} />
                     </th>
-                    <th>
+                    <th data-movil="meta">
                       <TituloOrdenable titulo="Fecha" orden={ordenColumna('fecha')} />
                     </th>
-                    <th>
+                    <th data-movil="titulo">
                       <TituloOrdenable titulo="Cliente" orden={ordenColumna('cliente')} />
                     </th>
                     <th className="fk-num">
@@ -360,7 +360,10 @@ export function ComprobantesPage() {
                     <th>
                       <TituloOrdenable titulo="Estado" orden={ordenColumna('estado')} />
                     </th>
-                    <th className="text-right">Acciones</th>
+                    {/* En celular las acciones salen al tocar la tarjeta (la hoja con todas): la fila queda limpia. */}
+                    <th className="text-right" data-movil="oculto">
+                      Acciones
+                    </th>
                   </tr>
                 </thead>
                 <tbody>

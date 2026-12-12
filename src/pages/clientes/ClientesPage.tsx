@@ -119,7 +119,8 @@ export function ClientesPage() {
                     {/* Los íconos hacen su acción; no abren el detalle de la fila. */}
                     <td className="py-1" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-1">
-                        <BotonIcono etiqueta="Ver detalle" icono={Eye} onClick={() => navigate(`/clientes/${c.id}`)} />
+                        {/* En celular se abre tocando la tarjeta: queda solo editar. */}
+                        <BotonIcono etiqueta="Ver detalle" icono={Eye} onClick={() => navigate(`/clientes/${c.id}`)} className="max-sm:hidden" />
                         <BotonIcono etiqueta="Editar cliente" icono={Pencil} onClick={() => navigate(`/clientes/${c.id}/editar`)} />
                       </div>
                     </td>

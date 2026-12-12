@@ -268,7 +268,9 @@ function UsuariosEmpresa({ empresa }: { empresa: EmpresaDetalle }) {
                 <th>Usuario</th>
                 <th>Estado</th>
                 <th>Ingreso</th>
-                <th>Último acceso</th>
+                <th data-movil="detalle" data-etiqueta-movil="Acceso">
+                  Último acceso
+                </th>
                 <th>Acciones</th>
               </tr>
             </thead>
@@ -391,9 +393,9 @@ function Actividad({ acciones }: { acciones: AccionAdmin[] }) {
             <thead>
               <tr>
                 <th>Qué</th>
-                <th>Detalle</th>
+                <th data-movil="texto">Detalle</th>
                 <th>Quién</th>
-                <th>Cuándo</th>
+                <th data-movil="meta">Cuándo</th>
               </tr>
             </thead>
             <tbody>

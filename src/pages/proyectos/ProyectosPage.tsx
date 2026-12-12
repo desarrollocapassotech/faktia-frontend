@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { CircleCheck, CircleSlash, HardHat, Layers, Plus, type LucideIcon } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoTabla } from '@/components/Esqueletos';
-import { AlertaError, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, FiltrosPlegables, Selector, SelectorBuscable, Tarjeta, Vacio } from '@/components/ui';
+import { AlertaError, ContenedorTabla, FiltroPestanas, EncabezadoPagina, Entrada, EtiquetaEstado, FiltrosPlegables, Selector, SelectorBuscable, Tarjeta, Vacio } from '@/components/ui';
 import { dinero, ESTADOS_PROYECTO, fecha } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { Cliente, EstadoProyecto, Moneda, ProyectoResumen } from '@/lib/tipos';
@@ -64,30 +64,8 @@ export function ProyectosPage() {
         }
       />
       <Tarjeta>
-        <div className="mb-5 flex flex-wrap items-center gap-4">
-          <div
-            role="tablist"
-            aria-label="Estado"
-            className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
-          >
-            {FILTROS.map((f) => (
-              <button
-                key={f.id}
-                role="tab"
-                type="button"
-                aria-selected={filtro === f.id}
-                onClick={() => setFiltro(f.id)}
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-fk px-3 text-sm whitespace-nowrap transition-colors ${
-                  filtro === f.id
-                    ? 'bg-fk-niebla font-semibold text-fk-fiordo'
-                    : 'font-medium text-fk-gris-texto hover:bg-fk-niebla/60 hover:text-fk-grafito'
-                }`}
-              >
-                <f.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                {f.texto}
-              </button>
-            ))}
-          </div>
+        <div className="mb-4 flex flex-wrap items-center gap-3 sm:mb-5 sm:gap-4">
+          <FiltroPestanas etiqueta="Estado" opciones={FILTROS} valor={filtro} onCambiar={setFiltro} />
           <FiltrosPlegables
             activos={(clienteId ? 1 : 0) + (moneda ? 1 : 0)}
             busqueda={
@@ -136,8 +114,12 @@ export function ProyectosPage() {
                   <th>{etiqueta}</th>
                   <th>Cliente</th>
                   {filtro === 'TODOS' && <th>Estado</th>}
-                  <th className="fk-num">Falta cobrar</th>
-                  <th className="fk-num">Próximo vencimiento</th>
+                  <th className="fk-num" data-movil="monto">
+                    Falta cobrar
+                  </th>
+                  <th className="fk-num" data-movil="detalle" data-etiqueta-movil="Vence">
+                    Próximo vencimiento
+                  </th>
                 </tr>
               </thead>
               <tbody>

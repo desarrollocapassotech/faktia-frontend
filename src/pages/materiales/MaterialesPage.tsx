@@ -78,8 +78,8 @@ function Listados() {
           <table className="fk-tabla">
             <thead>
               <tr>
-                <th>Fecha</th>
-                <th>Título</th>
+                <th data-movil="meta">Fecha</th>
+                <th data-movil="titulo">Título</th>
                 <th>{etiqueta}</th>
                 <th>Proveedor</th>
                 <th className="fk-num">Renglones</th>
@@ -149,7 +149,7 @@ function Catalogo() {
                 <th>Proveedor habitual</th>
                 <th className="fk-num">Costo</th>
                 <th className="fk-num">Venta</th>
-                <th>Actualizado</th>
+                <th data-movil="meta">Actualizado</th>
                 <th aria-label="Acciones" />
               </tr>
             </thead>

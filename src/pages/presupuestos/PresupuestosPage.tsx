@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, CircleCheck, CircleX, Clock, Eye, FilePen, FileText, Layers, Pencil, Plus, Send, type LucideIcon } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoTabla } from '@/components/Esqueletos';
-import { AlertaError, BotonIcono, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
+import { AlertaError, BotonIcono, ContenedorTabla, FiltroPestanas, EncabezadoPagina, Entrada, EtiquetaEstado, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
 import { dinero, ESTADOS_PRESUPUESTO, fecha } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
@@ -75,7 +75,8 @@ function AccionesFila({ presupuesto: p }: { presupuesto: PresupuestoResumen }) {
   const borrador = p.estado === 'BORRADOR';
   return (
     <div className="flex justify-end gap-1">
-      <BotonIcono etiqueta={borrador ? 'Editar' : 'Ver'} icono={borrador ? Pencil : Eye} onClick={() => navigate(`/presupuestos/${p.id}`)} />
+      {/* En celular se abre tocando la tarjeta: queda solo el PDF. */}
+      <BotonIcono etiqueta={borrador ? 'Editar' : 'Ver'} icono={borrador ? Pencil : Eye} onClick={() => navigate(`/presupuestos/${p.id}`)} className="max-sm:hidden" />
       <BotonIcono etiqueta="Ver PDF" icono={FileText} onClick={() => void verPdf()} />
     </div>
   );
@@ -116,24 +117,8 @@ export function PresupuestosPage() {
         }
       />
       <Tarjeta>
-        <div className="mb-5 flex flex-wrap items-center gap-4">
-          <div role="tablist" aria-label="Estado" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-            {FILTROS.map((f) => (
-              <button
-                key={f.id}
-                role="tab"
-                type="button"
-                aria-selected={filtro === f.id}
-                onClick={() => setFiltro(f.id)}
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-fk px-3 text-sm whitespace-nowrap transition-colors ${
-                  filtro === f.id ? 'bg-fk-niebla font-semibold text-fk-fiordo' : 'font-medium text-fk-gris-texto hover:bg-fk-niebla/60 hover:text-fk-grafito'
-                }`}
-              >
-                <f.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                {f.texto}
-              </button>
-            ))}
-          </div>
+        <div className="mb-4 flex flex-wrap items-center gap-3 sm:mb-5 sm:gap-4">
+          <FiltroPestanas etiqueta="Estado" opciones={FILTROS} valor={filtro} onCambiar={setFiltro} />
           <Entrada type="search" placeholder="Buscar" aria-label="Buscar por número, cliente, trabajo o lugar" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm" />
         </div>
         <AlertaError error={error} />
@@ -154,19 +139,19 @@ export function PresupuestosPage() {
             <table className="fk-tabla">
               <thead>
                 <tr>
-                  <th>
+                  <th data-movil="linea">
                     <TituloOrdenable titulo="Número" orden={ordenColumna('numero')} />
                   </th>
-                  <th>
+                  <th data-movil="meta">
                     <TituloOrdenable titulo="Fecha" orden={ordenColumna('fecha')} />
                   </th>
-                  <th>
+                  <th data-movil="titulo">
                     <TituloOrdenable titulo="Cliente" orden={ordenColumna('cliente')} />
                   </th>
-                  <th>
+                  <th data-movil="linea">
                     <TituloOrdenable titulo="Trabajo" orden={ordenColumna('trabajo')} />
                   </th>
-                  <th>
+                  <th data-movil="linea">
                     <TituloOrdenable titulo={`${etiqueta} o lugar`} orden={ordenColumna('lugar')} />
                   </th>
                   <th>

@@ -137,7 +137,7 @@ export function CuentaCorrientePage() {
                 <tr>
                   <th>Cliente</th>
                   <th>Comprobante</th>
-                  <th>Vencimiento</th>
+                  <th data-movil="meta">Vencimiento</th>
                   <th className="fk-num">Pendiente</th>
                 </tr>
               </thead>
@@ -184,15 +184,18 @@ export function CuentaCorrientePage() {
                   <th>
                     <TituloOrdenable titulo="Cliente" orden={ordenColumna('cliente')} />
                   </th>
-                  {monedas.map((m) => (
-                    <th key={m} className="fk-num">
+                  {monedas.map((m, i) => (
+                    <th key={m} className="fk-num" data-movil={i === 0 ? 'monto' : 'detalle'}>
                       <TituloOrdenable titulo={`Saldo ${m === 'ARS' ? 'pesos' : 'dólares'}`} orden={ordenColumna(`saldo-${m}`)} />
                     </th>
                   ))}
-                  <th>
+                  <th data-movil="detalle" data-etiqueta-movil="Vence">
                     <TituloOrdenable titulo="Próximo vencimiento" orden={ordenColumna('vencimiento')} />
                   </th>
-                  <th className="text-right">Acciones</th>
+                  {/* En celular la cuenta se abre tocando la tarjeta. */}
+                  <th className="text-right" data-movil="oculto">
+                    Acciones
+                  </th>
                 </tr>
               </thead>
               <tbody>

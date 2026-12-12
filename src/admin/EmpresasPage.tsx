@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Building2, CircleCheck, CircleSlash, Plus, type LucideIcon } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoTabla } from '@/components/Esqueletos';
-import { AlertaError, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, EtiquetaEstado, Tarjeta, Vacio } from '@/components/ui';
+import { AlertaError, ContenedorTabla, FiltroPestanas, EncabezadoPagina, Entrada, Etiqueta, EtiquetaEstado, Tarjeta, Vacio } from '@/components/ui';
 import { cuit, ESTADOS_EMPRESA, fecha, fechaHora } from '@/lib/formato';
 import { useApiAdmin } from './contexto';
 import type { EmpresaListado } from './tipos';
@@ -43,23 +43,7 @@ export function EmpresasPage() {
       />
       <Tarjeta>
         <div className="mb-5 flex flex-wrap items-center gap-4">
-          <div role="tablist" aria-label="Estado" className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-            {FILTROS.map((f) => (
-              <button
-                key={f.id}
-                role="tab"
-                type="button"
-                aria-selected={filtro === f.id}
-                onClick={() => setFiltro(f.id)}
-                className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-fk px-3 text-sm whitespace-nowrap transition-colors ${
-                  filtro === f.id ? 'bg-fk-niebla font-semibold text-fk-fiordo' : 'font-medium text-fk-gris-texto hover:bg-fk-niebla/60 hover:text-fk-grafito'
-                }`}
-              >
-                <f.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                {f.texto}
-              </button>
-            ))}
-          </div>
+          <FiltroPestanas etiqueta="Estado" opciones={FILTROS} valor={filtro} onCambiar={setFiltro} />
           <Entrada type="search" placeholder="Buscar por nombre, razón social, CUIT o identificador" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="min-w-0 max-w-md" />
         </div>
         <AlertaError error={error} />
@@ -76,10 +60,16 @@ export function EmpresasPage() {
                   <th>CUIT</th>
                   <th>Estado</th>
                   <th>ARCA</th>
-                  <th className="fk-num">Módulos</th>
-                  <th className="fk-num">Usuarios</th>
-                  <th>Último acceso</th>
-                  <th>Alta</th>
+                  <th className="fk-num" data-movil="detalle">
+                    Módulos
+                  </th>
+                  <th className="fk-num" data-movil="detalle">
+                    Usuarios
+                  </th>
+                  <th data-movil="detalle" data-etiqueta-movil="Acceso">
+                    Último acceso
+                  </th>
+                  <th data-movil="oculto">Alta</th>
                 </tr>
               </thead>
               <tbody>

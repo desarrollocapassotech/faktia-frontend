@@ -98,8 +98,10 @@ export function ClienteDetallePage() {
                 <thead>
                   <tr>
                     <th>Comprobante</th>
-                    <th className="fk-num">Número</th>
-                    <th>Fecha</th>
+                    <th className="fk-num" data-movil="linea">
+                      Número
+                    </th>
+                    <th data-movil="meta">Fecha</th>
                     <th className="fk-num">Total</th>
                     <th>Estado</th>
                   </tr>

@@ -71,7 +71,7 @@ export function BotonIcono({
       {...props}
       disabled={props.disabled || cargando}
       // 40 px en celular (se tocan con el dedo), 32 px desde sm.
-      className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk border border-fk-borde transition-colors sm:h-8 sm:w-8 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent ${
+      className={`fk-boton-icono inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk border border-fk-borde transition-colors sm:h-8 sm:w-8 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent ${
         peligro
           ? 'text-fk-gris-texto hover:border-fk-error-texto/40 hover:bg-fk-error-fondo hover:text-fk-error-texto'
           : 'text-fk-fiordo hover:bg-fk-niebla'
@@ -375,7 +375,7 @@ export function SelectorBuscable({
 }
 
 /**
- * Filtros que no son la búsqueda. En celular quedan plegados detrás de un botón "Filtrar" (con
+ * Filtros que no son la búsqueda. En celular quedan plegados detrás de un botón con el ícono de filtros (con
  * cuántos hay aplicados), para que la lista se vea apenas se entra; desde `sm` se ven siempre en
  * la misma fila. Va dentro de una fila `flex flex-wrap`: `busqueda` queda al lado del botón.
  */
@@ -385,18 +385,101 @@ export function FiltrosPlegables({ busqueda, activos, children }: { busqueda?: R
     <>
       <div className="flex w-full min-w-0 items-end gap-2 sm:contents">
         {busqueda && <div className="min-w-0 flex-1 sm:flex-none">{busqueda}</div>}
+        {/* En celular, solo el ícono (y cuántos filtros hay aplicados): la búsqueda se lleva el ancho. */}
         <button
           type="button"
           onClick={() => setAbierto((a) => !a)}
           aria-expanded={abierto}
-          className={`${claseBoton('terciario')} shrink-0 sm:hidden`}
+          aria-label={activos > 0 ? `Filtrar (${activos} aplicados)` : 'Filtrar'}
+          title="Filtrar"
+          className={`${claseBoton(abierto || activos > 0 ? 'secundario' : 'terciario')} shrink-0 px-3 sm:hidden`}
         >
           <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-          {activos > 0 ? `Filtrar (${activos})` : 'Filtrar'}
+          {activos > 0 && <span className="tabular-nums">{activos}</span>}
         </button>
       </div>
       <div className={`${abierto ? 'flex' : 'hidden'} w-full min-w-0 flex-col gap-3 sm:contents`}>{children}</div>
     </>
+  );
+}
+
+export type OpcionFiltro<T extends string> = { id: T; texto: string; icono: LucideIcon };
+
+/**
+ * Pestañas de filtro (por estado, por tipo). Desde `sm` son las pestañas de siempre; en celular son
+ * chips con borde que se deslizan en horizontal, con un desvanecido en el borde cuando hay más para ver,
+ * y la elegida se centra sola.
+ */
+export function FiltroPestanas<T extends string>({
+  opciones,
+  valor,
+  onCambiar,
+  etiqueta,
+}: {
+  opciones: Array<OpcionFiltro<T>>;
+  valor: T;
+  onCambiar: (valor: T) => void;
+  etiqueta: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [bordes, setBordes] = useState({ izquierda: false, derecha: false });
+
+  useLayoutEffect(() => {
+    const lista = ref.current;
+    if (!lista) return;
+    const medir = () => {
+      const izquierda = lista.scrollLeft > 4;
+      const derecha = lista.scrollLeft + lista.clientWidth < lista.scrollWidth - 4;
+      setBordes((b) => (b.izquierda === izquierda && b.derecha === derecha ? b : { izquierda, derecha }));
+    };
+    medir();
+    lista.addEventListener('scroll', medir, { passive: true });
+    const observador = new ResizeObserver(medir);
+    observador.observe(lista);
+    return () => {
+      lista.removeEventListener('scroll', medir);
+      observador.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    const lista = ref.current;
+    const elegida = lista?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!lista || !elegida || lista.scrollWidth <= lista.clientWidth) return;
+    const destino = elegida.offsetLeft - (lista.clientWidth - elegida.offsetWidth) / 2;
+    const reducir = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    lista.scrollTo({ left: destino, behavior: reducir ? 'auto' : 'smooth' });
+  }, [valor]);
+
+  const mascara = bordes.izquierda && bordes.derecha ? 'fk-desvanecer-ambos' : bordes.izquierda ? 'fk-desvanecer-izquierda' : bordes.derecha ? 'fk-desvanecer-derecha' : '';
+  return (
+    <div
+      ref={ref}
+      role="tablist"
+      aria-label={etiqueta}
+      className={`-mx-4 flex min-w-0 gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:gap-1 sm:px-0 [&::-webkit-scrollbar]:hidden ${mascara}`}
+    >
+      {opciones.map((o) => {
+        const elegida = valor === o.id;
+        return (
+          <button
+            key={o.id}
+            role="tab"
+            type="button"
+            aria-selected={elegida}
+            onClick={() => onCambiar(o.id)}
+            className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-fk px-3 text-sm whitespace-nowrap transition-colors max-sm:border ${
+              elegida
+                ? 'bg-fk-niebla font-semibold text-fk-fiordo max-sm:border-fk-fiordo max-sm:bg-fk-fiordo max-sm:text-fk-blanco-roto'
+                : 'font-medium text-fk-gris-texto hover:bg-fk-niebla/60 hover:text-fk-grafito max-sm:border-fk-borde max-sm:bg-fk-blanco'
+            }`}
+          >
+            <o.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+            {o.texto}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -663,10 +746,27 @@ export function BarraAcciones({ children }: { children: ReactNode }) {
 }
 
 /**
+ * Lugar de cada columna en la tarjeta de celular (`.fk-tabla-movil` en index.css):
+ * - `titulo`: arriba a la izquierda, en negrita.
+ * - `monto`: arriba a la derecha (el importe principal).
+ * - `linea`: renglón de abajo del título, sin nombre de columna, separadas por "·" (cortadas con "…").
+ * - `texto`: texto largo (detalle, observaciones), debajo del título y a todo el ancho, sin cortar.
+ * - `estado`: badge, en el renglón de abajo de todo.
+ * - `meta`: dato chico sin nombre (fecha, cantidad), junto al estado.
+ * - `detalle`: dato chico con el nombre de su columna adelante ("Saldo $ 1.000"), junto al estado.
+ * - `acciones`: botones, abajo a la derecha.
+ * - `oculto`: no se muestra en celular.
+ */
+export type LugarMovil = 'titulo' | 'monto' | 'linea' | 'texto' | 'estado' | 'meta' | 'detalle' | 'acciones' | 'oculto';
+
+/**
  * Contenedor de `<table className="fk-tabla">`: la tabla va de borde a borde de la tarjeta.
- * En celular (< 640 px) cada fila se muestra como una tarjeta: la primera celda como título y las
- * demás con el nombre de su columna al lado (`.fk-tabla-movil` en index.css). Los nombres salen solos
- * del `<thead>`: acá se copian a cada celda (`data-etiqueta`) y se mantienen al día si cambian las filas.
+ * En celular (< 640 px) cada fila se muestra como una tarjeta compacta (`.fk-tabla-movil` en index.css):
+ * título e importe arriba, una línea con el resto de los datos, y estado, datos chicos y acciones al pie.
+ * El lugar de cada columna se elige con `data-movil` en su `<th>` (ver `LugarMovil`); sin eso se deduce:
+ * la primera columna es el título, la última de importes (`fk-num`) es el monto y las demás de importes van
+ * con su nombre, una celda con badge es el estado, la columna sin título (o "Acciones") son las acciones y
+ * el resto va en la línea. Los nombres de columna salen solos del `<thead>` (`data-etiqueta`).
  * `movil="scroll"` deja la tabla tal cual, con scroll horizontal (para grillas que no se leen como tarjeta).
  */
 export function ContenedorTabla({ children, movil = 'tarjetas' }: { children: ReactNode; movil?: 'tarjetas' | 'scroll' }) {
@@ -674,22 +774,57 @@ export function ContenedorTabla({ children, movil = 'tarjetas' }: { children: Re
   useLayoutEffect(() => {
     const raiz = ref.current;
     if (!raiz || movil !== 'tarjetas') return;
+    const marcar = (celda: Element, atributo: string, valor: string) => {
+      if (celda.getAttribute(atributo) !== valor) celda.setAttribute(atributo, valor);
+    };
     const etiquetar = () => {
       raiz.querySelectorAll('table.fk-tabla').forEach((tabla) => {
+        const encabezados = Array.from(tabla.querySelectorAll('thead th'));
         // La columna "Acciones" no lleva etiqueta en la tarjeta: los botones se entienden solos.
-        const titulos = Array.from(tabla.querySelectorAll('thead th')).map((th) => {
-          const texto = (th.textContent ?? '').trim();
+        // `data-etiqueta-movil` en el <th> da un nombre más corto para la tarjeta ("Vence").
+        const titulos = encabezados.map((th) => {
+          const texto = (th.getAttribute('data-etiqueta-movil') ?? th.textContent ?? '').trim();
           return texto.toLowerCase() === 'acciones' ? '' : texto;
         });
+        const explicitos = encabezados.map((th) => (th.getAttribute('data-movil') as LugarMovil | null) ?? null);
+        const conTitulo = explicitos.includes('titulo');
+        const conMonto = explicitos.includes('monto');
+        const numericas = encabezados.map((th) => th.classList.contains('fk-num'));
+        const ultimaNumerica = numericas.lastIndexOf(true);
+        const lugarDeducido = (indice: number, celda: Element): LugarMovil => {
+          if (indice === 0 && !conTitulo) return 'titulo';
+          if (!titulos[indice] && indice === encabezados.length - 1) return 'acciones';
+          if (celda.querySelector('.fk-badge')) return 'estado';
+          if (numericas[indice]) return indice === ultimaNumerica && !conMonto ? 'monto' : 'detalle';
+          return 'linea';
+        };
         tabla.querySelectorAll('tbody tr').forEach((tr) => {
           let columna = 0;
+          let lineas = 0;
+          let pie = false;
           for (const celda of Array.from(tr.children) as HTMLTableCellElement[]) {
             const ancho = celda.colSpan || 1;
             // Una celda que ocupa varias columnas (vacío, totales) va a todo el ancho, sin etiqueta.
-            const etiqueta = ancho > 1 ? '' : (titulos[columna] ?? '');
-            if (celda.getAttribute('data-etiqueta') !== etiqueta) celda.setAttribute('data-etiqueta', etiqueta);
+            const lugar = ancho > 1 ? 'completo' : (explicitos[columna] ?? lugarDeducido(columna, celda));
+            marcar(celda, 'data-etiqueta', ancho > 1 ? '' : (titulos[columna] ?? ''));
+            marcar(celda, 'data-movil', lugar);
+            // Un dato sin valor ("—") no ocupa lugar en la tarjeta, salvo controles (inputs, botones).
+            const texto = (celda.textContent ?? '').trim();
+            const vacio = (texto === '' || texto === '—') && !celda.querySelector('input, select, textarea, button, img, svg, .fk-esqueleto');
+            marcar(celda, 'data-vacio', vacio && lugar !== 'titulo' && lugar !== 'completo' ? 'si' : 'no');
+            if (lugar === 'linea' && !vacio) {
+              // Separador "·" desde la segunda línea visible, y un peso según el largo del texto para
+              // repartir el renglón: si no entra todo, cada una se corta en proporción a su largo.
+              marcar(celda, 'data-separador', lineas > 0 ? 'si' : 'no');
+              celda.style.setProperty('--fk-largo', String(Math.max(texto.length, 1)));
+              marcar(celda, 'data-corto', texto.length <= 16 ? 'si' : 'no');
+              lineas += 1;
+            }
+            if ((lugar === 'estado' || lugar === 'meta' || lugar === 'detalle') && !vacio) pie = true;
             columna += ancho;
           }
+          // Sin estado ni datos chicos, las acciones suben al renglón del título (no ocupan uno solo).
+          marcar(tr, 'data-pie', pie ? 'si' : 'no');
         });
       });
     };
@@ -717,7 +852,7 @@ const TONOS: Record<Tono, string> = {
 export function Etiqueta({ children, tono = 'info', tachado, className = '' }: { children: ReactNode; tono?: Tono; tachado?: boolean; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-fk-badge px-2.5 py-0.5 text-xs font-semibold ${TONOS[tono]} ${tachado ? 'line-through' : ''} ${className}`}
+      className={`fk-badge inline-flex items-center whitespace-nowrap rounded-fk-badge px-2.5 py-0.5 text-xs font-semibold ${TONOS[tono]} ${tachado ? 'line-through' : ''} ${className}`}
     >
       {children}
     </span>
