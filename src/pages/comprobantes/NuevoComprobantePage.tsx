@@ -46,7 +46,9 @@ export function NuevoComprobantePage() {
   const modoUrl = params.get('modo');
   // `?modo=masiva` sin tipo (link viejo de Creación masiva) es una factura.
   const clase = (params.get('tipo') ?? (modoUrl === 'una' || modoUrl === 'masiva' ? 'factura' : null)) as Clase | null;
-  const claseValida = clase && CLASES.some((c) => c.id === clase) ? clase : null;
+  // Si la empresa tiene un solo tipo habilitado (ej. solo recibos), no hay nada que elegir: se salta ese paso.
+  const unicaClase = CLASES.length === 1 ? CLASES[0].id : null;
+  const claseValida = clase && CLASES.some((c) => c.id === clase) ? clase : unicaClase;
   // Si el tipo tiene una sola forma habilitada (lo común), se salta ese paso y va directo al formulario.
   const unicaForma = claseValida && MODOS[claseValida].length === 1 ? MODOS[claseValida][0].id : null;
   const modo = claseValida && MODOS[claseValida].some((m) => m.id === modoUrl) ? (modoUrl as Modo) : unicaForma;
@@ -60,10 +62,12 @@ export function NuevoComprobantePage() {
 
   const elegidaClase = CLASES.find((c) => c.id === claseValida);
   const elegidoModo = claseValida ? MODOS[claseValida].find((m) => m.id === modo) : undefined;
+  // La miga del tipo va solo si se eligió algo; con los pasos salteados, "Nuevo comprobante" ya es esta pantalla.
+  const huboEleccion = elegidaClase && (!unicaClase || (elegidoModo && !unicaForma));
   const migas = [
     { texto: 'Comprobantes', a: '/comprobantes' },
-    ...(elegidaClase ? [{ texto: 'Nuevo comprobante', a: '/comprobantes/nuevo' }] : []),
-    { texto: elegidaClase ? `${elegidaClase.titulo}${elegidoModo && !unicaForma ? ` · ${elegidoModo.titulo.toLowerCase()}` : ''}` : 'Nuevo comprobante' },
+    ...(huboEleccion ? [{ texto: 'Nuevo comprobante', a: '/comprobantes/nuevo' }] : []),
+    { texto: huboEleccion ? `${elegidaClase.titulo}${elegidoModo && !unicaForma ? ` · ${elegidoModo.titulo.toLowerCase()}` : ''}` : 'Nuevo comprobante' },
   ];
 
   return (
@@ -78,15 +82,17 @@ export function NuevoComprobantePage() {
         />
       ) : !modo ? (
         <div className="space-y-4">
-          <Selector opciones={CLASES} elegida={claseValida} onElegir={(c) => elegir(c, null)} etiqueta="Tipo de comprobante" />
+          {!unicaClase && <Selector opciones={CLASES} elegida={claseValida} onElegir={(c) => elegir(c, null)} etiqueta="Tipo de comprobante" />}
           <Tarjetas opciones={MODOS[claseValida]} onElegir={(m) => elegir(claseValida, m)} />
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3">
-            <Selector opciones={CLASES} elegida={claseValida} onElegir={(c) => elegir(c, null)} etiqueta="Tipo de comprobante" />
-            {!unicaForma && <Selector opciones={MODOS[claseValida]} elegida={modo} onElegir={(m) => elegir(claseValida, m)} etiqueta="Forma" />}
-          </div>
+          {!(unicaClase && unicaForma) && (
+            <div className="flex flex-wrap items-center gap-3">
+              {!unicaClase && <Selector opciones={CLASES} elegida={claseValida} onElegir={(c) => elegir(c, null)} etiqueta="Tipo de comprobante" />}
+              {!unicaForma && <Selector opciones={MODOS[claseValida]} elegida={modo} onElegir={(m) => elegir(claseValida, m)} etiqueta="Forma" />}
+            </div>
+          )}
           {modo === 'una' && (
             <EditorComprobante
               onGuardado={(c) => {
