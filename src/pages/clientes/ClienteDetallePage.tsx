@@ -68,7 +68,7 @@ export function ClienteDetallePage() {
           <Dato titulo="Condición IVA" valor={CONDICIONES_IVA[c.condicionIva]} />
           <Dato titulo="Moneda habitual" valor={c.monedaPreferida === 'USD' ? 'Dólares' : 'Pesos'} />
           <Dato titulo="Domicilio" valor={c.domicilio || '—'} />
-          <Dato titulo="Email" valor={c.email || '—'} />
+          <Dato titulo="Correo electrónico" valor={c.email || '—'} />
           <Dato titulo="Días para el vencimiento" valor={c.diasVencimiento != null ? String(c.diasVencimiento) : '—'} />
           <Dato titulo="Estado" valor={c.activo ? 'Activo' : 'Inactivo (no aparece al facturar)'} />
         </dl>

@@ -50,7 +50,9 @@ const pantallaAncha = () => window.matchMedia('(min-width: 1280px)').matches;
 
 const claseMenuBase =
   'fk-sobre-oscuro flex shrink-0 flex-col gap-8 overflow-y-auto bg-fk-fiordo py-6 text-fk-blanco-roto transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [scrollbar-width:thin] [scrollbar-color:color-mix(in_srgb,var(--fk-blanco-roto)_25%,transparent)_transparent]';
-const claseMenuExpandido = 'w-[var(--fk-sidebar)] max-w-[92vw] px-3';
+const claseMenuExpandido = 'w-[var(--fk-sidebar)] px-3';
+/** En celular el menú es un panel que se abre encima: no le saca lugar a la pantalla y va más ancho. */
+const claseMenuMovil = 'w-64 max-w-[92vw] px-3';
 const claseMenuColapsado = 'w-[var(--fk-sidebar-colapsado)] px-3';
 
 // Ítem del menú: texto en blanco roto; el activo lleva una barra terracota de 3 px a la izquierda,
@@ -139,7 +141,7 @@ function AdvertenciaPendiente() {
     <Link
       to={a}
       title="Tus comprobantes todavía no tienen validez fiscal"
-      className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-fk-pendiente-texto/30 bg-fk-pendiente-fondo px-3 text-xs font-semibold text-fk-pendiente-texto transition-colors hover:border-fk-pendiente-texto/60"
+      className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-fk-pendiente-texto/30 bg-fk-pendiente-fondo px-3 text-xs font-semibold text-fk-pendiente-texto transition-colors hover:border-fk-pendiente-texto/60"
     >
       <ShieldAlert className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
       <span className="whitespace-nowrap">{texto}</span>
@@ -253,7 +255,11 @@ export function AppLayout() {
               }
             >
               <item.icono className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
-              {!enRiel && <span className="whitespace-nowrap">{item.texto}</span>}
+              {!enRiel && (
+                <span className="truncate" title={item.texto.length > 16 ? item.texto : undefined}>
+                  {item.texto}
+                </span>
+              )}
             </NavLink>
           );
         })}
@@ -298,7 +304,7 @@ export function AppLayout() {
         inert={!menuAbierto}
         className={[
           claseMenuBase,
-          claseMenuExpandido,
+          claseMenuMovil,
           'fixed top-14 bottom-0 left-0 z-40 transition-transform duration-200 ease-out lg:hidden',
           menuAbierto ? 'translate-x-0' : '-translate-x-full',
         ].join(' ')}
@@ -361,19 +367,22 @@ export function AppLayout() {
       >
         {/* Barra de cuenta: ambiente y usuario, sobre el fondo de la app. En mobile solo aparece si hay que avisar el ambiente. */}
         <div className={`border-b border-fk-borde ${enPruebas ? '' : 'hidden has-[nav]:block lg:block'}`}>
-          <div className="mx-auto flex min-h-12 w-full max-w-[var(--fk-ancho-contenido)] flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 md:px-8 lg:min-h-16 lg:px-10">
+          {/* Un solo renglón (un nombre largo se corta); con los avisos de pruebas puede no entrar todo y pasa a dos. */}
+          <div
+            className={`mx-auto flex min-h-12 w-full max-w-[var(--fk-ancho-contenido)] flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2 md:px-8 lg:min-h-16 lg:px-10 ${enPruebas ? '' : 'sm:flex-nowrap'}`}
+          >
             {/* Migas de la página actual (las pone EncabezadoPagina con un portal). En celular van en su
                 propia línea y los avisos (ambiente, certificado) pasan abajo, sin taparlas. */}
             <div id={ID_BARRA_MIGAS} className="min-w-0 empty:hidden max-sm:basis-full" />
             {enPruebas && (
               // Lleva a terminar la configuración (certificado y paso a producción).
-              <Link to="/primeros-pasos" title="Terminar la configuración para facturar de verdad" className="rounded-full hover:opacity-80">
+              <Link to="/primeros-pasos" title="Terminar la configuración para facturar de verdad" className="shrink-0 rounded-full whitespace-nowrap hover:opacity-80">
                 <Etiqueta tono="pendiente">Ambiente de pruebas</Etiqueta>
               </Link>
             )}
             <div className="flex-1" />
             {enPruebas && <AdvertenciaPendiente />}
-            <div className="hidden min-w-0 items-center gap-1 lg:flex">
+            <div className="hidden shrink-0 items-center gap-1 lg:flex">
               <BotonGuia className="inline-flex min-h-10 items-center gap-2 rounded-fk px-3 text-sm font-medium text-fk-gris-texto transition-colors hover:bg-fk-niebla hover:text-fk-fiordo" />
               <Link
                 to="/perfil"

@@ -333,7 +333,7 @@ function AltaUsuarioModal({ empresaId, onCerrar, onCreado }: { empresaId: string
           crear.mutate();
         }}
       >
-        <Campo etiqueta="Email">
+        <Campo etiqueta="Correo electrónico">
           <Entrada type="email" value={email} onChange={(ev) => setEmail(ev.target.value)} required maxLength={120} autoFocus />
         </Campo>
         <Campo etiqueta="Nombre" ayuda="Opcional.">

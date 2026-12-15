@@ -276,7 +276,7 @@ function VistaComprobante({ comprobante: c }: { comprobante: Comprobante }) {
           <table className="fk-tabla">
             <thead>
               <tr>
-                <th>Descripción</th>
+                <th data-completo>Descripción</th>
                 <th className="fk-num">Cantidad</th>
                 <th className="fk-num">Precio unit.</th>
                 <th className="fk-num">Bonif.</th>

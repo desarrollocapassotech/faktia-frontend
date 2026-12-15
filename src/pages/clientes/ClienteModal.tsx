@@ -47,7 +47,7 @@ export function ClienteModal({
   onGuardado?: (c: Cliente) => void;
 }) {
   return (
-    <Modal abierto={abierto} titulo={cliente ? 'Editar cliente' : 'Nuevo cliente'} onCerrar={onCerrar}>
+    <Modal abierto={abierto} titulo={cliente ? 'Editar cliente' : 'Nuevo cliente'} onCerrar={onCerrar} ancho="grande">
       <FormularioCliente
         cliente={cliente}
         valoresIniciales={valoresIniciales}
@@ -138,7 +138,7 @@ export function FormularioCliente({
 
   return (
     <form onSubmit={enviar} className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-5">
+        <div className="grid gap-4 sm:grid-cols-6">
           <Campo etiqueta="Tipo de documento" className="sm:col-span-2">
             <Selector value={form.tipoDocumento} onChange={(e) => cambiar('tipoDocumento', e.target.value as TipoDocumento)}>
               {Object.entries(TIPOS_DOCUMENTO).map(([v, t]) => (
@@ -148,13 +148,8 @@ export function FormularioCliente({
               ))}
             </Selector>
           </Campo>
-          {sinDocumento && (
-            <p className="self-end pb-2 text-xs text-fk-gris-texto sm:col-span-3">
-              Alcanza con el nombre para presupuestos, recibos y cuenta corriente. Para facturar con A hace falta el CUIT.
-            </p>
-          )}
           {!sinDocumento && (
-            <Campo etiqueta="Número" className="sm:col-span-3">
+            <Campo etiqueta="Número" className="sm:col-span-4">
               <div className="flex gap-2">
                 <Entrada
                   value={form.numeroDocumento}
@@ -177,29 +172,31 @@ export function FormularioCliente({
               </div>
             </Campo>
           )}
-        </div>
-        <AlertaError error={padron.error} />
-        {avisoPadron && <Aviso>{avisoPadron}</Aviso>}
-        <Campo etiqueta="Razón social">
-          <Entrada value={form.razonSocial} onChange={(e) => cambiar('razonSocial', e.target.value)} required maxLength={200} />
-        </Campo>
-        <Campo etiqueta="Condición frente al IVA">
-          <Selector value={form.condicionIva} onChange={(e) => cambiar('condicionIva', e.target.value as CondicionIva)}>
-            {Object.entries(CONDICIONES_IVA).map(([v, t]) => (
-              <option key={v} value={v}>
-                {t}
-              </option>
-            ))}
-          </Selector>
-        </Campo>
-        <Campo etiqueta="Domicilio">
-          <Entrada value={form.domicilio} onChange={(e) => cambiar('domicilio', e.target.value)} maxLength={300} />
-        </Campo>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Campo etiqueta="Email" className="sm:col-span-3">
+          {(padron.error != null || avisoPadron) && (
+            <div className="space-y-4 sm:col-span-6">
+              <AlertaError error={padron.error} />
+              {avisoPadron && <Aviso>{avisoPadron}</Aviso>}
+            </div>
+          )}
+          <Campo etiqueta="Razón social" className="sm:col-span-4">
+            <Entrada value={form.razonSocial} onChange={(e) => cambiar('razonSocial', e.target.value)} required maxLength={200} />
+          </Campo>
+          <Campo etiqueta="Condición frente al IVA" className="sm:col-span-2">
+            <Selector value={form.condicionIva} onChange={(e) => cambiar('condicionIva', e.target.value as CondicionIva)}>
+              {Object.entries(CONDICIONES_IVA).map(([v, t]) => (
+                <option key={v} value={v}>
+                  {t}
+                </option>
+              ))}
+            </Selector>
+          </Campo>
+          <Campo etiqueta="Domicilio" className={sinDocumento ? 'sm:col-span-4' : 'sm:col-span-6'}>
+            <Entrada value={form.domicilio} onChange={(e) => cambiar('domicilio', e.target.value)} maxLength={300} />
+          </Campo>
+          <Campo etiqueta="Correo electrónico" className="sm:col-span-2">
             <Entrada type="email" value={form.email} onChange={(e) => cambiar('email', e.target.value)} />
           </Campo>
-          <Campo etiqueta="Moneda habitual">
+          <Campo etiqueta="Moneda habitual" className="sm:col-span-2">
             <Selector value={form.monedaPreferida} onChange={(e) => cambiar('monedaPreferida', e.target.value as Moneda)}>
               <option value="ARS">Pesos</option>
               <option value="USD">Dólares</option>

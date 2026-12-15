@@ -47,7 +47,7 @@ export function AccesoPage() {
         <div className="space-y-5 text-center">
           <AlertaError mensaje={error} />
           <Link to="/login" className={`${claseBoton('terciario')} w-full`}>
-            Ingresar con email y contraseña
+            Ingresar con correo electrónico y contraseña
           </Link>
         </div>
       ) : (

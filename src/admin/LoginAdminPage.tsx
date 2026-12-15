@@ -34,7 +34,7 @@ export function LoginAdminPage() {
     <MarcoPublico>
       <form onSubmit={enviar} className="space-y-4">
         <h1 className="fk-subtitulo text-center">Administración de Faktia</h1>
-        <Campo etiqueta="Email">
+        <Campo etiqueta="Correo electrónico">
           <Entrada type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required autoFocus />
         </Campo>
         <Campo etiqueta="Contraseña">

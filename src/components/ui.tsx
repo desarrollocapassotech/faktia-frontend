@@ -103,7 +103,7 @@ export function Campo({
   className?: string;
 }) {
   return (
-    <label className={`grid content-start gap-1.5 ${className}`}>
+    <label className={`grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5 ${className}`}>
       <span className="text-[13px] font-semibold text-fk-grafito">{etiqueta}</span>
       {children}
       {error ? (
@@ -194,7 +194,7 @@ export function EntradaNumero({
 /** Sin nada elegido (`value=""`: "Elegí…", "Todos"), el texto se ve como placeholder; las opciones de la lista, normales. */
 export function Selector(props: SelectHTMLAttributes<HTMLSelectElement>) {
   const vacio = props.value === '';
-  return <select {...props} className={`${vacio ? claseInputVacio : claseInput} [&>option]:text-fk-grafito ${props.className ?? ''}`} />;
+  return <select {...props} className={`${vacio ? claseInputVacio : claseInput} min-w-0 text-ellipsis [&>option]:text-fk-grafito ${props.className ?? ''}`} />;
 }
 
 /** Sin acentos ni mayúsculas: "Martín" se encuentra escribiendo "martin". */
@@ -317,7 +317,8 @@ export function SelectorBuscable({
         aria-expanded={abierto}
         aria-label={ariaLabel}
         onClick={() => (abierto ? cerrar() : abrir())}
-        className={`${claseInput} flex items-center justify-between gap-2 text-left ${className}`}
+        title={elegida?.label}
+        className={`${claseInput} flex min-w-0 items-center justify-between gap-2 text-left ${className}`}
       >
         <span className={`min-w-0 truncate ${elegida ? '' : 'text-fk-placeholder'}`}>{elegida?.label ?? placeholder}</span>
         <ChevronDown className="h-4 w-4 shrink-0 text-fk-gris-texto" strokeWidth={2} aria-hidden />
@@ -730,22 +731,26 @@ export function FiltrosAplicados({ filtros, onLimpiar }: { filtros: FiltroAplica
 /** Ruta de navegación: los ítems con `a` son links; el último es la página actual. */
 export function Migas({ items }: { items: Array<{ texto: ReactNode; a?: string }> }) {
   return (
-    <nav aria-label="Ruta de navegación">
-      <ol className="flex flex-wrap items-center gap-2 text-sm text-fk-gris-texto">
+    <nav aria-label="Ruta de navegación" className="max-w-full min-w-0">
+      {/* En celular las migas pasan de renglón; desde sm van en uno solo. Un nombre largo se corta con "…". */}
+      <ol className="flex flex-wrap items-center gap-2 text-sm text-fk-gris-texto sm:flex-nowrap">
         {items.map((m, i) => {
           const ultima = i === items.length - 1;
+          const completo = typeof m.texto === 'string' ? m.texto : undefined;
+          // Se achica el nombre largo (un cliente, una obra) y no las migas cortas como "Clientes".
+          const largo = (completo?.length ?? 0) > 24;
           return (
-            <li key={i} className="flex items-center gap-2">
+            <li key={i} className={`flex max-w-full min-w-0 items-center gap-2 ${largo ? '' : 'sm:shrink-0'}`}>
               {m.a && !ultima ? (
-                <Link to={m.a} className="font-medium underline-offset-2 hover:text-fk-fiordo hover:underline">
+                <Link to={m.a} title={largo ? completo : undefined} className="truncate font-medium underline-offset-2 hover:text-fk-fiordo hover:underline">
                   {m.texto}
                 </Link>
               ) : (
-                <span aria-current={ultima ? 'page' : undefined} className={ultima ? 'text-base font-semibold text-fk-fiordo tabular-nums' : ''}>
+                <span aria-current={ultima ? 'page' : undefined} title={largo ? completo : undefined} className={`truncate ${ultima ? 'text-base font-semibold text-fk-fiordo tabular-nums' : ''}`}>
                   {m.texto}
                 </span>
               )}
-              {!ultima && <ChevronRight className="h-4 w-4" strokeWidth={1.75} aria-hidden />}
+              {!ultima && <ChevronRight className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />}
             </li>
           );
         })}
@@ -764,9 +769,9 @@ function MigasEnBarra({ items, extra }: { items: Array<{ texto: ReactNode; a?: s
   useEffect(() => setDestino(document.getElementById(ID_BARRA_MIGAS)), []);
   if (destino === undefined) return null;
   const contenido = (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap">
       <Migas items={items} />
-      {extra}
+      {extra && <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1">{extra}</div>}
     </div>
   );
   return destino ? createPortal(contenido, destino) : contenido;
@@ -827,7 +832,7 @@ export function EncabezadoPagina({
 
 export function Tarjeta({ titulo, acciones, children, className = '' }: { titulo?: ReactNode; acciones?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-fk border border-fk-borde bg-fk-blanco ${className}`}>
+    <section className={`min-w-0 rounded-fk border border-fk-borde bg-fk-blanco ${className}`}>
       {(titulo || acciones) && (
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-fk-borde px-4 py-4 sm:px-6">
           {titulo && <h2 className="fk-subtitulo">{titulo}</h2>}
@@ -911,6 +916,8 @@ export type LugarMovil = 'titulo' | 'monto' | 'linea' | 'texto' | 'estado' | 'me
  * la primera columna es el título, la última de importes (`fk-num`) es el monto y las demás de importes van
  * con su nombre, una celda con badge es el estado, la columna sin título (o "Acciones") son las acciones y
  * el resto va en la línea. Los nombres de columna salen solos del `<thead>` (`data-etiqueta`).
+ * Un nombre largo en el título o la línea se corta con "…" (entero en el tooltip); si la columna es un texto
+ * que hay que leer completo (la descripción de un ítem), su `<th>` lleva `data-completo`.
  * `movil="scroll"` deja la tabla tal cual, con scroll horizontal (para grillas que no se leen como tarjeta).
  */
 export function ContenedorTabla({ children, movil = 'tarjetas' }: { children: ReactNode; movil?: 'tarjetas' | 'scroll' }) {
@@ -964,6 +971,17 @@ export function ContenedorTabla({ children, movil = 'tarjetas' }: { children: Re
               marcar(celda, 'data-corto', texto.length <= 16 ? 'si' : 'no');
               lineas += 1;
             }
+            // Nombre largo: se corta con "…" (`data-largo` en index.css) y el texto entero queda en el tooltip.
+            const largo =
+              (lugar === 'titulo' || lugar === 'linea') &&
+              texto.length > 28 &&
+              !encabezados[columna]?.hasAttribute('data-completo') &&
+              !celda.querySelector('input, select, textarea');
+            if (largo) {
+              const partes = Array.from(celda.childNodes, (n) => (n.textContent ?? '').trim()).filter(Boolean);
+              marcar(celda, 'title', partes.join(' · '));
+            } else if (celda.getAttribute('data-largo') === 'si') celda.removeAttribute('title');
+            marcar(celda, 'data-largo', largo ? 'si' : 'no');
             if ((lugar === 'estado' || lugar === 'meta' || lugar === 'detalle') && !vacio) pie = true;
             columna += ancho;
           }

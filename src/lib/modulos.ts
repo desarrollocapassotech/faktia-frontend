@@ -45,7 +45,7 @@ export const DESCRIPCIONES_MODULO: Record<Modulo, string> = {
   comprobantes: 'Facturas A, B y C, notas de crédito y débito con CAE de ARCA.',
   recibos: 'Recibos de cobro en PDF con la plantilla de la empresa.',
   'recibos-pago': 'Recibos de pago a empleados, contratistas o proveedores.',
-  'cuenta-corriente': 'Deudas, cobros, imputaciones, vencimientos y avisos por email.',
+  'cuenta-corriente': 'Deudas, cobros, imputaciones, vencimientos y avisos por correo electrónico.',
   proyectos: 'Obras o proyectos con monto acordado, hitos, certificaciones y entregas.',
   presupuestos: 'Presupuestos con biblioteca de ítems, observaciones y PDF.',
   materiales: 'Catálogo de materiales, proveedores y listados por obra.',

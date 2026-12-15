@@ -97,10 +97,10 @@ export const GUIAS_MODALES: GuiaModal[] = [
     id: 'modal-compartir',
     modal: /^Compartir /,
     pasos: () => [
-      { titulo: 'Mandárselo al cliente', texto: 'Elegí por dónde: WhatsApp o email.' },
+      { titulo: 'Mandárselo al cliente', texto: 'Elegí por dónde: WhatsApp o correo electrónico.' },
       { titulo: 'Por WhatsApp', texto: 'Tocá acá y elegí el contacto.', en: boton('Compartir por WhatsApp') },
-      { titulo: 'Por email', texto: 'Escribí el correo del cliente. Le llega con el PDF.', en: campo('Para') },
-      { titulo: 'Enviar', texto: 'Antes de mandarlo te preguntamos si estás de acuerdo.', en: boton('Enviar por email') },
+      { titulo: 'Por correo electrónico', texto: 'Escribí la dirección del cliente. Le llega con el PDF.', en: campo('Para') },
+      { titulo: 'Enviar', texto: 'Antes de mandarlo te preguntamos si estás de acuerdo.', en: boton('Enviar por correo electrónico') },
     ],
   },
   {
@@ -207,7 +207,7 @@ export const GUIAS_MODALES: GuiaModal[] = [
     modal: /^Agregar usuario$/,
     pasos: () => [
       { titulo: 'Darle acceso a alguien', texto: 'Al crearlo te mostramos una contraseña para pasarle.' },
-      { titulo: 'Su email', texto: 'Con este email va a entrar.', en: campo('Email') },
+      { titulo: 'Su correo electrónico', texto: 'Con este correo electrónico va a entrar.', en: campo('Correo electrónico') },
       { titulo: 'Crear', texto: 'Copiá la contraseña que aparece: se ve una sola vez.', en: boton('Crear usuario') },
     ],
   },

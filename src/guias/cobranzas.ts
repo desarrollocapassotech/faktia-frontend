@@ -6,7 +6,7 @@ const camposCliente: PasoGuia[] = [
   { titulo: 'Completar solo', texto: 'Con el número escrito, tocá acá: buscamos el nombre y los datos por vos.', en: boton('Buscar en padrón') },
   { titulo: 'El nombre', texto: 'El nombre de la persona o de la empresa.', en: campo('Razón social') },
   { titulo: 'El IVA', texto: 'Si es una persona común, elegí Consumidor final. Si es una empresa, preguntale.', en: campo('Condición frente al IVA') },
-  { titulo: 'El email', texto: 'Ponelo si después le vas a mandar cosas por correo.', en: campo('Email') },
+  { titulo: 'El correo electrónico', texto: 'Ponelo si después le vas a mandar cosas por ahí.', en: campo('Correo electrónico') },
   { titulo: 'Cuántos días tiene para pagar', texto: 'Si siempre le das, por ejemplo, 30 días, poné 30. Si no, dejalo vacío.', en: campo('Días para el vencimiento') },
 ];
 
@@ -46,7 +46,7 @@ export const GUIAS_COBRANZAS: GuiaPantalla[] = [
     pasos: (e) => [
       { titulo: 'Todo sobre este cliente', texto: 'Sus datos y lo que hiciste con él, en una sola pantalla.' },
       { titulo: 'Ver cuánto te debe', texto: 'Tocá acá para ver su cuenta.', en: boton('Cuenta corriente') },
-      { titulo: 'Cambiar sus datos', texto: 'Si cambió el email o el domicilio, tocá acá.', en: boton('Editar') },
+      { titulo: 'Cambiar sus datos', texto: 'Si cambió el correo electrónico o el domicilio, tocá acá.', en: boton('Editar') },
       { titulo: e.etiquetaPlural, texto: 'Los trabajos de este cliente. Tocá uno para abrirlo.', en: tarjeta(e.etiquetaPlural) },
       { titulo: 'Sus presupuestos', texto: 'Los precios que le pasaste.', en: tarjeta('Presupuestos') },
       { titulo: 'Sus comprobantes', texto: e.tiene('comprobantes') ? 'Las últimas facturas que le hiciste.' : 'Los últimos recibos que le hiciste.', en: tarjeta('Últimos comprobantes') },

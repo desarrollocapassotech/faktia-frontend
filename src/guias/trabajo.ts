@@ -103,7 +103,7 @@ export const GUIAS_TRABAJO: GuiaPantalla[] = [
     pasos: (e) => [
       { titulo: 'Tu presupuesto', texto: 'Desde acá lo mirás, lo mandás y anotás qué te contestó el cliente.' },
       { titulo: 'Verlo', texto: 'Así lo va a recibir el cliente. Miralo antes de mandarlo.', en: boton('Ver PDF') },
-      { titulo: 'Mandarlo', texto: 'Lo mandás por WhatsApp o por email.', en: boton('Compartir') },
+      { titulo: 'Mandarlo', texto: 'Lo mandás por WhatsApp o por correo electrónico.', en: boton('Compartir') },
       { titulo: 'Ya lo mandaste', texto: 'Tocá acá para acordarte de que estás esperando respuesta.', en: boton('Marcar como enviado') },
       { titulo: 'Te dijo que sí', texto: 'Tocá Aceptado.', en: boton('Aceptado') },
       { titulo: 'Te dijo que no', texto: 'Tocá Rechazado. No se borra: queda guardado.', en: boton('Rechazado') },

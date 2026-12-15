@@ -73,7 +73,7 @@ export function CompartirModal({
   });
 
   const email = useMutation({
-    meta: { exito: 'Enviado por email.', error: 'No se pudo enviar el email.' },
+    meta: { exito: 'Enviado por correo electrónico.', error: 'No se pudo enviar el correo electrónico.' },
     mutationFn: () =>
       enviarEmail({
         para: para
@@ -118,7 +118,7 @@ export function CompartirModal({
   async function enviar(e: FormEvent) {
     e.preventDefault();
     const ok = await confirmar({
-      titulo: '¿Enviar por email?',
+      titulo: '¿Enviar por correo electrónico?',
       mensaje: `Se envía el PDF a ${para.split(/[,;\s]+/).filter(Boolean).join(', ')}.${avisoAlCompartir ? ` ${avisoAlCompartir}` : ''}`,
       accion: 'Enviar',
     });
@@ -148,7 +148,7 @@ export function CompartirModal({
         <section className="flex flex-col gap-3 rounded-fk border border-fk-borde p-4">
           <h3 className="fk-etiqueta flex items-center gap-2">
             <Mail className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-            Email
+            Correo electrónico
           </h3>
           <p className="text-sm text-fk-gris-texto">Le llega un correo con el resumen del presupuesto, el PDF adjunto y tus datos de contacto. Si responde, te llega a vos.</p>
           <Campo etiqueta="Para" ayuda="Podés poner varios, separados por coma.">
@@ -157,7 +157,7 @@ export function CompartirModal({
           <AlertaError error={email.error} />
           <Boton type="submit" variante="secundario" className="mt-auto self-start" cargando={email.isPending}>
             <Mail className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-            Enviar por email
+            Enviar por correo electrónico
           </Boton>
         </section>
         </div>

@@ -62,7 +62,7 @@ export const GUIAS_ADMIN: GuiaPantalla[] = [
       { titulo: 'Dar de alta una empresa', texto: 'Son tres partes: la empresa, la persona que la va a usar y lo que contrató.' },
       { titulo: 'La empresa', texto: 'Poné el nombre. El identificador es el nombre corto y sin espacios.', en: tarjeta('Empresa') },
       { titulo: 'Cómo llama a sus proyectos', texto: 'Una constructora les dice "Obra". Esa palabra aparece en todo su Faktia.', en: campo('Cómo llama a sus proyectos') },
-      { titulo: 'El primer usuario', texto: 'Con este email va a entrar la persona.', en: tarjeta('Primer usuario') },
+      { titulo: 'El primer usuario', texto: 'Con este correo electrónico va a entrar la persona.', en: tarjeta('Primer usuario') },
       { titulo: 'Lo que contrató', texto: 'Marcá solo lo que va a usar. Lo demás no le aparece, y así la pantalla queda más simple.', en: tarjeta('Módulos contratados') },
       { titulo: 'Crear la empresa', texto: 'Al terminar te mostramos una contraseña. Copiala: se ve una sola vez.', en: boton('Crear empresa') },
     ],
@@ -73,7 +73,7 @@ export const GUIAS_ADMIN: GuiaPantalla[] = [
     cuando: () => pestanaElegida('Usuarios'),
     pasos: () => [
       { titulo: 'Los usuarios', texto: 'Estas son las personas que entran a esta empresa.', en: tarjeta('Usuarios') },
-      { titulo: 'Agregar a alguien', texto: 'Tocá acá, poné su email y te damos una contraseña para pasarle.', en: boton('Agregar usuario') },
+      { titulo: 'Agregar a alguien', texto: 'Tocá acá, poné su correo electrónico y te damos una contraseña para pasarle.', en: boton('Agregar usuario') },
       { titulo: 'Se olvidó la contraseña', texto: 'Con la llave le hacés una nueva.', en: boton('Generar contraseña nueva') },
       { titulo: 'Cerrar sus sesiones', texto: 'La persona sale de Faktia en todos sus dispositivos y tiene que volver a entrar.', en: boton('Cerrar sus sesiones') },
       { titulo: 'Sacarle el acceso', texto: 'No puede entrar más. No se borra nada y lo podés volver a activar.', en: boton('Desactivar') },

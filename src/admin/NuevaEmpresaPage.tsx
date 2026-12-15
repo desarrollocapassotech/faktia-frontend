@@ -67,7 +67,7 @@ export function NuevaEmpresaPage() {
               <Campo etiqueta="Nombre" className="sm:col-span-2" ayuda="Los datos fiscales los completa la empresa en Configuración.">
                 <Entrada value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength={120} autoFocus />
               </Campo>
-              <Campo etiqueta="Identificador" className="sm:col-span-2" ayuda="Se usa en el login si un email tiene cuenta en varias empresas.">
+              <Campo etiqueta="Identificador" className="sm:col-span-2" ayuda="Se usa en el login si un correo electrónico tiene cuenta en varias empresas.">
                 <Entrada
                   value={slugTocado ? slug : slugDe(nombre)}
                   onChange={(e) => {
@@ -88,7 +88,7 @@ export function NuevaEmpresaPage() {
           </Tarjeta>
           <Tarjeta titulo="Primer usuario">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo etiqueta="Email">
+              <Campo etiqueta="Correo electrónico">
                 <Entrada type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={120} />
               </Campo>
               <Campo etiqueta="Nombre" ayuda="Opcional.">

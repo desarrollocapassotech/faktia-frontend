@@ -109,7 +109,7 @@ export function ReciboDetallePage() {
           <table className="fk-tabla">
             <thead>
               <tr>
-                <th>Descripción</th>
+                <th data-completo>Descripción</th>
                 <th className="fk-num">Cantidad</th>
                 <th className="fk-num">Importe</th>
               </tr>

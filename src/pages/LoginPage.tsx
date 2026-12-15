@@ -50,9 +50,9 @@ export function LoginPage() {
   }
 
   return (
-    <MarcoIngreso titulo="Ingresá a tu cuenta" bajada={tenants ? 'Tu email está en más de una empresa: elegí con cuál entrar.' : 'Con el email y la contraseña de tu cuenta.'}>
+    <MarcoIngreso titulo="Ingresá a tu cuenta" bajada={tenants ? 'Tu correo electrónico está en más de una empresa: elegí con cuál entrar.' : 'Con el correo electrónico y la contraseña de tu cuenta.'}>
       <form onSubmit={onSubmit} className="grid gap-5">
-        <Campo etiqueta="Email">
+        <Campo etiqueta="Correo electrónico">
           <Entrada
             type="email"
             autoComplete="username"
@@ -89,7 +89,7 @@ export function LoginPage() {
               </label>
             ))}
             <button type="button" onClick={cambiarCredenciales} className="text-sm font-medium text-fk-fiordo underline-offset-2 hover:underline">
-              Usar otro email
+              Usar otro correo electrónico
             </button>
           </fieldset>
         )}

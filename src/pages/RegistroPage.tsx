@@ -48,7 +48,7 @@ export function RegistroPage() {
           <Entrada autoComplete="organization" required maxLength={120} value={nombreEmpresa} onChange={(e) => setNombreEmpresa(e.target.value)} />
         </Campo>
 
-        <Campo etiqueta="Email">
+        <Campo etiqueta="Correo electrónico">
           <Entrada type="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
         </Campo>
 

@@ -132,7 +132,7 @@ function Avisos({ preferencias }: { preferencias: PreferenciasEmpresa }) {
             }}
           />
           <span>
-            Mandar un resumen por email cada mañana
+            Mandar un resumen por correo electrónico cada mañana
             <span className="block text-xs text-fk-gris-texto">Solo los días que hay algo vencido o por vencer.</span>
           </span>
         </label>
@@ -161,7 +161,7 @@ function Avisos({ preferencias }: { preferencias: PreferenciasEmpresa }) {
         {probar.data?.enviado && (
           <Aviso tono={historial.data?.transporte === 'log' ? 'ambar' : 'verde'}>
             {historial.data?.transporte === 'log'
-              ? 'El servidor todavía no tiene SMTP configurado: el email quedó registrado pero no salió.'
+              ? 'El servidor todavía no tiene SMTP configurado: el correo electrónico quedó registrado pero no salió.'
               : `Enviado a ${probar.data.destinatarios?.join(', ')}.`}
           </Aviso>
         )}

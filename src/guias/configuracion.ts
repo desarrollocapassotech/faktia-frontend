@@ -21,7 +21,7 @@ export const GUIAS_CONFIGURACION: GuiaPantalla[] = [
   seccion('preferencias', 'Preferencias', [
     { titulo: 'A tu gusto', texto: 'Acá acomodás Faktia a tu forma de trabajar.' },
     { titulo: 'Cómo les decís', texto: 'Si a tus trabajos les decís "obras", escribilo acá y cambia en todos lados.', en: tarjeta('Nombre de los proyectos') },
-    { titulo: 'Que te avisemos', texto: 'Te mandamos un email a la mañana si algo venció o está por vencer.', en: tarjeta('Avisos de vencimientos') },
+    { titulo: 'Que te avisemos', texto: 'Te mandamos un correo electrónico a la mañana si algo venció o está por vencer.', en: tarjeta('Avisos de vencimientos') },
     { titulo: 'Probarlo', texto: 'Tocá acá y te llega uno de ejemplo.', en: boton('Mandarme una prueba') },
     { titulo: 'Cuánto valen tus presupuestos', texto: 'Cuántos días le das al cliente para contestarte.', en: tarjeta('Presupuestos') },
   ]),
@@ -75,7 +75,7 @@ export const GUIAS_CONFIGURACION: GuiaPantalla[] = [
       { titulo: 'Las partes', texto: 'Cada una es para una cosa distinta. Entrá a la que necesites.', en: nombrado('Secciones') },
       { titulo: 'Los datos de tu empresa', texto: 'Salen en lo que le mandás a tus clientes. Fijate que estén bien escritos.', en: tarjeta('Datos de tu empresa') },
       { titulo: 'El nombre que conoce la gente', texto: 'El de tu negocio, aunque en los papeles figure otro.', en: campo('Nombre de fantasía') },
-      { titulo: 'Tu teléfono', texto: 'Para que el cliente te encuentre. Al lado va tu email.', en: campo('Teléfono') },
+      { titulo: 'Tu teléfono', texto: 'Para que el cliente te encuentre. Al lado va tu correo electrónico.', en: campo('Teléfono') },
       { titulo: 'Guardar', texto: 'Los cambios valen recién cuando tocás acá.', en: boton('Guardar') },
     ],
   },

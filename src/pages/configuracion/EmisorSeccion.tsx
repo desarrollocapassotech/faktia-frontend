@@ -278,7 +278,7 @@ function FormularioEmisor({ emisor }: { emisor: Emisor }) {
           <Campo etiqueta="Teléfono">
             <Entrada value={form.telefono} onChange={(e) => cambiar('telefono', e.target.value)} maxLength={60} />
           </Campo>
-          <Campo etiqueta="Email de contacto">
+          <Campo etiqueta="Correo electrónico de contacto">
             <Entrada type="email" value={form.emailContacto} onChange={(e) => cambiar('emailContacto', e.target.value)} maxLength={120} />
           </Campo>
         </div>

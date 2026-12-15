@@ -340,7 +340,7 @@ function Proveedores() {
                 <th>Nombre</th>
                 <th>Contacto</th>
                 <th>Teléfono</th>
-                <th>Email</th>
+                <th>Correo electrónico</th>
                 <th aria-label="Acciones" />
               </tr>
             </thead>
@@ -408,7 +408,7 @@ function ProveedorModal({ proveedor, onCerrar }: { proveedor: Proveedor | null; 
           <Campo etiqueta="Teléfono">
             <Entrada value={f.telefono} onChange={(e) => cambiar('telefono', e.target.value)} maxLength={60} />
           </Campo>
-          <Campo etiqueta="Email">
+          <Campo etiqueta="Correo electrónico">
             <Entrada type="email" value={f.email} onChange={(e) => cambiar('email', e.target.value)} maxLength={120} />
           </Campo>
         </div>

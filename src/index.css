@@ -133,6 +133,21 @@
     }
   }
 
+  /* Nombre largo (data-largo, lo pone ContenedorTabla): un solo renglón cortado con "…" para que no
+     estire la fila ni la tabla. En celular, ver data-movil='titulo'. */
+  @media (min-width: 640px) {
+    .fk-tabla tbody td[data-largo='si'] {
+      max-width: clamp(8rem, 24vw - 8rem, 26rem);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .fk-tabla tbody td[data-largo='si'] > .block {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
   /* Tabla de esqueleto (EsqueletoTabla): sin hover, no es algo que se pueda tocar. */
   .fk-tabla-esqueleto tbody tr:hover {
     background-color: transparent;
@@ -481,6 +496,13 @@
     font-weight: 600;
     line-height: 1.35;
     color: var(--fk-grafito);
+  }
+  /* Título largo: hasta dos renglones. */
+  .fk-tabla-movil .fk-tabla tbody td[data-movil='titulo'][data-largo='si'] {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
   .fk-tabla-movil .fk-tabla tbody td[data-movil='monto'] {
     order: 2;

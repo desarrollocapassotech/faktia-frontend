@@ -47,7 +47,7 @@ function DatosPersonales() {
             placeholder="Tu nombre y apellido"
           />
         </Campo>
-        <Campo etiqueta="Email" ayuda="Con este email entrás a Faktia. Por ahora no se puede cambiar.">
+        <Campo etiqueta="Correo electrónico" ayuda="Con este correo electrónico entrás a Faktia. Por ahora no se puede cambiar.">
           <Entrada value={usuario?.email ?? ''} disabled />
         </Campo>
         <Campo
@@ -112,7 +112,7 @@ function CambiarPassword() {
     <Tarjeta titulo={tienePassword ? 'Cambiar contraseña' : 'Crear contraseña'}>
       <form onSubmit={enviar} className="space-y-5">
         {!tienePassword && (
-          <Aviso tono="azul">Entraste desde otro sistema. Creá una contraseña si querés entrar también con tu email.</Aviso>
+          <Aviso tono="azul">Entraste desde otro sistema. Creá una contraseña si querés entrar también con tu correo electrónico.</Aviso>
         )}
         {tienePassword && (
           <Campo etiqueta="Contraseña actual">

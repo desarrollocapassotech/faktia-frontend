@@ -46,7 +46,7 @@
   /* Layout */
   --fk-ancho-contenido: 120rem; /* casi todo el ancho disponible; el aire lo dan los márgenes laterales */
   --fk-ancho-formulario: 52rem;
-  --fk-sidebar: 16rem;
+  --fk-sidebar: 12.25rem; /* lo justo para "Cuenta corriente" */
   --fk-sidebar-colapsado: 4.5rem;
 }
 
