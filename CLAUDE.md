@@ -73,6 +73,10 @@ Estilo nórdico: minimalista, mucho aire, pocos colores bien usados, nada recarg
   - `titulo` como pregunta ("¿Duplicar el presupuesto?"), `mensaje` con qué pasa en concreto (y si no se puede deshacer), `accion` con el verbo del botón ("Duplicar", "Enviar"). `peligro: true` si borra, rechaza, pausa o no tiene vuelta atrás.
   - No hace falta para guardar un formulario, navegar, ver o descargar, ni cuando la acción ya abre su propio modal de confirmación (emitir, anular recibo, crear proyecto, pasar a producción).
   - Si se repiten en un módulo, juntar los textos en un archivo (ej.: `pages/presupuestos/confirmaciones.ts`).
+- **Guías de uso** (`src/guias/` + `components/Guias.tsx`): cada pantalla y cada modal con algo para completar tiene un tutorial paso a paso. Se abre solo la primera vez que se entra a la pantalla (por usuario y dispositivo, `localStorage` `faktia.guias.<usuarioId>`) y siempre con "¿Cómo se usa?" de la barra de arriba, o el "?" del encabezado del modal.
+  - **Pantalla, pestaña o modal nuevo: agregarle su guía** en `trabajo.ts`, `cobranzas.ts`, `configuracion.ts`, `inicio.ts` o `modales.ts` (estos se reconocen por su título). El orden importa: gana la primera que coincide.
+  - Cada paso marca una parte de la pantalla **por su texto visible** (`tarjeta('Plan de pagos')`, `campo('Importe')`, `boton('Guardar')`). **Si se cambia el nombre de una tarjeta, un campo o un botón, cambiarlo también en su guía**: un paso que no encuentra su parte se saltea sin avisar.
+  - Textos: una o dos frases, como se lo explicarías a alguien al lado. Sin jerga; si un término de la pantalla es difícil, decir qué es. No asumir el género de "obra/proyecto" (usar "trabajo" o "cada …").
 - `MarcoPublico`: pantallas sin sesión (fondo fiordo, card blanca con el logo y el tagline "Facturar no debería ser un trámite.").
 
 ## Layout y criterios de pantalla

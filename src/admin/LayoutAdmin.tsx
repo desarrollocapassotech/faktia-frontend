@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Building2, LogOut, Menu, X } from 'lucide-react';
+import { BotonGuia, Guias } from '@/components/Guias';
 import { Cargando, ID_BARRA_MIGAS } from '@/components/ui';
 import { useAdmin } from './contexto';
 
@@ -64,6 +65,7 @@ export function LayoutAdmin() {
           <div className="mx-auto flex min-h-12 w-full max-w-[var(--fk-ancho-contenido)] items-center gap-3 px-4 py-2 md:px-8 lg:min-h-16 lg:px-10">
             <div id={ID_BARRA_MIGAS} className="min-w-0 empty:hidden" />
             <div className="flex-1" />
+            <BotonGuia className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-fk px-3 text-sm font-medium text-fk-gris-texto transition-colors hover:bg-fk-niebla hover:text-fk-fiordo" />
             <span className="hidden truncate text-sm text-fk-gris-texto sm:inline">{administrador?.nombre ?? administrador?.email}</span>
             <button
               type="button"
@@ -80,6 +82,7 @@ export function LayoutAdmin() {
           <Outlet />
         </main>
       </div>
+      <Guias usuarioId={administrador?.id} />
     </div>
   );
 }

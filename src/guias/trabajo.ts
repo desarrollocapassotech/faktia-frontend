@@ -1,0 +1,150 @@
+import { boton, campo, contenedorDe, css, dentroDe, filtros, nombrado, pestanaElegida, primero, tabla, tarjeta } from './localizar';
+import type { GuiaPantalla } from './tipos';
+
+const guiaListado = (ruta: string): GuiaPantalla => ({
+  id: 'listado',
+  ruta,
+  pasos: () => [
+    { titulo: 'Una lista de materiales', texto: 'Anotás qué hace falta y cuánto. Después la sacás en PDF para pedir precio o comprar.' },
+    { titulo: 'Para qué es', texto: 'Ponele un título y, si querés, decí para qué trabajo es.', en: tarjeta('Datos') },
+    { titulo: 'Qué se ve en el PDF', texto: 'Para pedir precio, elegí sin precios. Para mostrarle al cliente, elegí los de venta.', en: campo('Precios que muestra') },
+    { titulo: 'Los materiales', texto: 'En cada renglón va cuánto y qué. Elegilo del catálogo o escribilo a mano.', en: tarjeta('Renglones') },
+    { titulo: 'Agregar otro', texto: 'Tocá acá por cada material que falte.', en: boton('Agregar renglón') },
+    { titulo: 'Guardar', texto: 'Cuando esté lista, tocá acá.', en: primero(boton('Guardar listado'), boton('Guardar cambios')) },
+    { titulo: 'El PDF', texto: 'Tocá acá para verlo, imprimirlo o mandarlo.', en: boton('Ver PDF') },
+  ],
+});
+
+/** Obras (o como las llame la empresa), presupuestos y materiales. */
+export const GUIAS_TRABAJO: GuiaPantalla[] = [
+  {
+    id: 'proyectos',
+    ruta: '/proyectos',
+    pasos: (e) => [
+      { titulo: e.etiquetaPlural, texto: `Acá está cada ${e.etiquetaMin} con lo que acordaste, lo que te pagaron y lo que falta.` },
+      { titulo: 'Agregar', texto: 'Tocá acá para cargar un trabajo: de quién es, cuánto acordaste y cómo te van a pagar.', en: boton(`Nueva ${e.etiquetaMin}`) },
+      { titulo: 'Elegir cuáles ver', texto: 'Podés ver lo que está en curso, lo terminado o todo.', en: filtros('Estado') },
+      { titulo: 'Buscar', texto: 'Escribí el nombre, el lugar o el cliente. La lista se achica sola.', en: nombrado('Buscar por') },
+      { titulo: 'La lista', texto: 'Tocá un renglón para entrar. Ahí ves todo, hasta lo que falta cobrar.', en: tabla },
+    ],
+  },
+  {
+    id: 'proyecto-nuevo',
+    ruta: '/proyectos/nuevo',
+    pasos: (e) => [
+      { titulo: 'Cargar un trabajo', texto: 'Son dos partes: de quién es y cuánta plata acordaste.' },
+      { titulo: 'El cliente', texto: 'Elegilo de la lista. Si no está, lo cargás acá mismo con el botón Nuevo.', en: campo('Cliente') },
+      { titulo: 'El nombre', texto: 'Poné uno que reconozcas fácil. Por ejemplo: "Techo de Juan".', en: campo('Nombre') },
+      { titulo: 'La moneda', texto: 'Elegí si lo acordaste en pesos o en dólares.', en: campo('Moneda') },
+      { titulo: 'Cuánto acordaste', texto: 'Poné el precio total del trabajo.', en: campo('Monto acordado') },
+      { titulo: 'En cuántas partes te pagan', texto: 'Si te pagan por partes, armalas acá: el anticipo, un avance y el final. Si no, dejalo como está.', en: tarjeta('Monto acordado') },
+      { titulo: 'Guardar', texto: 'Cuando esté todo, tocá acá.', en: boton(`Crear ${e.etiquetaMin}`) },
+    ],
+  },
+  {
+    id: 'proyecto',
+    ruta: '/proyectos/:id',
+    pasos: () => [
+      { titulo: 'La plata de este trabajo', texto: 'Acá ves lo que acordaste, lo que te pagaron y lo que falta.' },
+      { titulo: 'Acordado', texto: 'Es el precio total del trabajo.', en: tarjeta('Acordado') },
+      { titulo: 'Cobrado', texto: 'Es lo que ya te pagaron.', en: tarjeta('Cobrado') },
+      { titulo: 'Falta cobrar', texto: 'Es lo que todavía te deben. Si hay algo atrasado, aparece en rojo.', en: tarjeta('Falta cobrar') },
+      { titulo: 'Cuando te pagan', texto: 'Tocá acá cada vez que el cliente te da plata. Es el botón que más vas a usar.', en: boton('Registrar entrega') },
+      { titulo: 'El plan de pagos', texto: 'Son las partes en que te van a pagar. Se van marcando solas a medida que cobrás.', en: tarjeta('Plan de pagos') },
+      { titulo: 'Certificar', texto: 'Cuando avanzaste con una parte del trabajo, marcalo acá. Desde ahí ya la podés cobrar.', en: boton('Certificar') },
+      { titulo: 'Trabajos de más', texto: 'Si el cliente pidió algo que no estaba en el precio, tocá Adicional. Se suma a lo que te debe.', en: tarjeta('Adicionales y facturas') },
+      { titulo: 'Los pagos', texto: 'Acá queda cada pago, con su fecha y su recibo.', en: tarjeta('Entregas') },
+      { titulo: 'Más opciones', texto: 'En los tres puntitos está lo que se usa poco, como cambiar los datos.', en: boton('Más opciones') },
+    ],
+  },
+  {
+    id: 'presupuestos',
+    ruta: '/presupuestos',
+    pasos: () => [
+      { titulo: 'Los presupuestos', texto: 'Acá están todos los precios que pasaste y en qué quedó cada uno.' },
+      { titulo: 'Hacer uno nuevo', texto: 'Tocá acá para armar un presupuesto.', en: boton('Nuevo presupuesto') },
+      { titulo: 'La biblioteca', texto: 'Guardá ahí los trabajos que repetís siempre, así no los escribís de nuevo.', en: boton('Biblioteca') },
+      { titulo: 'En qué quedaron', texto: 'Borrador: todavía no lo mandaste. Enviado: esperás respuesta. Aceptado: te dijeron que sí.', en: filtros('Estado') },
+      { titulo: 'Buscar', texto: 'Escribí el cliente, el trabajo o el número.', en: nombrado('Buscar por') },
+      { titulo: 'La lista', texto: 'Tocá un renglón para abrirlo.', en: tabla },
+    ],
+  },
+  {
+    id: 'presupuesto-nuevo',
+    ruta: '/presupuestos/nuevo',
+    pasos: () => [
+      { titulo: 'Armar un presupuesto', texto: 'Completás de arriba hacia abajo y guardás. Al final te queda un PDF para mandar.' },
+      { titulo: 'Para quién es', texto: 'Elegí el cliente y escribí qué trabajo es.', en: tarjeta('Cliente y trabajo') },
+      { titulo: 'Hasta cuándo vale', texto: 'La fecha ya viene puesta. Pasado ese día, el presupuesto queda vencido.', en: campo('Válido hasta') },
+      { titulo: 'Cómo poner el precio', texto: 'Por ítem: un precio por cada trabajo. Total global: un solo precio por todo. Por superficie: por metro cuadrado.', en: nombrado('Forma de cotizar') },
+      { titulo: 'Qué vas a hacer', texto: 'Escribí el trabajo como se lo explicarías al cliente.', en: nombrado('Ítem 1') },
+      { titulo: 'Agregar otro trabajo', texto: 'Cada cosa que vas a hacer va en un ítem aparte.', en: boton('Agregar ítem') },
+      { titulo: 'Usar lo que ya tenés guardado', texto: 'Trae trabajos de tu biblioteca ya escritos.', en: boton('Agregar de la biblioteca') },
+      { titulo: 'El IVA y el total', texto: 'Elegí qué decir del IVA y revisá el total.', en: tarjeta('IVA y total') },
+      { titulo: 'Las condiciones', texto: 'Marcá las que quieras que salgan, como la forma de pago o cuánto vas a tardar.', en: tarjeta('Observaciones') },
+      { titulo: 'Guardar', texto: 'Tocá acá. Después vas a poder ver el PDF y mandarlo.', en: boton('Guardar presupuesto') },
+    ],
+  },
+  {
+    id: 'presupuesto-biblioteca',
+    ruta: '/presupuestos/biblioteca',
+    pasos: () => [
+      { titulo: 'Tu biblioteca', texto: 'Acá guardás lo que repetís en todos los presupuestos. Lo escribís una vez y lo usás siempre.' },
+      { titulo: 'Empezar con ejemplos', texto: 'Este botón carga textos ya hechos para que no arranques de cero.', en: boton('Cargar la biblioteca inicial') },
+      { titulo: 'Dos partes', texto: 'Los ítems son trabajos que hacés seguido. Las observaciones son condiciones, como la forma de pago.', en: nombrado('Biblioteca') },
+      { titulo: 'Agregar un trabajo', texto: 'Tocá acá, ponele un nombre y escribí en qué consiste.', en: boton('Nuevo ítem') },
+      { titulo: 'Agregar una condición', texto: 'Tocá acá y escribila. Después la marcás en cada presupuesto.', en: boton('Nueva observación') },
+      { titulo: 'Cambiar algo', texto: 'Tocá el lápiz. Los presupuestos que ya hiciste quedan igual.', en: boton('Editar') },
+    ],
+  },
+  {
+    id: 'presupuesto',
+    ruta: '/presupuestos/:id',
+    pasos: (e) => [
+      { titulo: 'Tu presupuesto', texto: 'Desde acá lo mirás, lo mandás y anotás qué te contestó el cliente.' },
+      { titulo: 'Verlo', texto: 'Así lo va a recibir el cliente. Miralo antes de mandarlo.', en: boton('Ver PDF') },
+      { titulo: 'Mandarlo', texto: 'Lo mandás por WhatsApp o por email.', en: boton('Compartir') },
+      { titulo: 'Ya lo mandaste', texto: 'Tocá acá para acordarte de que estás esperando respuesta.', en: boton('Marcar como enviado') },
+      { titulo: 'Te dijo que sí', texto: 'Tocá Aceptado.', en: boton('Aceptado') },
+      { titulo: 'Te dijo que no', texto: 'Tocá Rechazado. No se borra: queda guardado.', en: boton('Rechazado') },
+      { titulo: 'Empezar el trabajo', texto: 'Con esto seguís los pagos. El precio y el cliente pasan solos.', en: boton(`Crear ${e.etiquetaMin}`) },
+      { titulo: 'Ver el trabajo', texto: 'Te lleva a los pagos de este presupuesto.', en: boton(`Ver ${e.etiquetaMin}`) },
+      { titulo: 'Hacer uno parecido', texto: 'Crea una copia para cambiarle lo que quieras.', en: boton('Duplicar') },
+      { titulo: 'Si cambiaste algo', texto: 'Guardá los cambios antes de mandarlo.', en: boton('Guardar cambios') },
+    ],
+  },
+  {
+    id: 'materiales-catalogo',
+    ruta: '/materiales',
+    cuando: () => pestanaElegida('Catálogo'),
+    pasos: () => [
+      { titulo: 'El catálogo', texto: 'Son los materiales que usás, con su precio. Se cargan una vez y después los elegís de la lista.' },
+      { titulo: 'Agregar un material', texto: 'Tocá acá. Ponele nombre, en qué se mide y cuánto sale.', en: boton('Nuevo material') },
+      { titulo: 'Buscar', texto: 'Escribí una parte del nombre.', en: css('input[type="search"]') },
+      { titulo: 'Cambiar un precio', texto: 'Tocá el lápiz del material que quieras cambiar.', en: dentroDe(tarjeta('Catálogo'), boton('Editar')) },
+      { titulo: 'Los que ya no usás', texto: 'No se borran: los seguís teniendo acá por si los necesitás.', en: primero(campo('Ver desactivados'), boton('Filtrar')) },
+    ],
+  },
+  {
+    id: 'materiales-proveedores',
+    ruta: '/materiales',
+    cuando: () => pestanaElegida('Proveedores'),
+    pasos: () => [
+      { titulo: 'Los proveedores', texto: 'Son los negocios donde comprás. Acá tenés sus datos a mano.' },
+      { titulo: 'Agregar uno', texto: 'Tocá acá. Con el nombre alcanza; el resto lo completás cuando quieras.', en: boton('Nuevo proveedor') },
+      { titulo: 'La lista', texto: 'Con el lápiz cambiás los datos.', en: tabla },
+    ],
+  },
+  {
+    id: 'materiales-listados',
+    ruta: '/materiales',
+    pasos: () => [
+      { titulo: 'Los materiales', texto: 'Acá armás la lista de lo que hay que comprar para un trabajo.' },
+      { titulo: 'Las tres partes', texto: 'Listados: lo que hay que comprar. Catálogo: tus materiales con precio. Proveedores: dónde comprás.', en: nombrado('Materiales') },
+      { titulo: 'Hacer una lista', texto: 'Tocá acá para armar una nueva.', en: boton('Nuevo listado') },
+      { titulo: 'Tus listas', texto: 'Tocá una para abrirla, cambiarla o sacar el PDF.', en: primero(tabla, contenedorDe(css('section li'))) },
+    ],
+  },
+  guiaListado('/materiales/listados/nuevo'),
+  guiaListado('/materiales/listados/:id'),
+];

@@ -16,6 +16,8 @@ import {
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, CircleHelp, Ellipsis, Eye, EyeOff, FlaskConical, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
+import { guiaDeModal } from '@/guias';
+import { abrirGuia } from '@/guias/estado';
 import { ApiError } from '@/lib/api';
 import { useCargadorEsquina, useRegistroCargador } from '@/lib/cargador';
 import type { Estado, Tono } from '@/lib/formato';
@@ -1094,6 +1096,7 @@ export function Modal({
   ancho?: keyof typeof ANCHOS_MODAL;
 }) {
   if (!abierto) return null;
+  const guia = guiaDeModal(titulo);
   // El portal saca el modal del DOM del formulario de la página, pero los eventos de React
   // siguen subiendo por el árbol de componentes: sin cortar el submit, enviar un formulario
   // del modal (ej.: alta de cliente) también enviaría el de la página que lo abrió.
@@ -1117,7 +1120,21 @@ export function Modal({
         {/* Manija de la hoja inferior (solo celular). */}
         <span className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-fk-badge bg-fk-borde sm:hidden" aria-hidden />
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-fk-borde py-2 pr-2 pl-4 sm:py-3 sm:pr-3 sm:pl-6">
-          <h2 className="fk-subtitulo min-w-0 truncate">{titulo}</h2>
+          <h2 className="fk-subtitulo min-w-0 flex-1 truncate">{titulo}</h2>
+          {guia && (
+            <button
+              type="button"
+              onClick={(e) => {
+                const raiz = e.currentTarget.closest<HTMLElement>('[role="dialog"]');
+                if (raiz) abrirGuia({ guia, raiz, sola: false });
+              }}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-grafito"
+              aria-label="¿Cómo se usa?"
+              title="¿Cómo se usa?"
+            >
+              <CircleHelp className="h-5 w-5" strokeWidth={1.75} aria-hidden />
+            </button>
+          )}
           <button
             type="button"
             onClick={onCerrar}

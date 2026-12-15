@@ -1,0 +1,214 @@
+import { boton, campo, css, primero } from './localizar';
+import type { GuiaModal, PasoGuia } from './tipos';
+
+const enviar = css('button[type="submit"]');
+const guardar: PasoGuia = { titulo: 'Guardar', texto: 'Cuando esté, tocá acá.', en: enviar };
+const buscador = css('input[type="search"]');
+
+/** Los modales con algo para completar. Los que solo confirman ya dicen qué va a pasar. */
+export const GUIAS_MODALES: GuiaModal[] = [
+  {
+    id: 'modal-entrega',
+    modal: /^Registrar entrega$/,
+    pasos: () => [
+      { titulo: 'Anotar un pago', texto: 'Cargá acá la plata que te dio el cliente.' },
+      { titulo: 'Cuándo', texto: 'El día que te pagó.', en: campo('Fecha') },
+      { titulo: 'Cómo te pagó', texto: 'Efectivo, transferencia, cheque.', en: campo('Medio de pago') },
+      { titulo: 'En qué moneda', texto: 'Pesos o dólares, según lo que te dio.', en: campo('Moneda') },
+      { titulo: 'Cuánto', texto: 'La plata que recibiste.', en: campo('Importe') },
+      { titulo: 'A cuánto tomaron el dólar', texto: 'Te pagó en otra moneda: poné el valor del dólar que usaron.', en: campo('Tipo de cambio') },
+      { titulo: 'El recibo', texto: 'Dejalo marcado para que se haga solo. Sacalo si es un pago viejo.', en: campo('Generar el recibo') },
+      { titulo: 'Listo', texto: 'Tocá acá y queda anotado.', en: enviar },
+    ],
+  },
+  {
+    id: 'modal-certificar',
+    modal: /^Certificar avance$/,
+    pasos: () => [
+      { titulo: 'Avanzaste con una parte', texto: 'Cuando la marcás acá, ya se la podés cobrar al cliente.' },
+      { titulo: 'Qué hiciste', texto: 'Escribilo corto. Por ejemplo: "Estructura terminada".', en: campo('Descripción del avance') },
+      { titulo: 'Cuánto de esa parte', texto: 'Si la terminaste toda, es 100. Si hiciste la mitad, 50.', en: campo('% del hito') },
+      { titulo: 'Cuánta plata es', texto: 'Lo que le vas a cobrar por este avance.', en: campo('Importe') },
+      { titulo: 'Hasta cuándo puede pagar', texto: 'Pasado ese día te aparece como atrasado.', en: campo('Vencimiento') },
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-adicional',
+    modal: /^Agregar adicional$/,
+    pasos: () => [
+      { titulo: 'Un trabajo de más', texto: 'Es para lo que el cliente pidió después y no estaba en el precio.' },
+      { titulo: 'Qué es', texto: 'Por ejemplo: "Portón extra".', en: campo('Concepto') },
+      { titulo: 'Cuánto sale', texto: 'Se suma a lo que te debe.', en: campo('Importe') },
+      { titulo: 'Hasta cuándo puede pagar', texto: 'Si no tiene fecha, dejalo vacío.', en: campo('Vencimiento') },
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-plan',
+    modal: /^Monto acordado y plan de pagos$/,
+    pasos: () => [
+      { titulo: 'El precio y los pagos', texto: 'Cuánto acordaste y en cuántas partes te lo van a pagar.' },
+      { titulo: 'El total', texto: 'El precio de todo el trabajo.', en: campo('Monto acordado') },
+      { titulo: 'Agregar una parte', texto: 'Un hito es una parte del pago. Entre todos tienen que dar el total.', en: boton('Agregar hito') },
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-datos-proyecto',
+    modal: /^Editar datos$/,
+    pasos: () => [
+      { titulo: 'Cambiar los datos', texto: 'Corregí lo que haga falta de este trabajo.' },
+      { titulo: 'En qué está', texto: 'Cuando termines, ponelo como finalizado. Si todavía te deben, la deuda sigue.', en: campo('Estado') },
+      { titulo: 'El IVA', texto: 'Elegí si al precio se le suma el IVA o si ya está incluido.', en: campo('IVA') },
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-elegir-proyecto',
+    modal: /^¿De qué /,
+    pasos: (e) => [
+      { titulo: '¿Quién te pagó?', texto: `Elegí de qué ${e.etiquetaMin} es la plata.` },
+      { titulo: 'Buscar', texto: 'Si la lista es larga, escribí el nombre o el cliente.', en: buscador },
+      { titulo: 'Elegir', texto: 'Tocá un renglón y pasás a cargar el pago.', en: css('ul') },
+    ],
+  },
+  {
+    id: 'modal-crear-proyecto',
+    modal: /^Crear /,
+    pasos: () => [
+      { titulo: 'Empezar el trabajo', texto: 'El cliente y el precio ya vienen del presupuesto.' },
+      { titulo: 'El nombre', texto: 'Poné uno que reconozcas fácil.', en: campo('Nombre') },
+      { titulo: 'Si te pagan por partes', texto: 'Agregá un hito por cada pago: el anticipo, un avance, el final. Si no, queda un solo pago.', en: boton('Agregar hito') },
+      { titulo: 'Listo', texto: 'Tocá acá y ya podés anotar los pagos.', en: boton('Crear') },
+    ],
+  },
+  {
+    id: 'modal-biblioteca',
+    modal: /^Agregar de la biblioteca$/,
+    pasos: () => [
+      { titulo: 'Tus trabajos guardados', texto: 'Marcá los que quieras sumar al presupuesto.' },
+      { titulo: 'Buscar', texto: 'Escribí una parte del nombre.', en: buscador },
+      { titulo: 'Marcar', texto: 'Podés elegir varios juntos. Después les cambiás lo que quieras.', en: css('ul') },
+      { titulo: 'Sumarlos', texto: 'Tocá acá y aparecen en el presupuesto.', en: boton('Agregar') },
+    ],
+  },
+  {
+    id: 'modal-compartir',
+    modal: /^Compartir /,
+    pasos: () => [
+      { titulo: 'Mandárselo al cliente', texto: 'Elegí por dónde: WhatsApp o email.' },
+      { titulo: 'Por WhatsApp', texto: 'Tocá acá y elegí el contacto.', en: boton('Compartir por WhatsApp') },
+      { titulo: 'Por email', texto: 'Escribí el correo del cliente. Le llega con el PDF.', en: campo('Para') },
+      { titulo: 'Enviar', texto: 'Antes de mandarlo te preguntamos si estás de acuerdo.', en: boton('Enviar por email') },
+    ],
+  },
+  {
+    id: 'modal-item',
+    modal: /^(Nuevo|Editar) ítem$/,
+    pasos: () => [
+      { titulo: 'Un trabajo que repetís', texto: 'Lo escribís una vez y lo usás en todos los presupuestos.' },
+      { titulo: 'El título', texto: 'Cómo lo vas a encontrar. Por ejemplo: "Portón corredizo".', en: campo('Título') },
+      { titulo: 'La categoría', texto: 'Sirve para tenerlos ordenados. Si no querés, dejala vacía.', en: campo('Categoría') },
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-observacion',
+    modal: /^(Nueva|Editar) observación$/,
+    pasos: () => [
+      { titulo: 'Una condición', texto: 'Algo que aclarás siempre, como la forma de pago o cuánto tardás.' },
+      { titulo: 'Si cambia cada vez', texto: 'Donde va el dato que cambia, escribí {valor}. Por ejemplo: "Plazo de obra: {valor}".' },
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-movimiento',
+    modal: /^(Movimiento manual|Editar movimiento)$/,
+    pasos: () => [
+      { titulo: 'Anotar a mano', texto: 'Para una deuda vieja o un ajuste que no tiene factura ni recibo.' },
+      { titulo: '¿Suma o resta?', texto: 'Debe: el cliente te debe más. Haber: te debe menos, porque pagó.', en: campo('Tipo') },
+      { titulo: 'Qué es', texto: 'Por ejemplo: "Saldo anterior".', en: campo('Concepto') },
+      { titulo: 'Cuánto', texto: 'La plata de este movimiento.', en: campo('Importe') },
+      { titulo: 'Hasta cuándo puede pagar', texto: 'Si no tiene fecha, dejalo vacío.', en: campo('Vencimiento') },
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-imputar',
+    modal: /^(Imputar cobro|Aplicar un cobro)$/,
+    pasos: () => [
+      { titulo: 'Qué está pagando', texto: 'Acá unís un pago con la deuda que cancela.' },
+      { titulo: 'Elegir', texto: 'Marcá el que corresponde.', en: css('ul') },
+      { titulo: 'Cuánto', texto: 'Si paga solo una parte, poné cuánto.', en: campo('Importe a imputar') },
+    ],
+  },
+  {
+    id: 'modal-vencimiento',
+    modal: /^Vencimiento de /,
+    pasos: () => [
+      { titulo: 'Cambiar la fecha', texto: 'Es hasta cuándo tiene para pagarte.' },
+      { titulo: 'La fecha', texto: 'Si la dejás vacía, nunca figura como atrasado.', en: campo('Vence el') },
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-cliente',
+    modal: /^(Nuevo|Editar) cliente$/,
+    pasos: () => [
+      { titulo: 'Los datos del cliente', texto: 'Se cargan una sola vez.' },
+      { titulo: 'El documento', texto: 'Elegí CUIT o DNI y escribí el número.', en: campo('Tipo de documento') },
+      { titulo: 'Completar solo', texto: 'Buscamos el nombre y los datos por vos.', en: boton('Buscar en padrón') },
+      { titulo: 'El nombre', texto: 'El de la persona o la empresa.', en: campo('Razón social') },
+      { titulo: 'El IVA', texto: 'Si es una persona común, elegí Consumidor final.', en: campo('Condición frente al IVA') },
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-material',
+    modal: /^(Nuevo|Editar) material$/,
+    pasos: () => [
+      { titulo: 'Un material', texto: 'Lo cargás una vez y después lo elegís de la lista.' },
+      { titulo: 'El nombre', texto: 'Con la medida, así no lo confundís. Por ejemplo: "Caño 40 x 40".', en: campo('Nombre') },
+      { titulo: 'En qué se mide', texto: 'Barras, metros, unidades.', en: campo('Unidad') },
+      { titulo: 'Cuánto te sale', texto: 'Lo que pagás vos.', en: campo('Precio de costo') },
+      { titulo: 'A cuánto lo vendés', texto: 'Lo que le cobrás al cliente.', en: campo('Precio de venta') },
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-proveedor',
+    modal: /^(Nuevo|Editar) proveedor$/,
+    pasos: () => [
+      { titulo: 'Un proveedor', texto: 'Los datos del negocio donde comprás.' },
+      { titulo: 'El nombre', texto: 'Con esto ya alcanza. El resto es por si lo querés tener a mano.', en: campo('Nombre o razón social') },
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-emitir',
+    modal: /^Emitir /,
+    pasos: () => [
+      { titulo: 'El último paso', texto: 'Al emitir, se manda a ARCA y pasa a ser oficial.' },
+      { titulo: 'Emitir', texto: 'Tocá acá si está todo bien. Después no se puede cambiar ni borrar.', en: primero(boton('Emitir'), boton('Reintentar')) },
+    ],
+  },
+  {
+    id: 'modal-nota',
+    modal: /^Nueva nota de /i,
+    pasos: () => [
+      { titulo: 'Corregir una factura', texto: 'Como no se puede cambiar, se hace una nota. La de crédito resta y la de débito suma.' },
+      { titulo: 'Por qué', texto: 'Escribí el motivo. Por ejemplo: "Error en el precio".', en: campo('Motivo') },
+      { titulo: 'Crear', texto: 'Queda como borrador: la revisás antes de emitirla.', en: enviar },
+    ],
+  },
+  {
+    id: 'modal-usuario',
+    modal: /^Agregar usuario$/,
+    pasos: () => [
+      { titulo: 'Darle acceso a alguien', texto: 'Al crearlo te mostramos una contraseña para pasarle.' },
+      { titulo: 'Su email', texto: 'Con este email va a entrar.', en: campo('Email') },
+      { titulo: 'Crear', texto: 'Copiá la contraseña que aparece: se ve una sola vez.', en: boton('Crear usuario') },
+    ],
+  },
+];
