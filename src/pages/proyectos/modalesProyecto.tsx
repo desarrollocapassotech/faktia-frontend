@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { AlertaError, Aviso, Boton, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
+import { AccionesModal, AlertaError, Aviso, Boton, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
 import { dinero, ESTADOS_PROYECTO, hoy, MODOS_IVA, MODOS_IVA_AYUDA } from '@/lib/formato';
 import type { EstadoProyecto, HitoProyecto, ModoIvaProyecto, Moneda, ProyectoDetalle } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -21,14 +21,14 @@ function useAlGuardar(id: string, onCerrar: () => void) {
 
 function Pie({ onCerrar, cargando, texto, deshabilitado }: { onCerrar: () => void; cargando: boolean; texto: string; deshabilitado?: boolean }) {
   return (
-    <div className="flex justify-end gap-2 pt-2">
+    <AccionesModal>
       <Boton variante="terciario" onClick={onCerrar}>
         Cancelar
       </Boton>
       <Boton type="submit" cargando={cargando} disabled={deshabilitado}>
         {texto}
       </Boton>
-    </div>
+    </AccionesModal>
   );
 }
 

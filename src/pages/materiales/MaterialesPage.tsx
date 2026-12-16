@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ClipboardList, Package, Pencil, Plus, Trash2, Truck } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoTabla } from '@/components/Esqueletos';
-import { AlertaError, Boton, BotonIcono, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EntradaNumero, Etiqueta, Modal, Selector, Tarjeta, Vacio, FiltrosMovil } from '@/components/ui';
+import { AccionesModal, AlertaError, Boton, BotonIcono, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EntradaNumero, Etiqueta, Modal, Selector, Tarjeta, Vacio, FiltrosMovil } from '@/components/ui';
 import { dinero, fecha, fechaHora, saldosTexto, UNIDADES_MATERIAL } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { ListadoResumen, Material, Moneda, Proveedor } from '@/lib/tipos';
@@ -282,7 +282,7 @@ function MaterialModal({ material, onCerrar }: { material: Material | null; onCe
           </label>
         )}
         <AlertaError error={guardar.error ?? eliminar.error} />
-        <div className="flex justify-between gap-2">
+        <AccionesModal className="justify-between">
           {material ? (
             <Boton variante="destructivo" onClick={async () => (await confirmar({ titulo: '¿Borrar el material?', mensaje: 'Sale del catálogo y no se puede recuperar. Los listados que ya lo usan no cambian.', accion: 'Borrar', peligro: true })) && eliminar.mutate()} cargando={eliminar.isPending}>
               <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />
@@ -299,7 +299,7 @@ function MaterialModal({ material, onCerrar }: { material: Material | null; onCe
               Guardar
             </Boton>
           </div>
-        </div>
+        </AccionesModal>
       </form>
     </Modal>
   );
@@ -422,7 +422,7 @@ function ProveedorModal({ proveedor, onCerrar }: { proveedor: Proveedor | null; 
           </label>
         )}
         <AlertaError error={guardar.error ?? eliminar.error} />
-        <div className="flex justify-between gap-2">
+        <AccionesModal className="justify-between">
           {proveedor ? (
             <Boton variante="destructivo" onClick={async () => (await confirmar({ titulo: '¿Borrar el proveedor?', mensaje: 'Se borra y no se puede recuperar.', accion: 'Borrar', peligro: true })) && eliminar.mutate()} cargando={eliminar.isPending}>
               Borrar
@@ -438,7 +438,7 @@ function ProveedorModal({ proveedor, onCerrar }: { proveedor: Proveedor | null; 
               Guardar
             </Boton>
           </div>
-        </div>
+        </AccionesModal>
       </form>
     </Modal>
   );

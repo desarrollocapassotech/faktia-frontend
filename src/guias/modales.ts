@@ -84,16 +84,6 @@ export const GUIAS_MODALES: GuiaModal[] = [
     ],
   },
   {
-    id: 'modal-biblioteca',
-    modal: /^Agregar de la biblioteca$/,
-    pasos: () => [
-      { titulo: 'Tus trabajos guardados', texto: 'Marcá los que quieras sumar al presupuesto.' },
-      { titulo: 'Buscar', texto: 'Escribí una parte del nombre.', en: buscador },
-      { titulo: 'Marcar', texto: 'Podés elegir varios juntos. Después les cambiás lo que quieras.', en: css('ul') },
-      { titulo: 'Sumarlos', texto: 'Tocá acá y aparecen en el presupuesto.', en: boton('Agregar') },
-    ],
-  },
-  {
     id: 'modal-compartir',
     modal: /^Compartir /,
     pasos: () => [
@@ -108,9 +98,27 @@ export const GUIAS_MODALES: GuiaModal[] = [
     modal: /^(Nuevo|Editar) ítem$/,
     pasos: () => [
       { titulo: 'Un trabajo que repetís', texto: 'Lo escribís una vez y lo usás en todos los presupuestos.' },
-      { titulo: 'El título', texto: 'Cómo lo vas a encontrar. Por ejemplo: "Portón corredizo".', en: campo('Título') },
-      { titulo: 'La categoría', texto: 'Sirve para tenerlos ordenados. Si no querés, dejala vacía.', en: campo('Categoría') },
+      { titulo: 'La descripción', texto: 'Es lo que va a leer tu cliente en el presupuesto.' },
+      { titulo: 'El precio', texto: 'Lo que cobrás por cada uno. Si todavía no lo sabés, dejalo vacío.', en: campo('Importe unitario') },
       guardar,
+    ],
+  },
+  {
+    id: 'modal-items',
+    modal: /^Ítems guardados$/,
+    pasos: () => [
+      { titulo: 'Tus trabajos guardados', texto: 'Son los que te ofrecemos cuando escribís la descripción de un ítem. Lo que ya cargaste no se pierde.' },
+      { titulo: 'Agregar uno', texto: 'Tocá acá, escribí el trabajo y cuánto cobrás. Después aparece solo al escribirlo.', en: boton('Nuevo ítem') },
+      { titulo: 'Cambiar uno', texto: 'Tocá el lápiz. Los presupuestos que ya hiciste quedan igual.', en: boton('Editar') },
+    ],
+  },
+  {
+    id: 'modal-observaciones',
+    modal: /^Observaciones guardadas$/,
+    pasos: () => [
+      { titulo: 'Tus condiciones', texto: 'Son las que podés tildar en cada presupuesto. Lo que ya cargaste no se pierde.' },
+      { titulo: 'Agregar una', texto: 'Tocá acá y escribila. Queda tildada en este presupuesto.', en: boton('Nueva observación') },
+      { titulo: 'Cambiar una', texto: 'Tocá el lápiz. Los presupuestos ya guardados quedan igual.', en: boton('Editar') },
     ],
   },
   {

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Undo2 } from 'lucide-react';
-import { AlertaError, Boton, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
+import { AccionesModal, AlertaError, Boton, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
 import { dinero, fecha, hoy } from '@/lib/formato';
 import type { Moneda, MovimientoCc, TipoMovimientoCc } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -173,14 +173,14 @@ export function MovimientoModal({
         )}
 
         <AlertaError error={guardar.error} />
-        <div className="flex justify-end gap-2">
+        <AccionesModal>
           <Boton variante="terciario" onClick={onCerrar} disabled={guardar.isPending}>
             Cancelar
           </Boton>
           <Boton type="submit" variante="secundario" cargando={guardar.isPending} disabled={!importeValido || !concepto.trim()}>
             Guardar
           </Boton>
-        </div>
+        </AccionesModal>
       </form>
     </Modal>
   );
@@ -263,7 +263,7 @@ export function ImputarModal({ movimiento, movimientos, onCerrar }: { movimiento
           </>
         )}
         <AlertaError error={imputar.error} />
-        <div className="flex justify-end gap-2">
+        <AccionesModal>
           <Boton variante="terciario" onClick={onCerrar} disabled={imputar.isPending}>
             Cancelar
           </Boton>
@@ -275,7 +275,7 @@ export function ImputarModal({ movimiento, movimientos, onCerrar }: { movimiento
           >
             Imputar
           </Boton>
-        </div>
+        </AccionesModal>
       </form>
     </Modal>
   );
@@ -319,11 +319,11 @@ export function ImputacionesModal({ movimiento, onCerrar }: { movimiento: Movimi
           ))}
         </ul>
         <AlertaError error={deshacer.error} />
-        <div className="flex justify-end">
+        <AccionesModal>
           <Boton variante="terciario" onClick={onCerrar}>
             Cerrar
           </Boton>
-        </div>
+        </AccionesModal>
       </div>
     </Modal>
   );
@@ -355,14 +355,14 @@ export function VencimientoModal({ movimiento, onCerrar }: { movimiento: Movimie
           <Entrada type="date" value={vencimiento} min={movimiento.fecha} onChange={(e) => setVencimiento(e.target.value)} />
         </Campo>
         <AlertaError error={guardar.error} />
-        <div className="flex justify-end gap-2">
+        <AccionesModal>
           <Boton variante="terciario" onClick={onCerrar} disabled={guardar.isPending}>
             Cancelar
           </Boton>
           <Boton type="submit" variante="secundario" cargando={guardar.isPending}>
             Guardar
           </Boton>
-        </div>
+        </AccionesModal>
       </form>
     </Modal>
   );
@@ -389,14 +389,14 @@ export function EliminarMovimientoModal({ movimiento, onCerrar }: { movimiento: 
           <p className="text-fk-gris-texto">Sus imputaciones se deshacen: lo que cancelaba vuelve a quedar pendiente.</p>
         )}
         <AlertaError error={eliminar.error} />
-        <div className="flex justify-end gap-2">
+        <AccionesModal>
           <Boton variante="terciario" onClick={onCerrar} disabled={eliminar.isPending}>
             Cancelar
           </Boton>
           <Boton variante="destructivo" cargando={eliminar.isPending} onClick={async () => (await confirmar({ titulo: '¿Eliminar el movimiento?', mensaje: 'Se borra de la cuenta corriente y no se puede recuperar.', accion: 'Eliminar', peligro: true })) && eliminar.mutate()}>
             Eliminar
           </Boton>
-        </div>
+        </AccionesModal>
       </div>
     </Modal>
   );

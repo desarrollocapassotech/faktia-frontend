@@ -23,6 +23,8 @@ export interface GuiaPantalla extends Guia {
   ruta: string;
   /** Para las rutas con más de una pantalla (pestañas, pasos): si es esta la que se ve. */
   cuando?: () => boolean;
+  /** Pasos que solo se ven con el "?" de su tarjeta, sin sumarse al recorrido de la pantalla. */
+  deTarjetas?: (raiz: HTMLElement) => PasoGuia[];
 }
 
 export interface GuiaModal extends Guia {

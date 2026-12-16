@@ -25,7 +25,7 @@ import { useEmpresa, type Modulo } from '@/lib/modulos';
 import type { Certificado } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { BotonGuia, Guias } from './Guias';
-import { Aviso, Boton, Etiqueta, ID_BARRA_MIGAS, Modal } from './ui';
+import { AccionesModal, Aviso, Boton, Etiqueta, ID_BARRA_MIGAS, Modal } from '@/components/ui';
 
 /** `modulos`: el ítem se ve si la empresa tiene alguno de esos módulos habilitado. */
 type ItemNav = { a: string; texto: string; icono: LucideIcon; secundario?: boolean; modulos?: Modulo[]; fin?: boolean };
@@ -104,12 +104,12 @@ function AvisoConfiguracionPendiente() {
             ? 'Completá los datos de tu empresa y cargá el certificado de ARCA para facturar de verdad.'
             : 'Sin el certificado de ARCA, tus comprobantes salen sin validez fiscal.'}
         </p>
-        <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-center">
+        <AccionesModal className="justify-center self-stretch">
           <Boton variante="fantasma" onClick={ingresoVisto}>
             Más tarde
           </Boton>
           <Boton onClick={ir}>{faltanDatos ? 'Completar ahora' : 'Cargar certificado'}</Boton>
-        </div>
+        </AccionesModal>
       </div>
     </Modal>
   );

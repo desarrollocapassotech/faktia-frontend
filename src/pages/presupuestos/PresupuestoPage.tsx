@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, BookOpen, Calculator, Copy, FileText, Grid2x2, HardHat, List, Plus, Share2, Trash2, UserPlus, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, FileText, HardHat, Pencil, Plus, Share2, Trash2, UserPlus } from 'lucide-react';
 import { CompartirModal } from '@/components/CompartirModal';
 import { confirmarCambioEstado, confirmarDuplicado, confirmarEliminacion } from '@/pages/presupuestos/confirmaciones';
 import { EditorTexto, TextoFormato } from '@/components/EditorTexto';
 import { EsqueletoCampos, EsqueletoLista, EsqueletoPagina, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
+  AccionesModal,
   BarraAcciones,
   AlertaError,
   Aviso,
@@ -23,37 +24,54 @@ import {
   Tarjeta,
 } from '@/components/ui';
 import { useAnimarMovimiento } from '@/lib/animarMovimiento';
-import { comoHtml, dinero, escaparHtml, ESTADOS_PRESUPUESTO, hoy, IVA_PRESUPUESTO, textoObservacion, textoSinFormato } from '@/lib/formato';
+import { comoHtml, dinero, escaparHtml, ESTADOS_PRESUPUESTO, hoy, IVA_PRESUPUESTO, textoEnLinea, textoObservacion, textoSinFormato } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
-import type { Cliente, EstadoPresupuesto, FormaCotizar, ItemBiblioteca, IvaPresupuesto, Moneda, ObservacionCatalogo, PreferenciasEmpresa, Presupuesto, Superficie } from '@/lib/tipos';
+import type { Cliente, EstadoPresupuesto, ItemBiblioteca, IvaPresupuesto, Moneda, ObservacionCatalogo, PreferenciasEmpresa, Presupuesto } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { ClienteModal } from '@/pages/clientes/ClienteModal';
 import { EditorPlan } from '@/pages/proyectos/EditorPlan';
 import { hitosParaEnviar, sumaHitos, type HitoEditable } from '@/pages/proyectos/plan';
 import { toast } from '@/lib/toasts';
+import { ItemsModal } from './ItemsCatalogo';
+import { ObservacionesModal } from './ObservacionesCatalogo';
+import { itemsDePresupuesto, nuevoItem, resultadoMedidas, totalRenglon, type ItemForm } from './renglon';
 
-const FORMAS: Array<{ id: FormaCotizar; texto: string; ayuda: string; icono: LucideIcon }> = [
-  { id: 'POR_ITEM', texto: 'Por ítem', ayuda: 'Cada trabajo con su importe', icono: List },
-  { id: 'GLOBAL', texto: 'Total global', ayuda: 'Varios trabajos, un solo total', icono: Calculator },
-  { id: 'SUPERFICIE', texto: 'Por superficie', ayuda: 'Medidas y metros cuadrados', icono: Grid2x2 },
-];
 const ALICUOTAS = ['21', '10.5', '27', '5', '2.5', '0'];
 
-interface ItemForm {
-  clave: string;
-  cantidad: string;
-  descripcion: string;
-  importe: string;
-}
 interface ObservacionForm {
+  /** Id en el catálogo; sin id, es de un presupuesto guardado y ya no está ahí. */
+  id?: string;
   texto: string;
   valor: string;
   llevaValor: boolean;
   elegida: boolean;
+  /** Valor sugerido con el que vino: si no se tocó, sigue al del catálogo. */
+  sugerido: string;
 }
 
-let n = 0;
-const nuevoItem = (descripcion = ''): ItemForm => ({ clave: `i${++n}`, cantidad: '', descripcion, importe: '' });
+/**
+ * Las observaciones del formulario, al día con un catálogo que cambió: se conserva lo tildado y lo escrito,
+ * una editada toma su texto nuevo y una recién creada entra tildada si `tildarNuevas`. Una que se quitó
+ * queda solo si estaba tildada.
+ */
+function conCatalogo(actuales: ObservacionForm[], catalogo: ObservacionCatalogo[], tildarNuevas: boolean): ObservacionForm[] {
+  const usadas = new Set<ObservacionForm>();
+  const delCatalogo = catalogo.map((o) => {
+    const sugerido = o.valorSugerido ?? '';
+    const previa = actuales.find((x) => x.id === o.id) ?? actuales.find((x) => !x.id && x.texto === o.texto);
+    if (previa) usadas.add(previa);
+    return {
+      id: o.id,
+      texto: o.texto,
+      llevaValor: o.llevaValor,
+      elegida: previa ? previa.elegida : tildarNuevas,
+      valor: previa && previa.valor !== previa.sugerido ? previa.valor : sugerido,
+      sugerido,
+    };
+  });
+  const sueltas = actuales.filter((x) => !usadas.has(x) && x.elegida && !catalogo.some((o) => o.texto === x.texto));
+  return [...delCatalogo, ...sueltas.map((x) => ({ ...x, id: undefined }))];
+}
 
 function sumarDias(ymd: string, dias: number) {
   const d = new Date(`${ymd}T00:00:00Z`);
@@ -77,15 +95,10 @@ export function PresupuestoPage() {
         junto={Boolean(id)}
         acciones={id ? 2 : 0}
       >
-        <div className="grid gap-6 xl:grid-cols-2">
-          <EsqueletoTarjeta>
-            <EsqueletoCampos campos={4} />
-          </EsqueletoTarjeta>
-          <EsqueletoTarjeta>
-            <EsqueletoCampos campos={3} className="sm:grid-cols-3" />
-          </EsqueletoTarjeta>
-        </div>
-        <EsqueletoTarjeta>
+        <EsqueletoTarjeta titulo={false}>
+          <EsqueletoCampos campos={6} />
+        </EsqueletoTarjeta>
+        <EsqueletoTarjeta titulo={false}>
           <EsqueletoLista filas={3} />
         </EsqueletoTarjeta>
       </EsqueletoPagina>
@@ -111,41 +124,60 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
   const [titulo, setTitulo] = useState(presupuesto?.titulo ?? '');
   const [lugar, setLugar] = useState(presupuesto?.lugar ?? '');
   const [moneda, setMoneda] = useState<Moneda>(presupuesto?.moneda ?? 'ARS');
-  const [forma, setForma] = useState<FormaCotizar>(presupuesto?.formaCotizar ?? 'POR_ITEM');
-  const [superficie, setSuperficie] = useState<Superficie>(presupuesto?.superficie ?? {});
   const [importeGlobal, setImporteGlobal] = useState(presupuesto?.importeGlobal ?? '');
   const [ivaModo, setIvaModo] = useState<IvaPresupuesto>(presupuesto?.ivaModo ?? 'NO_INCLUYE');
   const [alicuota, setAlicuota] = useState(presupuesto?.alicuotaIva ?? '21');
-  const [items, setItems] = useState<ItemForm[]>(
-    presupuesto?.items.map((i) => ({ clave: i.id, cantidad: i.cantidad ?? '', descripcion: i.descripcion, importe: i.importe ?? '' })) ?? [nuevoItem()],
-  );
+  const [items, setItems] = useState<ItemForm[]>(() => (presupuesto ? itemsDePresupuesto(presupuesto) : [nuevoItem()]));
   const [observaciones, setObservaciones] = useState<ObservacionForm[]>(() => {
     const guardadas = presupuesto?.observaciones ?? [];
     const delCatalogo = catalogo.map((o) => {
       const g = guardadas.find((x) => x.texto === o.texto);
-      return { texto: o.texto, llevaValor: o.llevaValor, elegida: presupuesto ? Boolean(g) : o.porDefecto, valor: g?.valor ?? o.valorSugerido ?? '' };
+      const sugerido = o.valorSugerido ?? '';
+      return { id: o.id, texto: o.texto, llevaValor: o.llevaValor, elegida: presupuesto ? Boolean(g) : o.porDefecto, valor: g?.valor ?? sugerido, sugerido };
     });
-    const extras = guardadas.filter((g) => !catalogo.some((o) => o.texto === g.texto)).map((g) => ({ texto: g.texto, llevaValor: Boolean(g.valor), elegida: true, valor: g.valor ?? '' }));
+    const extras = guardadas.filter((g) => !catalogo.some((o) => o.texto === g.texto)).map((g) => ({ texto: g.texto, llevaValor: Boolean(g.valor), elegida: true, valor: g.valor ?? '', sugerido: '' }));
     return [...delCatalogo, ...extras];
   });
+  const [editarItems, setEditarItems] = useState(false);
+  const [editarObservaciones, setEditarObservaciones] = useState(false);
+  // El catálogo se puede cambiar desde acá mismo (ObservacionesModal) sin perder lo cargado.
+  const [catalogoVisto, setCatalogoVisto] = useState(catalogo);
+  if (editable && catalogo !== catalogoVisto) {
+    setCatalogoVisto(catalogo);
+    setObservaciones(conCatalogo(observaciones, catalogo, editarObservaciones));
+  }
   const [notas, setNotas] = useState(presupuesto?.notas ?? '');
-  const [biblioteca, setBiblioteca] = useState(false);
+  /** Con algún ítem con importe, el total es la suma; si ninguno tiene, se escribe un importe por todo. */
+  const conImportes = items.some((i) => totalRenglon(i) !== null);
+  /** Con el importe por todo ya escrito, los ítems no muestran sus importes. Al borrarlo, vuelven. */
+  const totalUnico = !conImportes && Number(importeGlobal) > 0;
+  const guardados = useQuery({ queryKey: ['presupuestos', 'biblioteca'], queryFn: () => pedir<ItemBiblioteca[]>('/presupuestos/biblioteca/items'), enabled: editable });
+  const sugerencias = useMemo(
+    () => (guardados.data ?? []).map((b) => ({ id: b.id, texto: textoEnLinea(b.descripcion), detalle: b.importeUnitario ? dinero(b.importeUnitario, b.moneda) : undefined })),
+    [guardados.data],
+  );
+  const cambiarItem = (clave: string, cambio: (i: ItemForm) => Partial<ItemForm>) => setItems((xs) => xs.map((x) => (x.clave === clave ? { ...x, ...cambio(x) } : x)));
+  const usarSugerencia = (clave: string, id: string) => {
+    const b = guardados.data?.find((x) => x.id === id);
+    if (!b) return;
+    // El importe guardado sirve solo si es de la misma moneda y no se está cotizando con un total único.
+    const importe = b.importeUnitario && b.moneda === moneda && !totalUnico ? b.importeUnitario : '';
+    cambiarItem(clave, (i) => ({ descripcion: b.descripcion, unitario: i.unitario || (i.totalFijo ? '' : importe) }));
+  };
   const [crearObra, setCrearObra] = useState(false);
   const [compartir, setCompartir] = useState(false);
+  /** Qué falta completar, al intentar guardar. */
+  const [falta, setFalta] = useState<string | null>(null);
   const [errorPdf, setErrorPdf] = useState<unknown>(null);
 
   useEffect(() => {
     if (!vencimientoTocado && fecha) setVencimiento(sumarDias(fecha, diasValidez));
   }, [fecha, vencimientoTocado, diasValidez]);
 
-  const m2 = Number(superficie.metrosCuadrados) || (Number(superficie.ancho) * Number(superficie.largo) || 0);
-  const subtotal = useMemo(() => {
-    if (forma === 'POR_ITEM') return items.reduce((s, i) => s + (Number(i.importe) || 0), 0);
-    if (forma === 'SUPERFICIE' && Number(superficie.precioMetroCuadrado)) return Math.round(m2 * Number(superficie.precioMetroCuadrado) * 100) / 100;
-    return Number(importeGlobal) || 0;
-  }, [forma, items, importeGlobal, superficie.precioMetroCuadrado, m2]);
-  // No se agrega un ítem nuevo mientras haya alguno sin descripción (o sin importe, al cotizar por ítem).
-  const hayIncompletos = items.some((i) => !i.descripcion.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim() || (forma === 'POR_ITEM' && !i.importe));
+  const subtotal = conImportes ? items.reduce((s, i) => s + (totalRenglon(i) ?? 0), 0) : Number(importeGlobal) || 0;
+  const sinDescripcion = (i: ItemForm) => !textoSinFormato(i.descripcion).trim();
+  // No se agrega un ítem nuevo mientras haya alguno sin descripción.
+  const hayIncompletos = items.some(sinDescripcion);
   const iva = ivaModo === 'DISCRIMINADO' ? Math.round(subtotal * Number(alicuota)) / 100 : 0;
 
   const body = () => ({
@@ -155,14 +187,18 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
     titulo: titulo.trim() || undefined,
     lugar: lugar.trim() || undefined,
     moneda,
-    formaCotizar: forma,
-    superficie: forma === 'SUPERFICIE' ? Object.fromEntries(Object.entries(superficie).filter(([, v]) => v)) : null,
-    importeGlobal: forma !== 'POR_ITEM' && importeGlobal ? Number(importeGlobal).toFixed(2) : null,
+    formaCotizar: conImportes ? 'POR_ITEM' : 'GLOBAL',
+    importeGlobal: !conImportes && importeGlobal ? Number(importeGlobal).toFixed(2) : null,
     ivaModo,
     alicuotaIva: alicuota,
     items: items
-      .filter((i) => i.descripcion.replace(/<[^>]*>/g, '').trim())
-      .map((i) => ({ cantidad: i.cantidad.trim() || undefined, descripcion: i.descripcion, importe: forma === 'POR_ITEM' && i.importe ? Number(i.importe).toFixed(2) : null })),
+      .filter((i) => !sinDescripcion(i))
+      .map((i) => ({
+        cantidad: i.cantidad.trim() || undefined,
+        descripcion: i.descripcion,
+        // El total del renglón lo calcula el backend; solo va el de un presupuesto viejo sin importe unitario.
+        ...(!conImportes ? {} : i.unitario !== '' ? { importeUnitario: Number(i.unitario).toFixed(2) } : { importe: i.totalFijo ?? null }),
+      })),
     observaciones: observaciones.filter((o) => o.elegida).map((o) => ({ texto: o.texto, ...(textoSinFormato(o.valor).trim() ? { valor: o.valor.trim() } : {}) })),
     notas: notas.replace(/<[^>]*>/g, '').trim() ? notas : undefined,
   });
@@ -226,10 +262,26 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
     }
   }
 
+  /** Avisa qué falta completar; true si ya se puede guardar o ver. */
+  function completo() {
+    const falta = items.some((i) => sinDescripcion(i) && totalRenglon(i) !== null)
+      ? 'Hay un ítem con importe y sin descripción.'
+      : items.every(sinDescripcion)
+        ? 'Escribí al menos un ítem.'
+        : !conImportes && !Number(importeGlobal)
+          ? 'Poné el importe de algún ítem o el importe total del presupuesto.'
+          : null;
+    setFalta(falta);
+    return !falta;
+  }
   function enviar(e: FormEvent) {
     e.preventDefault();
-    guardar.mutate();
+    if (completo()) guardar.mutate();
   }
+  /** El PDF de lo que está en pantalla, sin guardarlo. */
+  const vistaPrevia = useMutation({
+    mutationFn: () => verEnPestana(`/presupuestos/vista-previa${presupuesto ? `?presupuestoId=${presupuesto.id}` : ''}`, body()),
+  });
 
   const animarItems = useAnimarMovimiento();
   const mover = (i: number, d: -1 | 1) => {
@@ -241,8 +293,12 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
       return c;
     });
   };
-  const sup = (k: keyof Superficie, v: string) => setSuperficie((s) => ({ ...s, [k]: v }));
   const $ = (v: number | string) => dinero(v, moneda);
+  const importeVisible = (i: ItemForm) => {
+    const total = totalRenglon(i);
+    if (total !== null) return $(total);
+    return conImportes && !sinDescripcion(i) ? 'Incluido' : '—';
+  };
   const e = presupuesto?.estado;
 
   return (
@@ -326,92 +382,71 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
       <AlertaError error={errorPdf ?? estado.error ?? duplicar.error ?? eliminar.error} />
 
       <fieldset disabled={!editable} className="space-y-6">
-        <div className="grid gap-6 xl:grid-cols-2">
-          <Tarjeta titulo="Cliente y trabajo">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Campo etiqueta="Cliente" className="sm:col-span-2">
-                <div className="flex gap-2">
-                  <SelectorBuscable
-                    value={clienteId}
-                    onChange={elegirCliente}
-                    placeholder="Elegí un cliente"
-                    aria-label="Cliente"
-                    opciones={(clientes.data ?? []).filter((c) => c.activo || c.id === clienteId).map((c) => ({ value: c.id, label: c.razonSocial }))}
-                    className="flex-1"
-                  />
-                  {editable && (
-                    <Boton variante="terciario" onClick={() => setAltaCliente(true)} className="shrink-0">
-                      <UserPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                      Nuevo
-                    </Boton>
-                  )}
-                </div>
-              </Campo>
-              <Campo etiqueta="Trabajo">
-                <Entrada value={titulo} onChange={(x) => setTitulo(x.target.value)} maxLength={200} placeholder="Cubierta de galpón" />
-              </Campo>
-              <Campo etiqueta={`${etiqueta} o lugar`}>
-                <Entrada value={lugar} onChange={(x) => setLugar(x.target.value)} maxLength={300} placeholder="Costa Doll, Entre Ríos" />
-              </Campo>
-            </div>
-          </Tarjeta>
-          <Tarjeta titulo="Fechas y moneda">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Campo etiqueta="Fecha">
-                <Entrada type="date" value={fecha} onChange={(x) => setFecha(x.target.value)} required />
-              </Campo>
-              <Campo etiqueta="Válido hasta" >
-                <Entrada
-                  type="date"
-                  value={vencimiento}
-                  onChange={(x) => {
-                    setVencimiento(x.target.value);
-                    setVencimientoTocado(true);
-                  }}
-                  required
+        <Tarjeta etiqueta="Datos del presupuesto">
+          {/* En pantallas anchas, dos filas parejas: Cliente | Trabajo, y Obra | Fecha, Válido hasta y Moneda. */}
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-6 xl:grid-cols-12 xl:gap-x-6 [&>*]:min-w-0">
+            <Campo etiqueta="Cliente" className="col-span-2 sm:col-span-6">
+              <div className="flex gap-2">
+                <SelectorBuscable
+                  value={clienteId}
+                  onChange={elegirCliente}
+                  placeholder="Elegí un cliente"
+                  aria-label="Cliente"
+                  opciones={(clientes.data ?? []).filter((c) => c.activo || c.id === clienteId).map((c) => ({ value: c.id, label: c.razonSocial }))}
+                  className="flex-1"
                 />
-              </Campo>
-              <Campo etiqueta="Moneda">
-                <Selector value={moneda} onChange={(x) => setMoneda(x.target.value as Moneda)}>
-                  <option value="ARS">Pesos</option>
-                  <option value="USD">Dólares</option>
-                </Selector>
-              </Campo>
-            </div>
-          </Tarjeta>
-        </div>
-
-        {/* Sin título: las pestañas de forma de cotizar ocupan el encabezado de la tarjeta. */}
-        <Tarjeta
-          acciones={
-            <div className="flex w-full flex-wrap items-center justify-between gap-3">
-              <div role="tablist" aria-label="Forma de cotizar" className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {FORMAS.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={forma === f.id}
-                    title={f.ayuda}
-                    onClick={() => setForma(f.id)}
-                    className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-fk px-3 text-sm whitespace-nowrap transition-colors ${
-                      forma === f.id ? 'bg-fk-niebla font-semibold text-fk-fiordo' : 'font-medium text-fk-gris-texto hover:bg-fk-niebla/60 hover:text-fk-grafito'
-                    }`}
-                  >
-                    <f.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                    {f.texto}
-                  </button>
-                ))}
+                {editable && (
+                  <Boton variante="terciario" onClick={() => setAltaCliente(true)} className="shrink-0">
+                    <UserPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                    Nuevo
+                  </Boton>
+                )}
               </div>
-              {editable && (
-                <Boton variante="terciario" onClick={() => setBiblioteca(true)}>
-                  <BookOpen className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                  Agregar de la biblioteca
-                </Boton>
-              )}
-            </div>
-          }
-        >
+            </Campo>
+            <Campo etiqueta="Trabajo" className="col-span-2 sm:col-span-3 xl:col-span-6">
+              <Entrada value={titulo} onChange={(x) => setTitulo(x.target.value)} maxLength={200} placeholder="Cubierta de galpón" />
+            </Campo>
+            <Campo etiqueta={`${etiqueta}`} className="col-span-2 sm:col-span-3 xl:col-span-6">
+              <Entrada value={lugar} onChange={(x) => setLugar(x.target.value)} maxLength={300} placeholder="Costa Doll, Entre Ríos" />
+            </Campo>
+            <Campo etiqueta="Fecha" className="sm:col-span-2">
+              <Entrada type="date" value={fecha} onChange={(x) => setFecha(x.target.value)} required />
+            </Campo>
+            <Campo etiqueta="Válido hasta" className="sm:col-span-2">
+              <Entrada
+                type="date"
+                value={vencimiento}
+                onChange={(x) => {
+                  setVencimiento(x.target.value);
+                  setVencimientoTocado(true);
+                }}
+                required
+              />
+            </Campo>
+            <Campo etiqueta="Moneda" className="col-span-2">
+              <Selector value={moneda} onChange={(x) => setMoneda(x.target.value as Moneda)}>
+                <option value="ARS">Pesos</option>
+                <option value="USD">Dólares</option>
+              </Selector>
+            </Campo>
+          </div>
+        </Tarjeta>
+
+        <Tarjeta etiqueta="Ítems">
+          <div className="mb-2 flex h-5 items-center gap-1">
+            <span className="text-[13px] font-semibold text-fk-grafito">Ítems</span>
+            {editable && (
+              <button
+                type="button"
+                onClick={() => setEditarItems(true)}
+                aria-label="Editar los ítems guardados"
+                title="Editar los ítems guardados"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk text-fk-gris-texto hover:text-fk-fiordo sm:h-8 sm:w-8"
+              >
+                <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+              </button>
+            )}
+          </div>
           <div className="space-y-3">
             {items.map((it, i) => (
               <section key={it.clave} ref={animarItems.ref(it.clave)} aria-label={`Ítem ${i + 1}`} className="overflow-hidden rounded-fk border border-fk-borde bg-fk-blanco">
@@ -426,34 +461,48 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                     </div>
                   )}
                 </header>
-                <div className={`grid gap-3 p-3 md:items-start [&>*]:min-w-0 ${forma === 'POR_ITEM' ? 'md:grid-cols-[6rem_minmax(0,1fr)_11rem]' : 'md:grid-cols-[6rem_minmax(0,1fr)]'}`}>
-                  <Campo etiqueta="Cantidad">
-                    <Entrada value={it.cantidad} onChange={(x) => setItems((xs) => xs.map((y) => (y.clave === it.clave ? { ...y, cantidad: x.target.value } : y)))} maxLength={40} />
+                <div className={`grid grid-cols-2 gap-3 p-3 xl:items-start [&>*]:min-w-0 ${totalUnico ? 'xl:grid-cols-[minmax(0,1fr)_7.5rem]' : 'xl:grid-cols-[minmax(0,1fr)_7.5rem_9rem_9rem]'}`}>
+                  <div className="max-xl:col-span-2">
+                    {editable ? (
+                      <EditorTexto
+                        rotulo="Descripción"
+                        etiqueta={`Descripción del ítem ${i + 1}`}
+                        minAlto="min-h-9"
+                        value={it.descripcion}
+                        onChange={(h) => cambiarItem(it.clave, () => ({ descripcion: h }))}
+                        sugerencias={sugerencias}
+                        onElegirSugerencia={(id) => usarSugerencia(it.clave, id)}
+                      />
+                    ) : (
+                      <div className="grid content-start gap-1.5">
+                        <span className="text-[13px] font-semibold text-fk-grafito">Descripción</span>
+                        <TextoFormato html={it.descripcion} className="rounded-fk border border-fk-borde px-3 py-2" />
+                      </div>
+                    )}
+                  </div>
+                  <Campo etiqueta="Cantidad" ayuda={resultadoMedidas(it.cantidad)}>
+                    <Entrada value={it.cantidad} onChange={(x) => cambiarItem(it.clave, () => ({ cantidad: x.target.value }))} maxLength={40} placeholder="1" />
                   </Campo>
-                  {editable ? (
-                    <EditorTexto
-                      rotulo="Descripción"
-                      etiqueta={`Descripción del ítem ${i + 1}`}
-                      minAlto="min-h-9"
-                      value={it.descripcion}
-                      onChange={(h) => setItems((xs) => xs.map((y) => (y.clave === it.clave ? { ...y, descripcion: h } : y)))}
-                    />
-                  ) : (
-                    <div className="grid content-start gap-1.5">
-                      <span className="text-[13px] font-semibold text-fk-grafito">Descripción</span>
-                      <TextoFormato html={it.descripcion} className="rounded-fk border border-fk-borde px-3 py-2" />
-                    </div>
-                  )}
-                  {forma === 'POR_ITEM' && (
-                    <Campo etiqueta="Importe">
-                      <EntradaNumero value={it.importe} onValueChange={(v) => setItems((xs) => xs.map((y) => (y.clave === it.clave ? { ...y, importe: v } : y)))} sinNegativos />
-                    </Campo>
+                  {!totalUnico && (
+                    <>
+                      <Campo etiqueta="Importe unitario">
+                        <EntradaNumero value={it.unitario} onValueChange={(v) => cambiarItem(it.clave, () => ({ unitario: v }))} sinNegativos />
+                      </Campo>
+                      {/* Calculado: cantidad × importe unitario. No es un campo. */}
+                      <div className="flex items-center justify-between gap-1.5 max-xl:col-span-2 xl:grid xl:justify-stretch">
+                        <span className="text-[13px] font-semibold text-fk-grafito xl:text-right">Importe total</span>
+                        <output className="fk-num flex min-h-10 items-center justify-end font-semibold text-fk-fiordo" aria-label={`Importe total del ítem ${i + 1}`}>
+                          {importeVisible(it)}
+                        </output>
+                      </div>
+                    </>
                   )}
                 </div>
               </section>
             ))}
-            {editable && (
-              <div className="flex flex-wrap items-center gap-3">
+            {/* El total único va a la derecha, debajo de la columna "Importe total" de los ítems. */}
+            <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+              {editable && (
                 <Boton
                   variante="terciario"
                   disabled={hayIncompletos}
@@ -463,42 +512,21 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                   <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
                   Agregar ítem
                 </Boton>
-              </div>
-            )}
-          </div>
-
-          {forma === 'SUPERFICIE' && (
-            <div className="mt-6 grid gap-4 border-t border-fk-borde pt-5 sm:grid-cols-3 xl:grid-cols-6">
-              <Campo etiqueta="Ancho (m)">
-                <EntradaNumero value={superficie.ancho ?? ''} onValueChange={(v) => sup('ancho', v)} sinNegativos />
-              </Campo>
-              <Campo etiqueta="Largo (m)">
-                <EntradaNumero value={superficie.largo ?? ''} onValueChange={(v) => sup('largo', v)} sinNegativos />
-              </Campo>
-              <Campo etiqueta="Altura lateral (m)">
-                <EntradaNumero value={superficie.alturaLateral ?? ''} onValueChange={(v) => sup('alturaLateral', v)} sinNegativos />
-              </Campo>
-              <Campo etiqueta="Altura cumbrera (m)">
-                <EntradaNumero value={superficie.alturaCumbrera ?? ''} onValueChange={(v) => sup('alturaCumbrera', v)} sinNegativos />
-              </Campo>
-              <Campo etiqueta="m² a cubrir" ayuda={!superficie.metrosCuadrados && m2 ? `Ancho × largo: ${m2}` : undefined}>
-                <EntradaNumero value={superficie.metrosCuadrados ?? ''} onValueChange={(v) => sup('metrosCuadrados', v)} sinNegativos placeholder={m2 ? String(m2) : ''} />
-              </Campo>
-              <Campo etiqueta="Precio por m²" ayuda="O el total abajo.">
-                <EntradaNumero value={superficie.precioMetroCuadrado ?? ''} onValueChange={(v) => sup('precioMetroCuadrado', v)} sinNegativos />
-              </Campo>
+              )}
+              {!conImportes && (
+                <Campo
+                  etiqueta="Importe total del presupuesto"
+                  ayuda={!editable ? undefined : totalUnico ? 'Si lo borrás, podés poner el importe de cada ítem.' : 'Un solo importe por todo, si no ponés el de cada ítem.'}
+                  className="md:ml-auto md:w-80 md:[&>span]:text-right"
+                >
+                  <EntradaNumero value={importeGlobal} onValueChange={setImporteGlobal} sinNegativos />
+                </Campo>
+              )}
             </div>
-          )}
-          {(forma === 'GLOBAL' || (forma === 'SUPERFICIE' && !Number(superficie.precioMetroCuadrado))) && (
-            <Campo etiqueta="Importe total" className="mt-5 max-w-xs">
-              <EntradaNumero value={importeGlobal} onValueChange={setImporteGlobal} sinNegativos />
-            </Campo>
-          )}
-        </Tarjeta>
-
-        <div className="grid gap-6 xl:grid-cols-2">
-          <Tarjeta titulo="IVA y total">
-            <div className="grid gap-4 sm:grid-cols-2">
+          </div>
+          {/* Al pie de los ítems: los totales siguen la columna "Importe total". */}
+          <div role="group" aria-label="IVA y total" className="mt-5 flex flex-col gap-5 border-t border-fk-borde pt-5 md:flex-row md:items-start md:justify-between">
+            <div className="grid gap-4 sm:grid-cols-2 md:w-[36rem] md:min-w-0">
               <Campo etiqueta="IVA">
                 <Selector value={ivaModo} onChange={(x) => setIvaModo(x.target.value as IvaPresupuesto)}>
                   {Object.entries(IVA_PRESUPUESTO).map(([v, t]) => (
@@ -520,7 +548,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                 </Campo>
               )}
             </div>
-            <dl className="mt-5 space-y-2 border-t border-fk-borde pt-4 text-sm">
+            <dl className="space-y-2 text-sm md:w-64 md:shrink-0 md:pr-[13px] xl:w-80">
               {ivaModo === 'DISCRIMINADO' && (
                 <>
                   <div className="flex justify-between">
@@ -538,46 +566,65 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                 <dd className="fk-num">{$(subtotal + iva)}</dd>
               </div>
             </dl>
-          </Tarjeta>
-          <Tarjeta titulo="Observaciones">
-            <ul className="space-y-3">
-              {observaciones.map((o, i) => (
-                <li key={o.texto} className={`space-y-1 ${!editable && !o.elegida ? 'hidden' : ''}`}>
-                  <label className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" className="mt-1" checked={o.elegida} onChange={(x) => setObservaciones((os) => os.map((y, j) => (j === i ? { ...y, elegida: x.target.checked } : y)))} />
-                    {/* El texto viene saneado del catálogo. Mientras se edita, el valor va como texto (su formato se ve en el editor de abajo). */}
-                    <TextoFormato
-                      className="min-w-0"
-                      html={
-                        o.llevaValor && editable
-                          ? comoHtml(o.texto).replace('{valor}', escaparHtml(textoSinFormato(o.valor).trim()) || '…')
-                          : textoObservacion({ texto: comoHtml(o.texto), valor: o.llevaValor ? comoHtml(o.valor) : undefined })
-                      }
-                    />
-                  </label>
-                  {o.llevaValor && o.elegida && editable && (
-                    <div className="ml-6 max-w-md min-w-0">
-                      <EditorTexto
-                        etiqueta={`Valor de: ${textoSinFormato(o.texto)}`}
-                        value={o.valor}
-                        onChange={(html) => setObservaciones((os) => os.map((y, j) => (j === i ? { ...y, valor: html } : y)))}
-                        minAlto="min-h-10"
-                      />
-                    </div>
-                  )}
-                </li>
-              ))}
-              {observaciones.length === 0 && <li className="text-sm text-fk-gris-texto">El catálogo está vacío. Cargalo en la biblioteca.</li>}
-            </ul>
-            <div className="mt-5 space-y-2 border-t border-fk-borde pt-4">
-              <span className="text-[13px] font-semibold text-fk-grafito">Notas</span>
-              {editable ? <EditorTexto etiqueta="Notas" value={notas} onChange={setNotas} placeholder="Texto libre antes de las observaciones" /> : notas ? <TextoFormato html={notas} /> : <p className="text-sm text-fk-gris-texto">Sin notas.</p>}
+          </div>
+        </Tarjeta>
+
+        <Tarjeta etiqueta="Observaciones y notas">
+          <div className="grid gap-5 xl:grid-cols-2 xl:gap-6 [&>*]:min-w-0">
+            <div className="flex flex-col gap-2">
+              <span className="flex h-5 items-center text-[13px] font-semibold text-fk-grafito">Notas</span>
+              {editable ? <EditorTexto ocuparAlto etiqueta="Notas" value={notas} onChange={setNotas} placeholder="Texto libre antes de las observaciones" /> : notas ? <TextoFormato html={notas} /> : <p className="text-sm text-fk-gris-texto">Sin notas.</p>}
             </div>
-          </Tarjeta>
-        </div>
+            <div className="space-y-2">
+              <div className="flex h-5 items-center gap-1">
+                <span className="text-[13px] font-semibold text-fk-grafito">Observaciones</span>
+                {editable && (
+                  <button
+                    type="button"
+                    onClick={() => setEditarObservaciones(true)}
+                    aria-label="Editar las observaciones guardadas"
+                    title="Editar las observaciones guardadas"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk text-fk-gris-texto hover:text-fk-fiordo sm:h-8 sm:w-8"
+                  >
+                    <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                  </button>
+                )}
+              </div>
+              <ul aria-label="Lista de observaciones" className="space-y-3 rounded-fk border border-fk-borde p-3">
+                {observaciones.map((o, i) => (
+                  <li key={o.texto} className={`space-y-1 ${!editable && !o.elegida ? 'hidden' : ''}`}>
+                    <label className="flex items-start gap-2 text-sm">
+                      <input type="checkbox" className="mt-1" checked={o.elegida} onChange={(x) => setObservaciones((os) => os.map((y, j) => (j === i ? { ...y, elegida: x.target.checked } : y)))} />
+                      {/* El texto viene saneado del catálogo. Mientras se edita, el valor va como texto (su formato se ve en el editor de abajo). */}
+                      <TextoFormato
+                        className="min-w-0"
+                        html={
+                          o.llevaValor && editable
+                            ? comoHtml(o.texto).replace('{valor}', escaparHtml(textoSinFormato(o.valor).trim()) || '…')
+                            : textoObservacion({ texto: comoHtml(o.texto), valor: o.llevaValor ? comoHtml(o.valor) : undefined })
+                        }
+                      />
+                    </label>
+                    {o.llevaValor && o.elegida && editable && (
+                      <div className="ml-6 max-w-md min-w-0">
+                        <EditorTexto
+                          etiqueta={`Valor de: ${textoSinFormato(o.texto)}`}
+                          value={o.valor}
+                          onChange={(html) => setObservaciones((os) => os.map((y, j) => (j === i ? { ...y, valor: html } : y)))}
+                          minAlto="min-h-10"
+                        />
+                      </div>
+                    )}
+                  </li>
+                ))}
+                {observaciones.length === 0 && <li className="text-sm text-fk-gris-texto">{editable ? 'Todavía no tenés observaciones. Tocá el lápiz para crear una.' : 'Sin observaciones.'}</li>}
+              </ul>
+            </div>
+          </div>
+        </Tarjeta>
       </fieldset>
 
-      <AlertaError error={guardar.error} />
+      <AlertaError error={guardar.error ?? vistaPrevia.error} mensaje={falta} />
       <BarraAcciones>
         {presupuesto?.estado === 'BORRADOR' && (
           <Boton variante="destructivo" cargando={eliminar.isPending} onClick={async () => (await confirmarEliminacion(presupuesto.numero)) && eliminar.mutate()}>
@@ -589,6 +636,14 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
             <Boton variante="terciario" onClick={() => navigate('/presupuestos')}>
               Cancelar
             </Boton>
+            <Boton
+              variante="terciario"
+              cargando={vistaPrevia.isPending}
+              disabled={!clienteId}
+              onClick={(x) => x.currentTarget.form?.reportValidity() && completo() && vistaPrevia.mutate()}
+            >
+              Vista previa
+            </Boton>
             <Boton type="submit" cargando={guardar.isPending} disabled={!clienteId}>
               {presupuesto ? 'Guardar cambios' : 'Guardar presupuesto'}
             </Boton>
@@ -596,15 +651,8 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
         )}
       </BarraAcciones>
 
-      {biblioteca && (
-        <BibliotecaModal
-          onCerrar={() => setBiblioteca(false)}
-          onElegir={(elegidos) => {
-            setItems((xs) => [...xs.filter((x) => x.descripcion.replace(/<[^>]*>/g, '').trim()), ...elegidos.map((b) => nuevoItem(b.descripcion))]);
-            setBiblioteca(false);
-          }}
-        />
-      )}
+      {editarItems && <ItemsModal onCerrar={() => setEditarItems(false)} />}
+      {editarObservaciones && <ObservacionesModal onCerrar={() => setEditarObservaciones(false)} />}
       {crearObra && presupuesto && <CrearObraModal presupuesto={presupuesto} onCerrar={() => setCrearObra(false)} />}
       {compartir && presupuesto && (
         <CompartirModal
@@ -643,56 +691,6 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
   );
 }
 
-/** Elegir ítems frecuentes: se copian al presupuesto (editarlos ahí no cambia la biblioteca). */
-function BibliotecaModal({ onCerrar, onElegir }: { onCerrar: () => void; onElegir: (items: ItemBiblioteca[]) => void }) {
-  const { pedir } = useApi();
-  const { data, error } = useQuery({ queryKey: ['presupuestos', 'biblioteca'], queryFn: () => pedir<ItemBiblioteca[]>('/presupuestos/biblioteca/items') });
-  const [elegidos, setElegidos] = useState<string[]>([]);
-  const [q, setQ] = useState('');
-  const visibles = (data ?? []).filter((i) => !q || `${i.titulo} ${i.categoria ?? ''}`.toLowerCase().includes(q.toLowerCase()));
-  return (
-    <Modal abierto titulo="Agregar de la biblioteca" onCerrar={onCerrar}>
-      <div className="space-y-4">
-        <AlertaError error={error} />
-        <Entrada type="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
-        {!data ? (
-          <EsqueletoLista filas={5} conImporte={false} />
-        ) : data.length === 0 ? (
-          <p className="text-sm text-fk-gris-texto">La biblioteca está vacía. Cargá los ítems frecuentes desde Presupuestos → Biblioteca.</p>
-        ) : (
-          <ul className="max-h-[50vh] divide-y divide-fk-borde overflow-y-auto">
-            {visibles.map((i) => (
-              <li key={i.id}>
-                <label className="flex cursor-pointer items-start gap-3 py-3">
-                  <input
-                    type="checkbox"
-                    className="mt-1"
-                    checked={elegidos.includes(i.id)}
-                    onChange={(e) => setElegidos((xs) => (e.target.checked ? [...xs, i.id] : xs.filter((x) => x !== i.id)))}
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold">{i.titulo}</span>
-                    {i.categoria && <span className="block text-xs text-fk-gris-texto">{i.categoria}</span>}
-                    <TextoFormato html={i.descripcion} className="mt-1 text-fk-gris-texto" />
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex justify-end gap-2">
-          <Boton variante="terciario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
-          <Boton disabled={!elegidos.length} onClick={() => onElegir((data ?? []).filter((i) => elegidos.includes(i.id)))}>
-            Agregar {elegidos.length || ''}
-          </Boton>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
 /** Crear la obra desde el presupuesto aceptado: el acordado sale del total y los hitos de la condición de pago. */
 function CrearObraModal({ presupuesto, onCerrar }: { presupuesto: Presupuesto; onCerrar: () => void }) {
   const { pedir } = useApi();
@@ -726,14 +724,14 @@ function CrearObraModal({ presupuesto, onCerrar }: { presupuesto: Presupuesto; o
         {condicion && <Aviso tono="azul">{textoSinFormato(textoObservacion(condicion))}</Aviso>}
         <EditorPlan hitos={hitos} onCambiar={setHitos} montoAcordado={acordado} moneda={presupuesto.moneda} />
         <AlertaError error={crear.error} />
-        <div className="flex justify-end gap-2">
+        <AccionesModal>
           <Boton variante="terciario" onClick={onCerrar}>
             Cancelar
           </Boton>
           <Boton onClick={() => crear.mutate()} cargando={crear.isPending} disabled={descuadre}>
             Crear {etiquetaMin}
           </Boton>
-        </div>
+        </AccionesModal>
       </div>
     </Modal>
   );

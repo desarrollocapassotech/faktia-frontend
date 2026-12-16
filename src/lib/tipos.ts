@@ -650,14 +650,15 @@ export interface Presupuesto {
   proyectoId: string | null;
   duplicadoDeId: string | null;
   editable: boolean;
-  items: Array<{ id: string; orden: number; cantidad: string | null; descripcion: string; importe: string | null }>;
+  items: Array<{ id: string; orden: number; cantidad: string | null; descripcion: string; importeUnitario: string | null; importe: string | null }>;
 }
 
 export interface ItemBiblioteca {
   id: string;
-  titulo: string;
   descripcion: string;
-  categoria: string | null;
+  /** El último cotizado, en `moneda`. */
+  importeUnitario: string | null;
+  moneda: Moneda;
   activo: boolean;
 }
 

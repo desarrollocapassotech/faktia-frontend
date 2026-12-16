@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Bold, Italic, Palette, Underline } from 'lucide-react';
+import { SugerenciasTexto, type Sugerencia } from '@/components/SugerenciasTexto';
 import { registrarColor, useColoresFrecuentes } from '@/lib/coloresFrecuentes';
+import { normalizarBusqueda, textoEnLinea } from '@/lib/formato';
 
 /** Paleta fija (los colores de marca, iguales en el PDF). "Normal" vuelve al color del texto. */
 const COLORES = [
@@ -11,6 +13,25 @@ const COLORES = [
   { nombre: 'Naranja', valor: '#a84a2c', clase: 'bg-fk-terracota-texto' },
 ] as const;
 const VALORES_PALETA = COLORES.map((c) => c.valor);
+const MAX_SUGERENCIAS = 6;
+
+/** Las que tienen todas las palabras escritas (por cómo empiezan); primero las que arrancan igual. */
+function filtrarSugerencias(sugerencias: Sugerencia[], html: string): Sugerencia[] {
+  const escrito = normalizarBusqueda(textoEnLinea(html));
+  if (escrito.length < 2) return [];
+  const palabras = escrito.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (!palabras.length) return [];
+  const encontradas = sugerencias.flatMap((s) => {
+    const texto = normalizarBusqueda(s.texto);
+    if (texto === escrito) return [];
+    const suyas = texto.split(/[^\p{L}\p{N}]+/u);
+    return palabras.every((p) => suyas.some((x) => x.startsWith(p))) ? [{ s, empieza: texto.startsWith(escrito) }] : [];
+  });
+  return encontradas
+    .sort((a, b) => Number(b.empieza) - Number(a.empieza))
+    .slice(0, MAX_SUGERENCIAS)
+    .map((e) => e.s);
+}
 
 /**
  * Texto con formato limitado (negrita, cursiva, subrayado y color). Además de la paleta fija se puede
@@ -24,17 +45,31 @@ export function EditorTexto({
   placeholder,
   etiqueta,
   minAlto = 'min-h-20',
+  ocuparAlto,
   rotulo,
+  sugerencias,
+  onElegirSugerencia,
 }: {
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
   etiqueta: string;
   minAlto?: string;
+  /** Ocupa todo el alto que deje su contenedor (`flex flex-col`), para emparejar con lo que tiene al lado. */
+  ocuparAlto?: boolean;
   /** Rótulo visible del campo: la barra de formato se muestra a su lado en vez de dentro del recuadro. */
   rotulo?: string;
+  /** Textos ya guardados que se ofrecen mientras se escribe. Al elegir uno, quien lo usa cambia `value`. */
+  sugerencias?: Sugerencia[];
+  onElegirSugerencia?: (id: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const idLista = useId();
+  // Se abre al escribir (no al entrar al campo) y se cierra al elegir, con Escape o al salir.
+  const [sugiriendo, setSugiriendo] = useState(false);
+  const [activa, setActiva] = useState(-1);
+  const opciones = sugiriendo && sugerencias ? filtrarSugerencias(sugerencias, value) : [];
+  const marcada = activa < opciones.length ? activa : -1;
   const ultimo = useRef<string | null>(null);
   // Última selección dentro del editor: el selector de color del sistema se lleva el foco, y al volver
   // hay que aplicar el color sobre lo que estaba marcado.
@@ -62,6 +97,35 @@ export function EditorTexto({
     const html = ref.current?.innerHTML ?? '';
     ultimo.current = html;
     onChange(html);
+  }
+
+  function elegirSugerencia(s: Sugerencia) {
+    setSugiriendo(false);
+    onElegirSugerencia?.(s.id);
+    // El texto nuevo entra en el próximo render: después, el cursor va al final.
+    requestAnimationFrame(() => {
+      const seleccionActual = window.getSelection();
+      if (!ref.current || !seleccionActual) return;
+      ref.current.focus();
+      seleccionActual.selectAllChildren(ref.current);
+      seleccionActual.collapseToEnd();
+    });
+  }
+
+  function alTeclear(e: KeyboardEvent) {
+    if (!opciones.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const paso = e.key === 'ArrowDown' ? 1 : -1;
+      setActiva(marcada === -1 && paso === -1 ? opciones.length - 1 : (marcada + paso + opciones.length) % opciones.length);
+    } else if (e.key === 'Enter' && marcada !== -1) {
+      e.preventDefault();
+      elegirSugerencia(opciones[marcada]);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      setSugiriendo(false);
+    }
   }
 
   function comando(cmd: 'bold' | 'italic' | 'underline' | 'foreColor', arg?: string) {
@@ -154,11 +218,23 @@ export function EditorTexto({
       contentEditable
       suppressContentEditableWarning
       data-placeholder={placeholder}
-      onInput={emitir}
-      onBlur={emitir}
-      className={`fk-texto-formato ${minAlto} px-3 py-2 text-sm text-fk-grafito outline-none empty:before:text-fk-placeholder empty:before:content-[attr(data-placeholder)]`}
+      aria-autocomplete={sugerencias ? 'list' : undefined}
+      aria-controls={opciones.length ? idLista : undefined}
+      aria-activedescendant={marcada !== -1 ? `${idLista}-${marcada}` : undefined}
+      onInput={() => {
+        emitir();
+        setActiva(-1);
+        setSugiriendo(true);
+      }}
+      onKeyDown={alTeclear}
+      onBlur={() => {
+        emitir();
+        setSugiriendo(false);
+      }}
+      className={`fk-texto-formato ${minAlto} ${ocuparAlto ? 'flex-1' : ''} px-3 py-2 text-sm text-fk-grafito outline-none empty:before:text-fk-placeholder empty:before:content-[attr(data-placeholder)]`}
     />
   );
+  const lista = opciones.length > 0 && <SugerenciasTexto id={idLista} ancla={ref} opciones={opciones} activa={marcada} onActivar={setActiva} onElegir={elegirSugerencia} />;
   const recuadro = 'rounded-fk border border-fk-borde bg-fk-blanco focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fk-fiordo';
 
   if (rotulo) {
@@ -172,13 +248,15 @@ export function EditorTexto({
           {barra}
         </div>
         <div className={recuadro}>{texto}</div>
+        {lista}
       </div>
     );
   }
   return (
-    <div className={recuadro}>
+    <div className={`${recuadro} ${ocuparAlto ? 'flex flex-1 flex-col' : ''}`}>
       {barra}
       {texto}
+      {lista}
     </div>
   );
 }

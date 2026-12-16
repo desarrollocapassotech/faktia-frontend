@@ -75,13 +75,17 @@ export function useApi() {
 
   /**
    * Abre un archivo autenticado (PDF) en una pestaña nueva. La pestaña se abre en el click, antes del
-   * `await`: si no, el navegador la bloquea como popup.
+   * `await`: si no, el navegador la bloquea como popup. Con `body`, hace POST.
    */
   const verEnPestana = useCallback(
-    async (ruta: string) => {
+    async (ruta: string, body?: unknown) => {
       const ventana = window.open('', '_blank');
       try {
-        const res = await fetch(`${API_URL}${ruta}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+        const res = await fetch(`${API_URL}${ruta}`, {
+          method: body === undefined ? 'GET' : 'POST',
+          headers: { Authorization: `Bearer ${getToken()}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
         if (!res.ok) {
           if (res.status === 401) logout();
           throw await errorDeRespuesta(res);

@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { Blocks, History, KeyRound, LogOut, Plus, UserCheck, UserX, Users } from 'lucide-react';
 import { EsqueletoPagina } from '@/components/Esqueletos';
 import {
+  AccionesModal,
   AlertaError,
   BarraAcciones,
   Boton,
@@ -341,14 +342,14 @@ function AltaUsuarioModal({ empresaId, onCerrar, onCreado }: { empresaId: string
         </Campo>
         <p className="text-sm text-fk-gris-texto">Se genera una contraseña temporal que se muestra una sola vez.</p>
         <AlertaError error={crear.error} />
-        <div className="flex justify-end gap-2">
+        <AccionesModal>
           <Boton variante="terciario" onClick={onCerrar}>
             Cancelar
           </Boton>
           <Boton type="submit" variante="secundario" cargando={crear.isPending}>
             Crear usuario
           </Boton>
-        </div>
+        </AccionesModal>
       </form>
     </Modal>
   );

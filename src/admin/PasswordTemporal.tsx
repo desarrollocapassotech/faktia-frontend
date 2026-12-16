@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Copy } from 'lucide-react';
-import { Aviso, Boton, Modal } from '@/components/ui';
+import { AccionesModal, Aviso, Boton, Modal } from '@/components/ui';
 import { toast } from '@/lib/toasts';
 
 /**
@@ -32,11 +32,11 @@ export function PasswordTemporalModal({ email, password, onCerrar }: { email: st
           </Boton>
         </div>
         <Aviso tono="ambar">No se vuelve a mostrar. Si la perdés, generá otra desde el usuario.</Aviso>
-        <div className="flex justify-end">
+        <AccionesModal>
           <Boton variante="secundario" onClick={onCerrar}>
             Listo
           </Boton>
-        </div>
+        </AccionesModal>
       </div>
     </Modal>
   );

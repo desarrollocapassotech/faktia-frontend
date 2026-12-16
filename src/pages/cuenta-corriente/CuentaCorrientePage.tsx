@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { useDeferredValue, useMemo, useState, type ReactNode } from 'react';
+import { useDeferredValue, useId, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Wallet } from 'lucide-react';
+import { AyudaTarjeta } from '@/components/AyudaTarjeta';
 import { EsqueletoIndicadores, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
   AlertaError,
@@ -282,8 +283,10 @@ export function Indicador({
   /** La ayuda en rojo (ej.: "$ X vencido" debajo de lo que falta cobrar). */
   ayudaAlerta?: boolean;
 }) {
+  const id = useId();
   return (
-    <section className="rounded-fk border border-fk-borde bg-fk-blanco px-5 py-4">
+    <section data-tarjeta={id} className="relative rounded-fk border border-fk-borde bg-fk-blanco px-5 py-4">
+      <AyudaTarjeta id={id} />
       <h2 className="fk-etiqueta">{titulo}</h2>
       <p className={`mt-2 text-xl font-semibold tabular-nums ${alerta ? 'text-fk-error-texto' : 'text-fk-fiordo'}`}>{valor}</p>
       {ayuda && <p className={`mt-1 text-xs ${ayudaAlerta ? 'font-semibold text-fk-error-texto' : 'text-fk-gris-texto'}`}>{ayuda}</p>}

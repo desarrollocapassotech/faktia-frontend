@@ -1,4 +1,6 @@
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -18,9 +20,10 @@ import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, CircleHelp, Ellipsis, Eye, EyeOff, FlaskConical, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
 import { guiaDeModal } from '@/guias';
 import { abrirGuia } from '@/guias/estado';
+import { AyudaTarjeta } from './AyudaTarjeta';
 import { ApiError } from '@/lib/api';
 import { useCargadorEsquina, useRegistroCargador } from '@/lib/cargador';
-import type { Estado, Tono } from '@/lib/formato';
+import { normalizarBusqueda, type Estado, type Tono } from '@/lib/formato';
 import { etiquetaDirOrden, type OrdenColumna } from '@/lib/orden';
 import { leerNumero, numeroEditable } from '@/lib/numeros';
 import { claseBoton, type Variante } from './estilos';
@@ -196,13 +199,6 @@ export function Selector(props: SelectHTMLAttributes<HTMLSelectElement>) {
   const vacio = props.value === '';
   return <select {...props} className={`${vacio ? claseInputVacio : claseInput} min-w-0 text-ellipsis [&>option]:text-fk-grafito ${props.className ?? ''}`} />;
 }
-
-/** Sin acentos ni mayúsculas: "Martín" se encuentra escribiendo "martin". */
-const normalizarBusqueda = (texto: string) =>
-  texto
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
 
 /**
  * Select con buscador (combobox) para listas largas, como el de Vialto. `value: ""` es "sin elegir"
@@ -830,15 +826,35 @@ export function EncabezadoPagina({
   );
 }
 
-export function Tarjeta({ titulo, acciones, children, className = '' }: { titulo?: ReactNode; acciones?: ReactNode; children: ReactNode; className?: string }) {
+export function Tarjeta({
+  titulo,
+  etiqueta,
+  acciones,
+  children,
+  className = '',
+}: {
+  titulo?: ReactNode;
+  /** Nombre de una tarjeta sin título a la vista: lo usan los lectores de pantalla y las guías. */
+  etiqueta?: string;
+  acciones?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  const id = useId();
   return (
-    <section className={`min-w-0 rounded-fk border border-fk-borde bg-fk-blanco ${className}`}>
+    <section data-tarjeta={id} aria-label={etiqueta} className={`relative min-w-0 rounded-fk border border-fk-borde bg-fk-blanco ${className}`}>
       {(titulo || acciones) && (
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-fk-borde px-4 py-4 sm:px-6">
-          {titulo && <h2 className="fk-subtitulo">{titulo}</h2>}
+          {titulo && (
+            <div className="flex min-w-0 items-center gap-1">
+              <h2 className="fk-subtitulo min-w-0">{titulo}</h2>
+              <AyudaTarjeta id={id} lugar="titulo" />
+            </div>
+          )}
           {acciones}
         </header>
       )}
+      {!titulo && <AyudaTarjeta id={id} />}
       <div className="px-4 py-5 sm:px-6 sm:py-6">{children}</div>
     </section>
   );
@@ -1097,6 +1113,30 @@ export function Aviso({ children, tono = 'ambar' }: { children: ReactNode; tono?
   return <div className={`rounded-fk border-l-[3px] px-4 py-3 text-sm text-fk-grafito ${TONOS_AVISO[tono]}`}>{children}</div>;
 }
 
+/** Adentro de un Modal, AccionesModal queda fija abajo; afuera (ej.: la ficha del cliente) es una fila común. */
+const EnModal = createContext(false);
+
+/**
+ * Botones del pie de un modal (Cancelar, Guardar…): siempre a la vista aunque el contenido se desplace.
+ * Va como último hijo del formulario o del contenido del modal.
+ */
+export function AccionesModal({ children, className = 'justify-end' }: { children: ReactNode; className?: string }) {
+  const enModal = useContext(EnModal);
+  return (
+    <div
+      data-acciones-modal={enModal || undefined}
+      className={`flex flex-wrap gap-2 ${
+        enModal
+          ? // El margen negativo lo lleva de borde a borde; abajo deja libre la barra de gestos del celular.
+            'sticky bottom-0 z-20 -mx-4 mt-5 border-t border-fk-borde bg-fk-blanco px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-3'
+          : ''
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
 const ANCHOS_MODAL = { normal: 'sm:max-w-lg', grande: 'sm:max-w-3xl' } as const;
 
 export function Modal({
@@ -1162,8 +1202,11 @@ export function Modal({
             <X className="h-5 w-5" strokeWidth={1.75} />
           </button>
         </header>
-        {/* Abajo deja libre la zona de la barra de gestos del celular. */}
-        <div className="min-h-0 overflow-y-auto px-4 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-6">{children}</div>
+        {/* Abajo deja libre la zona de la barra de gestos del celular. Con AccionesModal, el pie trae su propio espacio y
+            el scroll-padding evita que tape el campo en el que se está escribiendo. */}
+        <div className="min-h-0 overflow-y-auto px-4 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] has-data-acciones-modal:scroll-pb-24 has-data-acciones-modal:pb-0 sm:px-6 sm:py-6 sm:has-data-acciones-modal:pb-0">
+          <EnModal.Provider value>{children}</EnModal.Provider>
+        </div>
       </div>
     </div>,
     document.body,

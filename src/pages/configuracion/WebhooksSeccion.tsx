@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { History, KeyRound, Pause, Play, RotateCw, Send, Trash2 } from 'lucide-react';
 import { EsqueletoCampos, EsqueletoLista, EsqueletoSeccion, EsqueletoTarjeta } from '@/components/Esqueletos';
-import { AlertaError, Aviso, Boton, BotonIcono, Campo, Entrada, Etiqueta, Modal, Tarjeta, Vacio } from '@/components/ui';
+import { AccionesModal, AlertaError, Aviso, Boton, BotonIcono, Campo, Entrada, Etiqueta, Modal, Tarjeta, Vacio } from '@/components/ui';
 import { API_URL } from '@/lib/api';
 import { fechaHora, type Tono } from '@/lib/formato';
 import { useApi } from '@/lib/useApi';
@@ -186,9 +186,9 @@ function SecretoUnaVez({ secreto, onListo }: { secreto: string; onListo: () => v
           {copiado ? 'Copiado' : 'Copiar'}
         </Boton>
       </div>
-      <div className="flex justify-end">
+      <AccionesModal>
         <Boton onClick={onListo}>Listo</Boton>
-      </div>
+      </AccionesModal>
     </div>
   );
 }

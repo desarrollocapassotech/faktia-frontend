@@ -3,9 +3,9 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { CircleHelp, X } from 'lucide-react';
 import { guiaDePantalla } from '@/guias';
-import { abrirGuia, abrirSolas, cerrarGuia, leerMemoria, marcarVista, useGuiaAbierta, type GuiaAbierta } from '@/guias/estado';
+import { abrirGuia, abrirSolas, cerrarGuia, leerMemoria, marcarVista, ponerAyudas, useGuiaAbierta, type GuiaAbierta } from '@/guias/estado';
 import { boton, enElMarco, seVe } from '@/guias/localizar';
-import type { PasoGuia } from '@/guias/tipos';
+import type { Guia, PasoGuia } from '@/guias/tipos';
 import { useEmpresa } from '@/lib/modulos';
 import { claseBoton } from './estilos';
 import { Boton } from './ui';
@@ -28,6 +28,52 @@ export function BotonGuia({ className = '', soloIcono }: { className?: string; s
   );
 }
 
+const ESPERA_AYUDAS_MS = 200;
+
+/**
+ * Busca a qué tarjeta de la pantalla pertenece cada paso de su guía, para que cada una muestre su "?"
+ * (AyudaTarjeta). Se rehace cuando la pantalla cambia: al cargar, al cambiar de pestaña o al aparecer un campo.
+ */
+function useAyudasDeTarjetas(pathname: string) {
+  const empresa = useEmpresa();
+  const empresaRef = useRef(empresa);
+  useEffect(() => {
+    empresaRef.current = empresa;
+  });
+  useEffect(() => {
+    const raiz = document.querySelector('main');
+    if (!raiz) return;
+    let espera = 0;
+    let firma = '';
+    function buscarAyudas() {
+      const guia = guiaDePantalla(pathname);
+      const porTarjeta = new Map<string, PasoGuia[]>();
+      for (const paso of guia ? [...guia.pasos(empresaRef.current), ...(guia.deTarjetas?.(raiz!) ?? [])] : []) {
+        const id = paso.en?.(raiz!)?.closest<HTMLElement>('[data-tarjeta]')?.dataset.tarjeta;
+        if (id) porTarjeta.set(id, [...(porTarjeta.get(id) ?? []), paso]);
+      }
+      const nueva = JSON.stringify([...porTarjeta].map(([id, pasos]) => [id, pasos.map((p) => p.titulo)]));
+      if (nueva === firma) return;
+      firma = nueva;
+      ponerAyudas(new Map([...porTarjeta].map(([id, pasos]): [string, Guia] => [id, { id: guia!.id, pasos: () => pasos }])));
+    }
+    function programar() {
+      window.clearTimeout(espera);
+      espera = window.setTimeout(buscarAyudas, ESPERA_AYUDAS_MS);
+    }
+    const observador = new MutationObserver(programar);
+    observador.observe(raiz, { childList: true, subtree: true });
+    window.addEventListener('resize', programar);
+    programar();
+    return () => {
+      window.clearTimeout(espera);
+      observador.disconnect();
+      window.removeEventListener('resize', programar);
+      ponerAyudas(new Map());
+    };
+  }, [pathname]);
+}
+
 const ESPERA_MS = 300;
 /** Si en este tiempo la pantalla no terminó de cargar (o hay un modal abierto), la guía no se abre sola. */
 const LIMITE_MS = 15_000;
@@ -39,6 +85,7 @@ const LIMITE_MS = 15_000;
 export function Guias({ usuarioId }: { usuarioId: string | undefined }) {
   const { pathname, search } = useLocation();
   const abierta = useGuiaAbierta();
+  useAyudasDeTarjetas(pathname);
 
   // Al cambiar de pantalla (o salir de la sesión), la guía de la anterior no tiene nada que marcar.
   useEffect(() => cerrarGuia, [pathname, search]);
@@ -120,7 +167,7 @@ function traerALaVista(el: HTMLElement) {
 }
 
 function Recorrido({ abierta, usuarioId }: { abierta: GuiaAbierta; usuarioId: string }) {
-  const { guia, raiz, sola } = abierta;
+  const { guia, raiz, sola, parcial } = abierta;
   const empresa = useEmpresa();
   const id = useId();
   // Los pasos se resuelven al abrir: lo que no está en la pantalla (por permisos, por falta de datos) no se explica.
@@ -143,7 +190,9 @@ function Recorrido({ abierta, usuarioId }: { abierta: GuiaAbierta; usuarioId: st
   const avanzar = useCallback(() => (ultimo ? cerrarGuia() : setIndice((i) => i + 1)), [ultimo]);
   const volver = useCallback(() => setIndice((i) => Math.max(0, i - 1)), []);
 
-  useEffect(() => marcarVista(usuarioId, guia.id), [usuarioId, guia.id]);
+  useEffect(() => {
+    if (!parcial) marcarVista(usuarioId, guia.id);
+  }, [usuarioId, guia.id, parcial]);
 
   // Al cerrar, el foco vuelve a donde estaba.
   useEffect(() => {
@@ -223,7 +272,7 @@ function Recorrido({ abierta, usuarioId }: { abierta: GuiaAbierta; usuarioId: st
         <div key={indice} className="fk-guia-paso px-5 pt-3 pb-5" aria-live="polite">
           <div className="-mr-3 flex items-center justify-between">
             <span className="text-[13px] font-semibold text-fk-gris-texto tabular-nums">
-              Paso {indice + 1} de {pasos.length}
+              {pasos.length > 1 && `Paso ${indice + 1} de ${pasos.length}`}
             </span>
             <button
               type="button"
@@ -251,7 +300,7 @@ function Recorrido({ abierta, usuarioId }: { abierta: GuiaAbierta; usuarioId: st
               {ultimo ? 'Listo' : 'Siguiente'}
             </button>
           </div>
-          {indice === 0 && (sola || !solas) && (
+          {indice === 0 && !parcial && (sola || !solas) && (
             <button type="button" onClick={cambiarSolas} className="mt-2 -mb-2 min-h-10 text-left text-[13px] font-medium text-fk-gris-texto underline underline-offset-2 hover:text-fk-fiordo">
               {solas ? 'No abrir más las guías solas' : 'Volver a abrir las guías solas la primera vez'}
             </button>

@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Ban, CircleAlert, CircleCheck, FilePen, List, Receipt, type LucideIcon } from 'lucide-react';
 import { EsqueletoDatos, EsqueletoLista, EsqueletoPagina, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
+  AccionesModal,
   AlertaError,
   Aviso,
   Boton,
@@ -546,14 +547,14 @@ function EditarItemModal({ item, onCerrar, onGuardado }: { item: ItemFacturable;
           </Campo>
         </div>
         <AlertaError error={guardar.error} />
-        <div className="flex justify-end gap-2">
+        <AccionesModal>
           <Boton variante="terciario" onClick={onCerrar}>
             Cancelar
           </Boton>
           <Boton type="submit" cargando={guardar.isPending}>
             Guardar
           </Boton>
-        </div>
+        </AccionesModal>
       </form>
     </Modal>
   );
@@ -635,7 +636,7 @@ function AsignarClienteModal({ item, onCerrar, onGuardado }: { item: ItemFactura
           </Selector>
         </Campo>
         <AlertaError error={asignar.error ?? clientes.error} />
-        <div className="flex flex-wrap justify-between gap-2">
+        <AccionesModal className="justify-between">
           <Boton variante="fantasma" onClick={() => setCreando(true)}>
             Crear cliente nuevo
           </Boton>
@@ -647,7 +648,7 @@ function AsignarClienteModal({ item, onCerrar, onGuardado }: { item: ItemFactura
               Asignar
             </Boton>
           </div>
-        </div>
+        </AccionesModal>
       </div>
     </Modal>
   );

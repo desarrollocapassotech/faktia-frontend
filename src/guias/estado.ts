@@ -11,6 +11,8 @@ export interface GuiaAbierta {
   raiz: HTMLElement;
   /** Se abrió sola, por ser la primera vez en la pantalla. */
   sola: boolean;
+  /** Solo los pasos de una tarjeta (AyudaTarjeta): no cuenta como vista la guía entera. */
+  parcial?: boolean;
 }
 
 let actual: GuiaAbierta | null = null;
@@ -35,6 +37,20 @@ function suscribir(f: () => void) {
 
 export function useGuiaAbierta(): GuiaAbierta | null {
   return useSyncExternalStore(suscribir, () => actual);
+}
+
+// Qué tarjetas de la pantalla tienen ayuda propia: id de la tarjeta → sus pasos. Lo mantiene <Guias />.
+let ayudas = new Map<string, Guia>();
+
+export function ponerAyudas(nuevas: Map<string, Guia>) {
+  ayudas = nuevas;
+  avisar();
+}
+
+export const ayudaDe = (id: string): Guia | undefined => ayudas.get(id);
+
+export function useTieneAyuda(id: string): boolean {
+  return useSyncExternalStore(suscribir, () => ayudas.has(id));
 }
 
 /** Lo que recuerda este dispositivo de cada usuario. */

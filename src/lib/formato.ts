@@ -1,6 +1,5 @@
 import type {
   EstadoPresupuesto,
-  FormaCotizar,
   IvaPresupuesto,
   EstadoProyecto,
   ModoIvaProyecto,
@@ -259,12 +258,6 @@ export const ESTADOS_PRESUPUESTO: Record<EstadoPresupuesto, Estado> = {
   VENCIDO: { texto: 'Vencido', tono: 'info', tachado: true },
 };
 
-export const FORMAS_COTIZAR: Record<FormaCotizar, string> = {
-  POR_ITEM: 'Por ítem',
-  GLOBAL: 'Total global',
-  SUPERFICIE: 'Por superficie',
-};
-
 export const IVA_PRESUPUESTO: Record<IvaPresupuesto, string> = {
   NO_INCLUYE: 'Aclarar que no incluye IVA',
   DISCRIMINADO: 'IVA discriminado y total con IVA',
@@ -282,6 +275,16 @@ export function textoSinFormato(html: string): string {
   if (!/<[a-z!/]/i.test(html)) return html;
   return new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
 }
+
+/** Sin acentos ni mayúsculas: "Martín" se encuentra escribiendo "martin". */
+export const normalizarBusqueda = (texto: string) =>
+  texto
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase();
+
+/** Como `textoSinFormato`, con un espacio entre renglones (si no, "Portón" y "Con motor" quedan pegados). */
+export const textoEnLinea = (html: string) => textoSinFormato(html.replace(/<\/(p|div|li)>|<br\s*\/?>/gi, ' $&')).replace(/\s+/g, ' ').trim();
 
 export const escaparHtml = (texto: string) => texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 

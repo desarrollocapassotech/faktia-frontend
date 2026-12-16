@@ -3,7 +3,7 @@ import { FileText } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { EsqueletoDatos, EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
-import { AlertaError, Aviso, Boton, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Modal, Tarjeta } from '@/components/ui';
+import { AccionesModal, AlertaError, Aviso, Boton, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Modal, Tarjeta } from '@/components/ui';
 import { dinero, ESTADOS, fecha, fechaHora } from '@/lib/formato';
 import type { Recibo } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -178,14 +178,14 @@ function AnularReciboModal({ id, onCerrar }: { id: string; onCerrar: () => void 
           <Entrada value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={300} required autoFocus />
         </Campo>
         <AlertaError error={anular.error} />
-        <div className="flex justify-end gap-2">
+        <AccionesModal>
           <Boton variante="terciario" onClick={onCerrar}>
             Cancelar
           </Boton>
           <Boton type="submit" variante="destructivo" cargando={anular.isPending}>
             Anular recibo
           </Boton>
-        </div>
+        </AccionesModal>
       </form>
     </Modal>
   );

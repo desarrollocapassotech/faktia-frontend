@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { AlertaError, Aviso, Boton, Campo, Entrada, Modal, Selector } from '@/components/ui';
+import { AccionesModal, AlertaError, Aviso, Boton, Campo, Entrada, Modal, Selector } from '@/components/ui';
 import { CONDICIONES_IVA, TIPOS_DOCUMENTO } from '@/lib/formato';
 import type { Cliente, CondicionIva, Moneda, TipoDocumento } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -219,14 +219,14 @@ export function FormularioCliente({
           </label>
         )}
         <AlertaError error={guardar.error} />
-        <div className="flex justify-end gap-2">
+        <AccionesModal>
           <Boton variante="terciario" onClick={onCancelar}>
             Cancelar
           </Boton>
           <Boton type="submit" cargando={guardar.isPending}>
             Guardar
           </Boton>
-        </div>
+        </AccionesModal>
     </form>
   );
 }

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { EsqueletoCampos, EsqueletoLista, EsqueletoSeccion, EsqueletoTarjeta } from '@/components/Esqueletos';
-import { AlertaError, Aviso, Boton, Campo, Entrada, Etiqueta, Modal, Selector, Tarjeta, Vacio } from '@/components/ui';
+import { AccionesModal, AlertaError, Aviso, Boton, Campo, Entrada, Etiqueta, Modal, Selector, Tarjeta, Vacio } from '@/components/ui';
 import { fechaHora, ORIGENES, SCOPES } from '@/lib/formato';
 import type { Integracion, OrigenItem, Scope } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -113,9 +113,9 @@ function ClaveUnaVez({ nombre, clave, onListo }: { nombre: string; clave: string
         Se configura del lado del otro sistema (nunca en un navegador), junto con la URL de la API de Faktia, terminada en{' '}
         <code>/api</code>.
       </p>
-      <div className="flex justify-end">
+      <AccionesModal>
         <Boton onClick={onListo}>Listo, ya la guardé</Boton>
-      </div>
+      </AccionesModal>
     </div>
   );
 }

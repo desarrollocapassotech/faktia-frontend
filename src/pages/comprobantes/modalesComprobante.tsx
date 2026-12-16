@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertaError, Aviso, Boton, Campo, Entrada, Modal } from '@/components/ui';
+import { AccionesModal, AlertaError, Aviso, Boton, Campo, Entrada, Modal } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { dinero, letraDe, numeroComprobante, tipoLargo } from '@/lib/formato';
 import type { Comprobante, TipoComprobante } from '@/lib/tipos';
@@ -80,14 +80,14 @@ export function EmitirModal({
         ) : (
           <AlertaError error={emitir.error} />
         )}
-        <div className="flex justify-end gap-2">
+        <AccionesModal>
           <Boton variante="terciario" onClick={cerrar} disabled={emitir.isPending}>
             Cancelar
           </Boton>
           <Boton cargando={emitir.isPending} onClick={() => emitir.mutate()}>
             {sinRespuesta ? 'Reintentar' : 'Emitir'}
           </Boton>
-        </div>
+        </AccionesModal>
       </div>
     </Modal>
   );
@@ -140,14 +140,14 @@ export function NotaModal({
           <Entrada value={motivo} onChange={(e) => setMotivo(e.target.value)} required maxLength={500} autoFocus />
         </Campo>
         <AlertaError error={crear.error} />
-        <div className="flex justify-end gap-2">
+        <AccionesModal>
           <Boton variante="terciario" onClick={onCerrar}>
             Cancelar
           </Boton>
           <Boton type="submit" cargando={crear.isPending}>
             Crear borrador
           </Boton>
-        </div>
+        </AccionesModal>
       </form>
     </Modal>
   );

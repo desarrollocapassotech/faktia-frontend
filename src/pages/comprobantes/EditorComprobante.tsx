@@ -3,7 +3,7 @@ import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { EsqueletoSeccion } from '@/components/Esqueletos';
-import { BarraAcciones, AlertaError, Aviso, Boton, BotonIcono, Campo, claseInput, Entrada, EntradaNumero, Modal, Selector, Tarjeta } from '@/components/ui';
+import { AccionesModal, BarraAcciones, AlertaError, Aviso, Boton, BotonIcono, Campo, claseInput, Entrada, EntradaNumero, Modal, Selector, Tarjeta } from '@/components/ui';
 import { ALICUOTAS, CONCEPTOS, conLetra, dinero, hoy, soloFecha, sugerirLetra, UNIDADES } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { Cliente, Comprobante, Concepto, Emisor, Linea, Moneda, ProyectoResumen, PuntoVenta, Unidad } from '@/lib/tipos';
@@ -596,14 +596,14 @@ function NuevaObraModal({ clienteId, moneda, onCerrar, onCreada }: { clienteId: 
           <EntradaNumero value={montoAcordado} onValueChange={setMontoAcordado} sinNegativos />
         </Campo>
         <AlertaError error={crear.error} />
-        <div className="flex justify-end gap-2">
+        <AccionesModal>
           <Boton variante="terciario" onClick={onCerrar}>
             Cancelar
           </Boton>
           <Boton variante="secundario" onClick={() => crear.mutate()} cargando={crear.isPending} disabled={!nombre.trim()}>
             Crear {etiquetaMin}
           </Boton>
-        </div>
+        </AccionesModal>
       </div>
     </Modal>
   );

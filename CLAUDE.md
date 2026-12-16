@@ -76,6 +76,7 @@ Estilo nórdico: minimalista, mucho aire, pocos colores bien usados, nada recarg
 - **Guías de uso** (`src/guias/` + `components/Guias.tsx`): cada pantalla y cada modal con algo para completar tiene un tutorial paso a paso. Se abre solo la primera vez que se entra a la pantalla (por usuario y dispositivo, `localStorage` `faktia.guias.<usuarioId>`) y siempre con "¿Cómo se usa?" de la barra de arriba, o el "?" del encabezado del modal.
   - **Pantalla, pestaña o modal nuevo: agregarle su guía** en `trabajo.ts`, `cobranzas.ts`, `configuracion.ts`, `inicio.ts` o `modales.ts` (estos se reconocen por su título). El orden importa: gana la primera que coincide.
   - Cada paso marca una parte de la pantalla **por su texto visible** (`tarjeta('Plan de pagos')`, `campo('Importe')`, `boton('Guardar')`). **Si se cambia el nombre de una tarjeta, un campo o un botón, cambiarlo también en su guía**: un paso que no encuentra su parte se saltea sin avisar.
+  - **Cada tarjeta con algún paso adentro muestra un "?" tenue** (`components/AyudaTarjeta.tsx`) que abre solo esos pasos. Sale solo en `Tarjeta` e `Indicador`: no hay que marcar nada. Para que una tarjeta lo tenga, alcanza con que algún paso de la guía marque la tarjeta o algo de adentro.
   - Textos: una o dos frases, como se lo explicarías a alguien al lado. Sin jerga; si un término de la pantalla es difícil, decir qué es. No asumir el género de "obra/proyecto" (usar "trabajo" o "cada …").
 - `MarcoPublico`: pantallas sin sesión (fondo fiordo, card blanca con el logo y el tagline "Facturar no debería ser un trámite.").
 
@@ -106,7 +107,7 @@ Estilo nórdico: minimalista, mucho aire, pocos colores bien usados, nada recarg
   - **Grillas y flex:** las celdas de un `grid`/`flex` que tienen texto largo, barras de herramientas o inputs llevan `min-w-0` (si no, no se achican y desbordan). Los `<fieldset>` ya tienen `min-width: 0` global.
   - **Inputs:** el tamaño de letra de los inputs en celular es 16 px (global), para que iOS no haga zoom.
   - **Revisar en 390 px** antes de dar por terminada una pantalla nueva o un cambio de layout (ver "Revisión visual").
-- **Modales:** en escritorio un clic afuera **nunca** cierra el modal (se pierde lo cargado): se cierra con la ✕, Cancelar o su acción. En celular son hojas que suben desde abajo y tocar afuera sí las cierra. Ya lo resuelve `Modal`: no armar modales a mano.
+- **Modales:** en escritorio un clic afuera **nunca** cierra el modal (se pierde lo cargado): se cierra con la ✕, Cancelar o su acción. En celular son hojas que suben desde abajo y tocar afuera sí las cierra. Ya lo resuelve `Modal`: no armar modales a mano. Los botones del pie van siempre en `AccionesModal` (último hijo del contenido), que los deja fijos abajo mientras el resto se desplaza.
 - **Íconos:** siempre `lucide-react`, trazo 1.75, nunca emojis.
 - **Animaciones fluidas:** animar solo `transform` y `opacity` (nunca `clip-path`, `height`, `width` ni `steps()`), con curvas suaves. Si el elemento tiene sombra o máscara, la sombra va en el elemento que se mueve y la máscara en un hijo (ver `.fk-papel-*` en `index.css`). Siempre respetar `prefers-reduced-motion`.
 - **Reordenar con flechas (subir/bajar):** el movimiento se anima para que se vea qué renglón sube y cuál baja. Usar `useAnimarMovimiento()` de `src/lib/animarMovimiento.ts`:

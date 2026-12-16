@@ -120,7 +120,7 @@ export function PresupuestosPage() {
       <Tarjeta>
         <div className="mb-4 flex flex-wrap items-center gap-3 sm:mb-5 sm:gap-4">
           <FiltroPestanas etiqueta="Estado" opciones={FILTROS} valor={filtro} onCambiar={setFiltro} />
-          <Entrada type="search" placeholder="Buscar" aria-label="Buscar por número, cliente, trabajo o lugar" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm max-sm:min-w-0 max-sm:flex-1" />
+          <Entrada type="search" placeholder="Buscar" aria-label="Buscar por número, cliente, trabajo" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm max-sm:min-w-0 max-sm:flex-1" />
           <FiltrosMovil grupos={[grupoOpciones('Estado', FILTROS, filtro, setFiltro)]} />
         </div>
         <AlertaError error={error} />
@@ -154,7 +154,7 @@ export function PresupuestosPage() {
                     <TituloOrdenable titulo="Trabajo" orden={ordenColumna('trabajo')} />
                   </th>
                   <th data-movil="linea">
-                    <TituloOrdenable titulo={`${etiqueta} o lugar`} orden={ordenColumna('lugar')} />
+                    <TituloOrdenable titulo={`${etiqueta}`} orden={ordenColumna('lugar')} />
                   </th>
                   <th>
                     <TituloOrdenable titulo="Estado" orden={ordenColumna('estado')} />
