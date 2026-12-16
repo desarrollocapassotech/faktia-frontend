@@ -14,6 +14,7 @@ import {
   ShieldAlert,
   Receipt,
   Settings,
+  Sparkles,
   Truck,
   Users,
   Wallet,
@@ -25,16 +26,17 @@ import { confirmarSalida } from '@/lib/cambios';
 import { useEmpresa, type Modulo } from '@/lib/modulos';
 import type { Certificado } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
+import { useEstadoAsistente } from '@/lib/asistente';
 import { BotonGuia, Guias } from './Guias';
 import { AccionesModal, Aviso, Boton, Etiqueta, ID_BARRA_MIGAS, Modal } from '@/components/ui';
 
 /** `modulos`: el ítem se ve si la empresa tiene alguno de esos módulos habilitado. */
 type ItemNav = { a: string; texto: string; icono: LucideIcon; secundario?: boolean; modulos?: Modulo[]; fin?: boolean };
 
-function itemsNav(etiquetaPlural: string): ItemNav[] {
+function itemsNav(etiquetaPlural: string, conAsistente: boolean): ItemNav[] {
   return [
-    // Lo de todos los días primero; lo administrativo después.
-    { a: '/', texto: 'Inicio', icono: House, fin: true },
+    // Lo de todos los días primero; lo administrativo después. Con asistente, la primera pantalla es el chat.
+    conAsistente ? { a: '/', texto: 'Asistente', icono: Sparkles, fin: true } : { a: '/', texto: 'Inicio', icono: House, fin: true },
     { a: '/proyectos', texto: etiquetaPlural, icono: HardHat, modulos: ['proyectos'] },
     { a: '/presupuestos', texto: 'Presupuestos', icono: FileText, modulos: ['presupuestos'] },
     { a: '/materiales', texto: 'Materiales', icono: Package, modulos: ['materiales'] },
@@ -212,7 +214,8 @@ export function AppLayout() {
   const nombreEmpresa = tenant?.nombre ?? 'Mi perfil';
   const enPerfil = location.pathname.startsWith('/perfil');
   const empresa = useEmpresa();
-  const NAV = itemsNav(empresa.etiquetaPlural).filter((i) => !i.modulos || i.modulos.some((m) => empresa.tiene(m)));
+  const asistente = useEstadoAsistente();
+  const NAV = itemsNav(empresa.etiquetaPlural, asistente.data?.disponible === true).filter((i) => !i.modulos || i.modulos.some((m) => empresa.tiene(m)));
   // El ambiente de pruebas de ARCA solo importa si la empresa factura.
   // Y solo donde se factura o se configura: en obras, presupuestos o cuenta corriente es ruido.
   const pantallaFiscal = ['/comprobantes', '/configuracion', '/primeros-pasos'].some((r) => location.pathname.startsWith(r));
