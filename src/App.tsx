@@ -2,6 +2,7 @@ import { Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom';
 import { RequireAuth } from './auth/RequireAuth';
 import { ConsultasAsistentePage } from './admin/ConsultasAsistentePage';
 import { EmpresaPage } from './admin/EmpresaPage';
+import { OlvidePasswordPage, RestablecerPasswordPage } from './pages/RecuperarPasswordPage';
 import { EmpresasPage } from './admin/EmpresasPage';
 import { LayoutAdmin } from './admin/LayoutAdmin';
 import { LoginAdminPage } from './admin/LoginAdminPage';
@@ -59,6 +60,8 @@ export default function App() {
         }
       >
         <Route path="login" element={<LoginAdminPage />} />
+        <Route path="olvide" element={<OlvidePasswordPage admin />} />
+        <Route path="restablecer" element={<RestablecerPasswordPage admin />} />
         <Route element={<LayoutAdmin />}>
           <Route index element={<Navigate to="empresas" replace />} />
           <Route path="empresas" element={<EmpresasPage />} />
@@ -69,6 +72,8 @@ export default function App() {
         </Route>
       </Route>
       <Route path="/registro" element={<RegistroPage />} />
+      <Route path="/olvide" element={<OlvidePasswordPage />} />
+      <Route path="/restablecer" element={<RestablecerPasswordPage />} />
       <Route path="/acceso" element={<AccesoPage />} />
       {/* Pública: a dónde lleva el QR de un recibo. */}
       <Route path="/verificar/recibo/:id" element={<VerificarReciboPage />} />

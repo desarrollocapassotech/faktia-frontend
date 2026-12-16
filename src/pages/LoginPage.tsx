@@ -63,15 +63,22 @@ export function LoginPage() {
           />
         </Campo>
 
-        <Campo etiqueta="Contraseña">
-          <EntradaPassword
-            autoComplete="current-password"
-            required
-            value={password}
-            disabled={tenants !== null}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </Campo>
+        <div className="grid gap-2">
+          <Campo etiqueta="Contraseña">
+            <EntradaPassword
+              autoComplete="current-password"
+              required
+              value={password}
+              disabled={tenants !== null}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </Campo>
+          {!tenants && (
+            <Link to="/olvide" className="justify-self-end text-sm font-medium text-fk-fiordo underline-offset-2 hover:underline">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          )}
+        </div>
 
         {tenants && (
           <fieldset className="space-y-2">

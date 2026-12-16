@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { MarcoPublico } from '@/components/MarcoPublico';
 import { AlertaError, Boton, Campo, Entrada, EntradaPassword } from '@/components/ui';
 import { useAdmin } from './contexto';
@@ -40,6 +40,11 @@ export function LoginAdminPage() {
         <Campo etiqueta="Contraseña">
           <EntradaPassword value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
         </Campo>
+        <p className="text-right text-sm">
+          <Link to="/admin/olvide" className="font-medium text-fk-fiordo underline-offset-2 hover:underline">
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </p>
         <AlertaError error={error} />
         <Boton type="submit" cargando={enviando} className="w-full">
           Ingresar
