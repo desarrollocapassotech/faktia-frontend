@@ -1,13 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { EsqueletoLista } from '@/components/Esqueletos';
-import { BarraAcciones, AlertaError, Boton, BotonIcono, Campo, claseInput, Entrada, EntradaNumero, Selector, SelectorBuscable, Tarjeta } from '@/components/ui';
+import { BarraAcciones, AlertaError, Boton, BotonIcono, Campo, claseInput, Entrada, EntradaNumero, Selector, Tarjeta } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { cuit, dinero, fecha, hoy, numeroComprobante, tipoLargo } from '@/lib/formato';
 import type { Cliente, ComprobanteResumen, Moneda, Paginado } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
+import { SelectorCliente } from '../clientes/SelectorCliente';
 
 export type TipoRecibo = 'COBRO' | 'PAGO';
 type Tipo = TipoRecibo;
@@ -105,14 +106,6 @@ export function FormularioRecibo({ tipo, clienteInicial, volverACuenta }: { tipo
     enabled: tipo === 'COBRO' && Boolean(clienteId),
   });
 
-  const opcionesClientes = useMemo(
-    () =>
-      (clientes.data ?? [])
-        .map((c) => ({ value: c.id, label: c.razonSocial }))
-        .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })),
-    [clientes.data],
-  );
-
   const centavos = items.map((i) => aCentavos(i.importe));
   // Subtotal = cantidad × importe (cantidad vacía = 1), redondeado al centavo. El total es la suma de los subtotales.
   const subtotales = items.map((it, i) => {
@@ -123,10 +116,9 @@ export function FormularioRecibo({ tipo, clienteInicial, volverACuenta }: { tipo
   const hayIncompletos = items.some((it, i) => !it.descripcion.trim() || !subtotales[i]);
   const total = subtotales.every((s) => s !== null) ? subtotales.reduce<number>((s, c) => s + (c ?? 0), 0) : null;
 
-  function elegirCliente(id: string) {
+  function elegirCliente(id: string, c: Cliente | null) {
     setClienteId(id);
     setAplicados([]);
-    const c = clientes.data?.find((x) => x.id === id);
     if (c) {
       setContraparte({ nombre: c.razonSocial, documento: documentoDe(c), domicilio: c.domicilio ?? '' });
       setMoneda(c.monedaPreferida);
@@ -138,8 +130,8 @@ export function FormularioRecibo({ tipo, clienteInicial, volverACuenta }: { tipo
   useEffect(() => {
     if (!clienteInicial || clienteInicialAplicado.current || !clientes.data) return;
     clienteInicialAplicado.current = true;
-    if (clientes.data.some((c) => c.id === clienteInicial)) elegirCliente(clienteInicial);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const c = clientes.data.find((x) => x.id === clienteInicial);
+    if (c) elegirCliente(c.id, c);
   }, [clienteInicial, clientes.data]);
 
   function alternarFactura(f: ComprobanteResumen) {
@@ -239,13 +231,7 @@ export function FormularioRecibo({ tipo, clienteInicial, volverACuenta }: { tipo
           </Campo>
           {esCobro ? (
             <Campo etiqueta="Cliente" className="lg:col-span-6">
-              <SelectorBuscable
-                value={clienteId}
-                onChange={elegirCliente}
-                opciones={opcionesClientes}
-                placeholder="Otro (cargar a mano)"
-                placeholderBusqueda="Buscar cliente…"
-              />
+              <SelectorCliente value={clienteId} onChange={elegirCliente} placeholder="Otro (cargar a mano)" consumidorFinal />
             </Campo>
           ) : (
             <Campo etiqueta="Período" className="lg:col-span-6">
@@ -328,37 +314,25 @@ export function FormularioRecibo({ tipo, clienteInicial, volverACuenta }: { tipo
       >
         {/* Una fila por concepto; los títulos de columna solo arriba (en mobile, cada campo lleva el suyo). */}
         <div className="hidden gap-3 pb-1.5 text-[13px] font-semibold text-fk-grafito sm:grid sm:grid-cols-12">
-          <span className="sm:col-span-5">Descripción</span>
-          <span className="sm:col-span-2">Cantidad</span>
-          <span className="sm:col-span-2">Importe</span>
+          <span className="fk-rotulo-obligatorio sm:col-span-5">Descripción</span>
+          <span className="fk-rotulo-obligatorio sm:col-span-2">Cantidad</span>
+          <span className="fk-rotulo-obligatorio sm:col-span-2">Importe</span>
           <span className="text-right sm:col-span-2">Subtotal</span>
         </div>
         <div className="space-y-3 sm:space-y-2">
           {items.map((it, i) => {
             const importeMal = it.importe !== '' && centavos[i] === null;
-            const cantidadMal = cantidadInvalida(it.cantidad);
             return (
-              <div key={i} className="grid gap-2 sm:grid-cols-12 sm:items-start sm:gap-3">
-                <label className="sm:col-span-5">
-                  <span className="mb-1 block text-[13px] font-semibold sm:sr-only">Descripción</span>
+              <div key={i} data-fila={i + 1} className="grid gap-2 sm:grid-cols-12 sm:items-start sm:gap-3">
+                <Campo etiqueta="Descripción" claseRotulo="sm:sr-only" className="sm:col-span-5">
                   <Entrada value={it.descripcion} onChange={(e) => cambiarItem(i, 'descripcion', e.target.value)} maxLength={500} required />
-                </label>
-                <label className="sm:col-span-2">
-                  <span className="mb-1 block text-[13px] font-semibold sm:sr-only">Cantidad</span>
-                  <EntradaNumero
-                    value={it.cantidad}
-                    onValueChange={(v) => cambiarItem(i, 'cantidad', v)}
-                    required
-                    sinNegativos
-                    aria-invalid={cantidadMal}
-                  />
-                  {cantidadMal && <span className="mt-1 block text-[13px] text-fk-error-texto">Tiene que ser mayor a 0.</span>}
-                </label>
-                <label className="sm:col-span-2">
-                  <span className="mb-1 block text-[13px] font-semibold sm:sr-only">Importe</span>
-                  <EntradaNumero value={it.importe} onValueChange={(v) => cambiarItem(i, 'importe', v)} required sinNegativos aria-invalid={importeMal} />
-                  {importeMal && <span className="mt-1 block text-[13px] text-fk-error-texto">Importe no válido.</span>}
-                </label>
+                </Campo>
+                <Campo etiqueta="Cantidad" claseRotulo="sm:sr-only" className="sm:col-span-2">
+                  <EntradaNumero value={it.cantidad} onValueChange={(v) => cambiarItem(i, 'cantidad', v)} required mayorACero sinNegativos />
+                </Campo>
+                <Campo etiqueta="Importe" claseRotulo="sm:sr-only" className="sm:col-span-2" error={importeMal ? 'Importe no válido.' : null}>
+                  <EntradaNumero value={it.importe} onValueChange={(v) => cambiarItem(i, 'importe', v)} required mayorACero sinNegativos />
+                </Campo>
                 <div className="flex min-h-10 items-center justify-between gap-2 sm:col-span-2 sm:justify-end">
                   <span className="text-[13px] font-semibold sm:sr-only">Subtotal</span>
                   <span className="fk-num font-medium text-fk-grafito">{subtotales[i] === null ? '—' : dinero(subtotales[i] / 100, moneda)}</span>
@@ -411,7 +385,7 @@ export function FormularioRecibo({ tipo, clienteInicial, volverACuenta }: { tipo
 
       <AlertaError error={error} />
       <BarraAcciones>
-        <Boton type="submit" cargando={generando} disabled={total === null || total <= 0}>
+        <Boton type="submit" cargando={generando}>
           Crear recibo
         </Boton>
       </BarraAcciones>

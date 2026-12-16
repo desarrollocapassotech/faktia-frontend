@@ -23,6 +23,7 @@ import {
   Vacio,
   type FiltroAplicado,
 } from '@/components/ui';
+import { hayParaFiltrar } from '@/lib/filtros';
 import { dinero, esFactura, ESTADOS, fecha, numeroComprobante, tipoLargo } from '@/lib/formato';
 import { useOrdenColumna } from '@/lib/orden';
 import type { Cliente, Comprobante, ComprobanteResumen, FilaComprobantes, Paginado } from '@/lib/tipos';
@@ -30,6 +31,8 @@ import { useApi } from '@/lib/useApi';
 import { EmitirModal, NotaModal, type ClaseNota } from './modalesComprobante';
 
 const POR_PAGINA = 25;
+/** Lo más que entrega el backend de una vez. */
+const MAX_POR_PAGINA = 100;
 /** Mismo formato que acepta el backend: "15" o "00002-00000015". */
 const NUMERO_VALIDO = /^\s*\d{1,8}(\s*-\s*\d{1,8})?\s*$/;
 
@@ -59,6 +62,14 @@ function rutaDetalle(f: FilaComprobantes): string {
 /** Ruta del PDF: los recibos se regeneran desde lo guardado. */
 function rutaPdf(f: FilaComprobantes): string {
   return f.clase === 'recibo' ? `/recibos/${f.id}/pdf` : `/comprobantes/${f.id}/pdf`;
+}
+
+const claseDe = (f: FilaComprobantes): ClaseFiltro => (f.clase === 'recibo' ? 'RECIBO' : (f.tipo.replace(/_[ABC]$/, '') as ClaseFiltro));
+
+/** Si el filtro deja algunos y saca otros. */
+function filtraAlgo(filas: FilaComprobantes[], cumple: (f: FilaComprobantes) => boolean): boolean {
+  const n = filas.filter(cumple).length;
+  return n > 0 && n < filas.length;
 }
 
 /** Columnas ordenables. Espejo de `ORDENES_COMPROBANTES` del backend. */
@@ -146,12 +157,23 @@ export function ComprobantesPage() {
     queryFn: () => pedir<Cliente[]>('/clientes?incluirInactivos=true'),
   });
 
+  // Los primeros, sin filtrar: dicen cuántos hay y, si entran todos, qué tipos y clientes vale la pena ofrecer.
+  const todos = useQuery({
+    queryKey: ['comprobantes', 'todos'],
+    queryFn: () => pedir<Paginado<FilaComprobantes>>(`/comprobantes?pagina=1&porPagina=${MAX_POR_PAGINA}&incluirRecibos=true`),
+  });
+  const conFiltros = hayParaFiltrar(todos.data?.total);
+  const sinComprobantes = todos.data?.total === 0;
+  const completos = todos.data && todos.data.items.length >= todos.data.total ? todos.data.items : null;
+  const opcionesClase = completos ? CLASES_FILTRO.filter((c) => filtraAlgo(completos, (f) => claseDe(f) === c.value)) : CLASES_FILTRO;
+
   const opcionesClientes = useMemo(
     () =>
       (clientes.data ?? [])
+        .filter((cl) => !completos || filtraAlgo(completos, (f) => f.cliente.id === cl.id))
         .map((cl) => ({ value: cl.id, label: cl.activo ? cl.razonSocial : `${cl.razonSocial} (inactivo)` }))
         .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })),
-    [clientes.data],
+    [clientes.data, completos],
   );
 
   // Mismo orden que los campos: tipo, número, cliente, desde, hasta.
@@ -238,89 +260,97 @@ export function ComprobantesPage() {
         titulo="Comprobantes"
         tituloEnBarra
         acciones={
-          <Boton onClick={() => navigate('/comprobantes/nuevo')}>
-            <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-            Nuevo comprobante
-          </Boton>
+          !sinComprobantes && (
+            <Boton onClick={() => navigate('/comprobantes/nuevo')}>
+              <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+              Nuevo comprobante
+            </Boton>
+          )
         }
       />
       <Tarjeta>
-        <div className="mb-5 flex flex-wrap items-end gap-3">
-          <FiltrosPlegables
-            activos={(clase ? 1 : 0) + (clienteId ? 1 : 0) + (fechaDesde ? 1 : 0) + (fechaHasta ? 1 : 0)}
-            onLimpiar={() => {
-              setClase('');
-              setClienteId('');
-              setFechaDesde('');
-              setFechaHasta('');
-              setPagina(1);
-            }}
-            busqueda={
-                <Campo etiqueta="Número" className="sm:w-44" error={numeroInvalido ? 'Ej.: 15 o 00002-00000015' : null}>
-                  <Entrada
-                    type="search"
-                    inputMode="numeric"
-                    placeholder="00002-00000015"
-                    value={numero}
-                    onChange={(e) => setNumero(e.target.value)}
-                    aria-invalid={numeroInvalido}
+        {conFiltros && (
+          <div className="mb-5 flex flex-wrap items-end gap-3">
+            <FiltrosPlegables
+              activos={(clase ? 1 : 0) + (clienteId ? 1 : 0) + (fechaDesde ? 1 : 0) + (fechaHasta ? 1 : 0)}
+              onLimpiar={() => {
+                setClase('');
+                setClienteId('');
+                setFechaDesde('');
+                setFechaHasta('');
+                setPagina(1);
+              }}
+              busqueda={
+                  <Campo etiqueta="Número" className="sm:w-44" error={numeroInvalido ? 'Ej.: 15 o 00002-00000015' : null}>
+                    <Entrada
+                      type="search"
+                      inputMode="numeric"
+                      placeholder="00002-00000015"
+                      value={numero}
+                      onChange={(e) => setNumero(e.target.value)}
+                      aria-invalid={numeroInvalido}
+                    />
+                  </Campo>
+              }
+            >
+              {opcionesClase.length > 0 && (
+                <Campo etiqueta="Tipo" className="w-44">
+                  <Selector
+                    value={clase}
+                    onChange={(e) => {
+                      setClase(e.target.value as ClaseFiltro | '');
+                      setPagina(1);
+                    }}
+                  >
+                    <option value="">Todos</option>
+                    {opcionesClase.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </Selector>
+                </Campo>
+              )}
+              {opcionesClientes.length > 0 && (
+                <Campo etiqueta="Cliente" className="w-64">
+                  <SelectorBuscable
+                    value={clienteId}
+                    onChange={(v) => {
+                      setClienteId(v);
+                      setPagina(1);
+                    }}
+                    opciones={opcionesClientes}
+                    placeholder="Todos los clientes"
+                    placeholderBusqueda="Buscar cliente…"
                   />
                 </Campo>
-            }
-          >
-            <Campo etiqueta="Tipo" className="w-44">
-              <Selector
-                value={clase}
-                onChange={(e) => {
-                  setClase(e.target.value as ClaseFiltro | '');
-                  setPagina(1);
-                }}
-              >
-                <option value="">Todos</option>
-                {CLASES_FILTRO.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.label}
-                  </option>
-                ))}
-              </Selector>
-            </Campo>
-            <Campo etiqueta="Cliente" className="w-64">
-              <SelectorBuscable
-                value={clienteId}
-                onChange={(v) => {
-                  setClienteId(v);
-                  setPagina(1);
-                }}
-                opciones={opcionesClientes}
-                placeholder="Todos los clientes"
-                placeholderBusqueda="Buscar cliente…"
-              />
-            </Campo>
-            <Campo etiqueta="Desde" className="w-40">
-              <Entrada
-                type="date"
-                value={fechaDesde}
-                max={fechaHasta || undefined}
-                onChange={(e) => {
-                  setFechaDesde(e.target.value);
-                  setPagina(1);
-                }}
-              />
-            </Campo>
-            <Campo etiqueta="Hasta" className="w-40">
-              <Entrada
-                type="date"
-                value={fechaHasta}
-                min={fechaDesde || undefined}
-                onChange={(e) => {
-                  setFechaHasta(e.target.value);
-                  setPagina(1);
-                }}
-              />
-            </Campo>
-          </FiltrosPlegables>
-          {isFetching && <span className="self-center text-xs text-fk-gris-texto">Actualizando…</span>}
-        </div>
+              )}
+              <Campo etiqueta="Desde" className="w-40">
+                <Entrada
+                  type="date"
+                  value={fechaDesde}
+                  max={fechaHasta || undefined}
+                  onChange={(e) => {
+                    setFechaDesde(e.target.value);
+                    setPagina(1);
+                  }}
+                />
+              </Campo>
+              <Campo etiqueta="Hasta" className="w-40">
+                <Entrada
+                  type="date"
+                  value={fechaHasta}
+                  min={fechaDesde || undefined}
+                  onChange={(e) => {
+                    setFechaHasta(e.target.value);
+                    setPagina(1);
+                  }}
+                />
+              </Campo>
+            </FiltrosPlegables>
+            {isFetching && <span className="self-center text-xs text-fk-gris-texto">Actualizando…</span>}
+          </div>
+        )}
         {filtrosAplicados.length > 0 && (
           <div className="mb-5">
             <FiltrosAplicados filtros={filtrosAplicados} onLimpiar={limpiarFiltros} />
@@ -333,7 +363,7 @@ export function ComprobantesPage() {
         )}
         {error ? (
           <AlertaError error={error} />
-        ) : !data ? (
+        ) : !data || todos.isPending ? (
           <EsqueletoTabla columnas={7} numericas={[1, 4]} />
         ) : data.items.length === 0 ? (
           hayFiltros ? (

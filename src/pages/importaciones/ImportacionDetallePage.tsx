@@ -20,12 +20,13 @@ import {
   FiltrosMovil,
 } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
-import { grupoOpciones } from '@/lib/filtros';
+import { grupoOpciones, opcionesUtiles } from '@/lib/filtros';
 import { ALICUOTAS, cantidad, cuit, dinero, ESTADOS_IMPORTACION, ESTADOS_ITEM, fecha, fechaHora, hoy, ORIGENES, soloFecha, UNIDADES, unidadTexto } from '@/lib/formato';
 import { RUTA_CREACION_MASIVA } from '@/lib/rutas';
-import type { Cliente, CondicionIva, EstadoItem, Importacion, ItemFacturable, Moneda, Paginado, TipoComprobante, Unidad } from '@/lib/tipos';
+import type { CondicionIva, EstadoItem, Importacion, ItemFacturable, Moneda, Paginado, TipoComprobante, Unidad } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { ClienteModal } from '../clientes/ClienteModal';
+import { SelectorCliente } from '../clientes/SelectorCliente';
 import { FormularioTarifa } from '../configuracion/TarifasSeccion';
 import { toast } from '@/lib/toasts';
 import { confirmar as pedirConfirmacion } from '@/lib/confirmar';
@@ -53,13 +54,21 @@ export function ImportacionDetallePage() {
   const { id = '' } = useParams();
   const { pedir } = useApi();
   const queryClient = useQueryClient();
-  const [filtro, setFiltro] = useState<EstadoItem | ''>('');
+  const [elegido, setFiltro] = useState<EstadoItem | ''>('');
   const [editando, setEditando] = useState<ItemFacturable | null>(null);
   const [asignando, setAsignando] = useState<ItemFacturable | null>(null);
   const [tarifaPara, setTarifaPara] = useState<ItemFacturable | null>(null);
   const [resultado, setResultado] = useState<ResultadoGenerar | null>(null);
 
   const imp = useQuery({ queryKey: ['importacion', id], queryFn: () => pedir<Importacion>(`/importaciones/${id}`) });
+  const estados = imp.data?.estadosItems;
+  const { opciones, valor: filtro } = opcionesUtiles(
+    FILTROS,
+    '',
+    elegido,
+    estados && Object.values(estados).reduce((suma, n) => suma + (n ?? 0), 0),
+    (e) => (e && estados?.[e]) || 0,
+  );
   const items = useQuery({
     queryKey: ['importacion-items', id, filtro],
     queryFn: () => pedir<Paginado<ItemFacturable>>(`/importaciones/items?importacionId=${id}&porPagina=500${filtro ? `&estado=${filtro}` : ''}`),
@@ -172,9 +181,9 @@ export function ImportacionDetallePage() {
         titulo="Ítems"
         acciones={
           <>
-          <FiltrosMovil grupos={[grupoOpciones('Estado', FILTROS, filtro, setFiltro)]} />
-          <div className="flex flex-wrap gap-1 max-sm:hidden" role="group" aria-label="Filtrar ítems">
-            {FILTROS.map((f) => (
+          <FiltrosMovil grupos={[grupoOpciones('Estado', opciones, filtro, setFiltro)]} />
+          <div className="flex flex-wrap gap-1 empty:hidden max-sm:hidden" role="group" aria-label="Filtrar ítems">
+            {opciones.map((f) => (
               <button
                 key={f.id}
                 type="button"
@@ -580,7 +589,6 @@ function AsignarClienteModal({ item, onCerrar, onGuardado }: { item: ItemFactura
   const { pedir } = useApi();
   const [clienteId, setClienteId] = useState(item.clienteId ?? '');
   const [creando, setCreando] = useState(false);
-  const clientes = useQuery({ queryKey: ['clientes', { q: '', inactivos: false }], queryFn: () => pedir<Cliente[]>('/clientes?') });
 
   const asignar = useMutation({
     meta: { exito: 'Cliente asignado.', error: 'No se pudo asignar el cliente.' },
@@ -628,16 +636,10 @@ function AsignarClienteModal({ item, onCerrar, onGuardado }: { item: ItemFactura
           </p>
         )}
         <Campo etiqueta="Cliente en Faktia">
-          <Selector value={clienteId} onChange={(e) => setClienteId(e.target.value)}>
-            <option value="">Elegí un cliente…</option>
-            {(clientes.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.razonSocial}
-              </option>
-            ))}
-          </Selector>
+          {/* Crear uno va en el botón de abajo, que lo completa con los datos del origen y lo asigna. */}
+          <SelectorCliente value={clienteId} onChange={setClienteId} sinCrear />
         </Campo>
-        <AlertaError error={asignar.error ?? clientes.error} />
+        <AlertaError error={asignar.error} />
         <AccionesModal className="justify-between">
           <Boton variante="fantasma" onClick={() => setCreando(true)}>
             Crear cliente nuevo

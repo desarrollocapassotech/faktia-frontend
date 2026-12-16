@@ -15,6 +15,7 @@ import {
   ShieldAlert,
   Receipt,
   Settings,
+  Truck,
   Users,
   Wallet,
   X,
@@ -40,6 +41,7 @@ function itemsNav(etiquetaPlural: string): ItemNav[] {
     { a: '/cuenta-corriente', texto: 'Cuenta corriente', icono: Wallet, modulos: ['cuenta-corriente'] },
     { a: '/comprobantes', texto: 'Comprobantes', icono: Receipt, modulos: ['comprobantes', 'recibos'] },
     { a: '/clientes', texto: 'Clientes', icono: Users },
+    { a: '/proveedores', texto: 'Proveedores', icono: Truck, modulos: ['materiales'] },
     { a: '/materiales', texto: 'Materiales', icono: Package, modulos: ['materiales'] },
     // Secundario: va pegado al fondo del menú.
     { a: '/configuracion', texto: 'Configuración', icono: Settings, secundario: true },

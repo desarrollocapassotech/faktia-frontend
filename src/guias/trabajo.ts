@@ -6,10 +6,13 @@ const guiaListado = (ruta: string): GuiaPantalla => ({
   ruta,
   pasos: () => [
     { titulo: 'Una lista de materiales', texto: 'Anotás qué hace falta y cuánto. Después la sacás en PDF para pedir precio o comprar.' },
-    { titulo: 'Para qué es', texto: 'Ponele un título y, si querés, decí para qué trabajo es.', en: tarjeta('Datos') },
-    { titulo: 'Qué se ve en el PDF', texto: 'Para pedir precio, elegí sin precios. Para mostrarle al cliente, elegí los de venta.', en: campo('Precios que muestra') },
-    { titulo: 'Los materiales', texto: 'En cada renglón va cuánto y qué. Elegilo del catálogo o escribilo a mano.', en: tarjeta('Renglones') },
+    { titulo: 'Para qué es', texto: 'Ponele un título y, si querés, decí para qué trabajo es.', en: campo('Título') },
+    { titulo: 'Para quién es', texto: 'Para un cliente, sale con los precios de venta. Para un proveedor, es un pedido y sale sin precios, salvo que los escribas.', en: nombrado('¿Para quién es?') },
+    { titulo: 'A quién', texto: 'Elegilo de la lista o crealo ahí mismo.', en: primero(campo('Cliente'), campo('Proveedor')) },
+    { titulo: 'Los materiales', texto: 'En cada renglón va qué es y cuánto. Elegilo del catálogo. Si no está, lo creás ahí mismo o lo escribís a mano. Para tu cliente, el precio se completa solo.', en: nombrado('Renglones') },
     { titulo: 'Agregar otro', texto: 'Tocá acá por cada material que falte.', en: boton('Agregar renglón') },
+    { titulo: 'Observaciones', texto: 'Aclaraciones que salen al final del PDF. Una por renglón.', en: campo('Observaciones') },
+    { titulo: 'Ver cómo queda', texto: 'Abre el PDF tal como va a salir. Todavía no guarda nada.', en: boton('Vista previa') },
     { titulo: 'Guardar', texto: 'Cuando esté lista, tocá acá.', en: primero(boton('Guardar listado'), boton('Guardar cambios')) },
     { titulo: 'El PDF', texto: 'Tocá acá para verlo, imprimirlo o mandarlo.', en: boton('Ver PDF') },
   ],
@@ -17,11 +20,11 @@ const guiaListado = (ruta: string): GuiaPantalla => ({
 
 /** Los datos, los ítems y las observaciones: en un presupuesto nuevo y, desde el "?" de cada tarjeta, en un borrador. */
 const FORMULARIO_PRESUPUESTO: PasoGuia[] = [
-  { titulo: 'Para quién es', texto: 'Elegí el cliente. Si todavía no lo tenés, tocá Nuevo y lo cargás sin salir de acá.', en: campo('Cliente') },
+  { titulo: 'Para quién es', texto: 'Elegí el cliente. Si todavía no lo tenés, abrí la lista y tocá Nuevo cliente: lo cargás sin salir de acá.', en: campo('Cliente') },
   { titulo: 'Qué trabajo es', texto: 'Un nombre corto para reconocerlo después, como "Cubierta de galpón". En el campo que sigue, dónde se hace.', en: campo('Trabajo') },
   { titulo: 'Hasta cuándo vale', texto: 'La fecha ya viene puesta. Pasado ese día, el presupuesto queda vencido.', en: campo('Válido hasta') },
   { titulo: 'Qué vas a hacer', texto: 'Escribí el trabajo como se lo explicarías al cliente. Si ya lo usaste antes, te lo ofrecemos para que lo toques.', en: nombrado('Descripción del ítem 1') },
-  { titulo: 'En qué se mide', texto: 'Si elegís Metros, cargás el ancho y el largo, y nosotros calculamos los m². Las medidas salen en el PDF.', en: campo('Unidad') },
+  { titulo: 'En qué se mide', texto: 'Elegí de la lista o escribila. Con Metros, cargás el ancho y el largo, y nosotros calculamos los m². Las medidas salen en el PDF.', en: campo('Unidad') },
   { titulo: 'Cuánto es', texto: 'Cuántos son. Si lo dejás vacío, es uno.', en: primero(campo('Cantidad'), campo('Ancho')) },
   { titulo: 'Cuánto sale', texto: 'El precio de cada uno o de cada metro. Si lo dejás vacío, sale como incluido.', en: campo('Importe unitario') },
   { titulo: 'Un solo precio por todo', texto: 'Si no querés poner el precio de cada cosa, escribí acá el total.', en: campo('Importe total del presupuesto') },
@@ -52,7 +55,7 @@ export const GUIAS_TRABAJO: GuiaPantalla[] = [
     ruta: '/proyectos/nuevo',
     pasos: (e) => [
       { titulo: 'Cargar un trabajo', texto: 'Son dos partes: de quién es y cuánta plata acordaste.' },
-      { titulo: 'El cliente', texto: 'Elegilo de la lista. Si no está, lo cargás acá mismo con el botón Nuevo.', en: campo('Cliente') },
+      { titulo: 'El cliente', texto: 'Elegilo de la lista. Si no está, abajo de la lista tocá Nuevo cliente y lo cargás acá mismo.', en: campo('Cliente') },
       { titulo: 'El nombre', texto: 'Poné uno que reconozcas fácil. Por ejemplo: "Techo de Juan".', en: campo('Nombre') },
       { titulo: 'La moneda', texto: 'Elegí si lo acordaste en pesos o en dólares.', en: campo('Moneda') },
       { titulo: 'Cuánto acordaste', texto: 'Poné el precio total del trabajo.', en: campo('Monto acordado') },
@@ -136,17 +139,17 @@ export const GUIAS_TRABAJO: GuiaPantalla[] = [
       { titulo: 'Agregar un material', texto: 'Tocá acá. Ponele nombre, en qué se mide y cuánto sale.', en: boton('Nuevo material') },
       { titulo: 'Buscar', texto: 'Escribí una parte del nombre.', en: css('input[type="search"]') },
       { titulo: 'Cambiar un precio', texto: 'Tocá el lápiz del material que quieras cambiar.', en: dentroDe(tarjeta('Catálogo'), boton('Editar')) },
-      { titulo: 'Los que ya no usás', texto: 'No se borran: los seguís teniendo acá por si los necesitás.', en: primero(campo('Ver desactivados'), boton('Filtrar')) },
+      { titulo: 'Los que ya no usás', texto: 'No se borran: los seguís teniendo acá por si los necesitás.', en: primero(campo('Mostrar inactivos'), boton('Filtrar')) },
     ],
   },
   {
-    id: 'materiales-proveedores',
-    ruta: '/materiales',
-    cuando: () => pestanaElegida('Proveedores'),
+    id: 'proveedores',
+    ruta: '/proveedores',
     pasos: () => [
-      { titulo: 'Los proveedores', texto: 'Son los negocios donde comprás. Acá tenés sus datos a mano.' },
+      { titulo: 'Tus proveedores', texto: 'Son los negocios donde comprás. Acá tenés sus datos a mano.' },
       { titulo: 'Agregar uno', texto: 'Tocá acá. Con el nombre alcanza; el resto lo completás cuando quieras.', en: boton('Nuevo proveedor') },
-      { titulo: 'La lista', texto: 'Con el lápiz cambiás los datos.', en: tabla },
+      { titulo: 'Buscar', texto: 'Escribí el nombre o con quién hablás.', en: css('input[type="search"]') },
+      { titulo: 'La lista', texto: 'Tocá uno para ver o cambiar sus datos.', en: tabla },
     ],
   },
   {
@@ -154,7 +157,7 @@ export const GUIAS_TRABAJO: GuiaPantalla[] = [
     ruta: '/materiales',
     pasos: () => [
       { titulo: 'Los materiales', texto: 'Acá armás la lista de lo que hay que comprar para un trabajo.' },
-      { titulo: 'Las tres partes', texto: 'Listados: lo que hay que comprar. Catálogo: tus materiales con precio. Proveedores: dónde comprás.', en: nombrado('Materiales') },
+      { titulo: 'Las dos partes', texto: 'Listados: lo que hay que comprar. Catálogo: tus materiales con precio.', en: nombrado('Materiales') },
       { titulo: 'Hacer una lista', texto: 'Tocá acá para armar una nueva.', en: boton('Nuevo listado') },
       { titulo: 'Tus listas', texto: 'Tocá una para abrirla, cambiarla o sacar el PDF.', en: primero(tabla, contenedorDe(css('section li'))) },
     ],

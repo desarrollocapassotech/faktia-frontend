@@ -1,14 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { UserPlus } from 'lucide-react';
-import { BarraAcciones, AlertaError, Boton, Campo, EncabezadoPagina, Entrada, EntradaNumero, Selector, SelectorBuscable, Tarjeta } from '@/components/ui';
+import { BarraAcciones, AlertaError, Boton, Campo, EncabezadoPagina, Entrada, EntradaNumero, Selector, Tarjeta } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { MODOS_IVA, MODOS_IVA_AYUDA, hoy } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
-import type { Cliente, ModoIvaProyecto, Moneda, ProyectoDetalle } from '@/lib/tipos';
+import type { ModoIvaProyecto, Moneda, ProyectoDetalle } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
-import { ClienteModal } from '@/pages/clientes/ClienteModal';
+import { SelectorCliente } from '@/pages/clientes/SelectorCliente';
 import { EditorPlan } from './EditorPlan';
 import { hitosParaEnviar, nuevoHito, sumaHitos, type HitoEditable } from './plan';
 
@@ -19,12 +18,7 @@ export function NuevoProyectoPage() {
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const { etiqueta, etiquetaPlural, etiquetaMin } = useEmpresa();
-  const clientes = useQuery({
-    queryKey: ['clientes', 'todos'],
-    queryFn: () => pedir<Cliente[]>('/clientes'),
-  });
   const [clienteId, setClienteId] = useState(params.get('cliente') ?? '');
-  const [altaCliente, setAltaCliente] = useState(false);
   const [nombre, setNombre] = useState('');
   const [ubicacion, setUbicacion] = useState('');
   const [moneda, setMoneda] = useState<Moneda>('ARS');
@@ -75,20 +69,7 @@ export function NuevoProyectoPage() {
         <Tarjeta titulo="Datos">
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo etiqueta="Cliente" className="sm:col-span-2">
-              <div className="flex gap-2">
-                <SelectorBuscable
-                  value={clienteId}
-                  onChange={setClienteId}
-                  placeholder="Elegí un cliente"
-                  aria-label="Cliente"
-                  opciones={(clientes.data ?? []).filter((c) => c.activo).map((c) => ({ value: c.id, label: c.razonSocial }))}
-                  className="flex-1"
-                />
-                <Boton variante="terciario" onClick={() => setAltaCliente(true)} className="shrink-0">
-                  <UserPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                  Nuevo
-                </Boton>
-              </div>
+              <SelectorCliente value={clienteId} onChange={setClienteId} consumidorFinal required />
             </Campo>
             <Campo
               etiqueta="Nombre"
@@ -167,23 +148,10 @@ export function NuevoProyectoPage() {
         <Boton variante="terciario" onClick={() => navigate('/proyectos')}>
           Cancelar
         </Boton>
-        <Boton type="submit" cargando={crear.isPending} disabled={!clienteId || !nombre.trim() || descuadre}>
+        <Boton type="submit" cargando={crear.isPending} disabled={descuadre}>
           Crear {etiqueta.toLowerCase()}
         </Boton>
       </BarraAcciones>
-      <ClienteModal
-        abierto={altaCliente}
-        valoresIniciales={{
-          tipoDocumento: 'CONSUMIDOR_FINAL',
-          condicionIva: 'CONSUMIDOR_FINAL',
-        }}
-        onCerrar={() => setAltaCliente(false)}
-        onGuardado={(c) => {
-          void queryClient.invalidateQueries({ queryKey: ['clientes'] });
-          setClienteId(c.id);
-          setAltaCliente(false);
-        }}
-      />
     </form>
   );
 }

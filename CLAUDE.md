@@ -98,6 +98,15 @@ Estilo nórdico: minimalista, mucho aire, pocos colores bien usados, nada recarg
   - Vale también para los selectores que funcionan como pestañas: filtros por estado, elección de tipo.
   - Referencias: `ConfiguracionPage.tsx`, filtros de `ImportacionDetallePage.tsx`, tipo de recibo en `RecibosPage.tsx`.
   - La fila de pestañas puede deslizarse en horizontal en mobile, **sin barra de scroll visible**.
+- **Listas simples:** nada de controles que no sirven todavía (helpers en `lib/filtros.ts`).
+  - Con menos de 3 registros (`MIN_PARA_FILTRAR`) no hay buscador ni filtros. Se cuenta sobre la lista completa, sin filtrar, y sin filtros se ignoran sus valores por defecto: no puede quedar nada escondido.
+  - Un filtro por estado muestra solo las opciones con registros (`opcionesConRegistros`); si todos están en el mismo estado, no se dibuja.
+  - "Mostrar inactivos" (`FiltroInactivos`) aparece solo si hay inactivos, y siempre se llama así.
+  - Lista vacía: el botón de crear va en el medio (`Vacio accion`) y el de arriba se oculta. Nunca los dos.
+  - En una `Tarjeta` con título, el buscador y los filtros van en `filtros` (al lado del título).
+- **Elegir algo guardado** (cliente, proveedor, obra, material): con `SelectorCliente`, `SelectorProveedor`, `SelectorProyecto` o `SelectorBuscable` con `onCrear`. Siempre con buscador y, al pie de la lista, el botón para crearlo en un modal sin salir de la pantalla. Sin elegir dice "Elegí un cliente", "Sin proveedor", "Sin obra"…
+- **Elegir o escribir** (unidad de un ítem o de un material): `EntradaConLista`. Sin opción "Otra": lo que no está en la lista se escribe en el mismo campo.
+- **Moneda:** en selectores, "Pesos" y "Dólares", nunca el símbolo.
 - **Responsive y mobile (obligatorio en todo lo nuevo):** toda pantalla y componente tiene que funcionar bien en un celular de 390 px, no solo "entrar". Nada genera scroll horizontal de la página.
   - **Filtros:** en celular, todo lo que no es la búsqueda va plegado en `FiltrosPlegables` (botón "Filtrar (n)"), para que la lista se vea apenas se entra. Desde `sm` se ven en la fila.
   - **Tablas:** siempre dentro de `ContenedorTabla`. En celular cada fila se ve como una tarjeta (primera columna como título, el resto con el nombre de su columna, acciones al pie): los nombres salen solos del `<thead>`, así que cada columna tiene que tener título (la de acciones puede ir vacía o decir "Acciones"). `movil="scroll"` solo para grillas que no se leen como tarjeta.
@@ -107,6 +116,9 @@ Estilo nórdico: minimalista, mucho aire, pocos colores bien usados, nada recarg
   - **Grillas y flex:** las celdas de un `grid`/`flex` que tienen texto largo, barras de herramientas o inputs llevan `min-w-0` (si no, no se achican y desbordan). Los `<fieldset>` ya tienen `min-width: 0` global.
   - **Inputs:** el tamaño de letra de los inputs en celular es 16 px (global), para que iOS no haga zoom.
   - **Revisar en 390 px** antes de dar por terminada una pantalla nueva o un cambio de layout (ver "Revisión visual").
+- **Campos obligatorios y errores:** lo obligatorio lleva `required` en el control (también `SelectorCliente`, `SelectorBuscable` y `EditorTexto`): el `*` rojo sale solo en el `Campo`. Si la regla no es del control (ej.: al menos un material), `obligatorio` en el `Campo`.
+  - El error va en rojo debajo de su campo. Los del navegador salen solos; los del formulario o del servidor los reparte `AlertaError` según las palabras del mensaje (`REGLAS` en `lib/erroresDeCampo.ts`). **Si se agrega un mensaje o un campo nuevo, revisar que una regla los una.** En listas de renglones, `data-fila={i + 1}` en cada uno y mensajes "Ítem 2: falta…".
+  - No deshabilitar el botón de guardar porque falte un dato: que se pueda tocar y marque qué falta. Importes que no pueden ser 0: `mayorACero`.
 - **Cambios sin guardar:** todo formulario (pantalla o modal) declara sus valores con `useCambiosSinGuardar(valores, mutacionQueGuarda)` (`lib/cambios.ts`): avisa al cerrar la pestaña, al ir a otra pantalla y al cerrar sesión. Si se navega sin perder nada (ej.: después de eliminar), `navigate(ruta, { state: SIN_AVISO })`.
 - **Modales:** en escritorio un clic afuera **nunca** cierra el modal (se pierde lo cargado): se cierra con la ✕, Cancelar o su acción. En celular son hojas que suben desde abajo y tocar afuera sí las cierra. Ya lo resuelve `Modal`: no armar modales a mano. Los botones del pie van siempre en `AccionesModal` (último hijo del contenido), que los deja fijos abajo mientras el resto se desplaza.
 - **Íconos:** siempre `lucide-react`, trazo 1.75, nunca emojis.

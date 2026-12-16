@@ -9,7 +9,7 @@ export interface ItemForm {
   cantidad: string;
   /** Solo en metros. */
   largo: string;
-  /** Solo con la unidad `otro`: cómo se llama ("juegos"). */
+  /** Solo con la unidad `otro`: la que se escribió a mano ("juegos"). */
   otra: string;
   unidad: UnidadItem;
   unitario: string;
@@ -34,7 +34,7 @@ export function cantidadNumerica(cantidad: string): number {
   return Number(total.toFixed(6));
 }
 
-/** Unidades para elegir. `''` es por unidad: la cantidad va sola ("4"). Con `m` se cargan ancho y largo; con `otro` se escribe. */
+/** Unidades para elegir. `''` es por unidad: la cantidad va sola ("4"). Con `m` se cargan ancho y largo; `otro` es una escrita a mano. */
 export type UnidadItem = '' | 'm' | 'm²' | 'm³' | 'kg' | 'hora' | 'día' | 'otro';
 export const UNIDADES_ITEM: Array<{ id: UnidadItem; texto: string }> = [
   { id: '', texto: 'Unidad' },
@@ -44,7 +44,6 @@ export const UNIDADES_ITEM: Array<{ id: UnidadItem; texto: string }> = [
   { id: 'kg', texto: 'kg' },
   { id: 'hora', texto: 'Horas' },
   { id: 'día', texto: 'Días' },
-  { id: 'otro', texto: 'Otro' },
 ];
 
 /** Cómo puede venir escrita cada unidad al final de la cantidad. */
@@ -80,8 +79,18 @@ export function separarCantidad(texto: string): Cantidad | null {
   return { cantidad: unidad === 'm' ? aValor(numeros) : numeros, largo: '', otra: '', unidad };
 }
 
+/** La unidad como se ve en su campo. */
+export const unidadVisible = (i: Cantidad) => (i.unidad === 'otro' && i.otra) || (UNIDADES_ITEM.find((u) => u.id === i.unidad)?.texto ?? 'Unidad');
+
+/** Lo elegido o escrito en la unidad: si es una conocida ("mts", "horas"), esa; si no, queda como se escribió. */
+export function alEscribirUnidad(i: Cantidad, texto: string): Cantidad {
+  const t = texto.trim();
+  const conocida = ESCRITA.find(([, re]) => re.test(t))?.[0];
+  return conocida === undefined ? { ...alElegirUnidad(i, 'otro'), otra: t } : { ...alElegirUnidad(i, conocida), otra: '' };
+}
+
 /** Al elegir otra unidad se conserva lo cargado: las medidas pasan a m² ya multiplicadas. */
-export function alElegirUnidad(i: Cantidad, unidad: UnidadItem): Cantidad {
+function alElegirUnidad(i: Cantidad, unidad: UnidadItem): Cantidad {
   if (unidad === i.unidad) return i;
   if (unidad === 'm') {
     const medidas = separarCantidad(i.cantidad);
@@ -113,7 +122,7 @@ export function resultadoMedidas(i: Cantidad): string | undefined {
   return MEDIDAS.test(i.cantidad) ? `= ${corto(cantidadNumerica(i.cantidad))}` : undefined;
 }
 
-/** Importe total del renglón, o null si no tiene importe. */
+/** Subtotal del renglón, o null si no tiene importe. */
 export function totalRenglon(i: ItemForm): number | null {
   if (i.unitario !== '') return Math.round(Number((Number(i.unitario) * cantidadNumerica(cantidadTexto(i)) * 100).toFixed(4))) / 100;
   return i.totalFijo ? Number(i.totalFijo) : null;

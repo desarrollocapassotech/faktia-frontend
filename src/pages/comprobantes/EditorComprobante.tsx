@@ -1,14 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { EsqueletoSeccion } from '@/components/Esqueletos';
-import { AccionesModal, BarraAcciones, AlertaError, Aviso, Boton, BotonIcono, Campo, claseInput, Entrada, EntradaNumero, Modal, Selector, Tarjeta } from '@/components/ui';
+import { BarraAcciones, AlertaError, Aviso, Boton, BotonIcono, Campo, claseInput, Entrada, EntradaNumero, Selector, Tarjeta } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { ALICUOTAS, CONCEPTOS, conLetra, dinero, hoy, soloFecha, sugerirLetra, UNIDADES } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
-import type { Cliente, Comprobante, Concepto, Emisor, Linea, Moneda, ProyectoResumen, PuntoVenta, Unidad } from '@/lib/tipos';
+import type { Cliente, Comprobante, Concepto, Emisor, Linea, Moneda, PuntoVenta, Unidad } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
+import { SelectorCliente } from '../clientes/SelectorCliente';
+import { SelectorProyecto } from '../proyectos/SelectorProyecto';
 
 type Letra = 'A' | 'B' | 'C';
 
@@ -165,14 +167,8 @@ export function EditorComprobante({
   const emisor = useQuery({ queryKey: ['emisor'], queryFn: () => pedir<Emisor>('/configuracion/emisor') });
   const clientes = useQuery({ queryKey: ['clientes', { q: '', inactivos: false }], queryFn: () => pedir<Cliente[]>('/clientes?') });
   const empresa = useEmpresa();
-  const [nuevaObra, setNuevaObra] = useState(false);
   // La letra se elige sola (según emisor y cliente); los botones A/B/C aparecen solo si se pide cambiarla.
   const [cambiarLetra, setCambiarLetra] = useState(false);
-  const proyectos = useQuery({
-    queryKey: ['proyectos', `clienteId=${form.clienteId}`],
-    queryFn: () => pedir<ProyectoResumen[]>(`/proyectos?clienteId=${form.clienteId}`),
-    enabled: Boolean(form.clienteId) && empresa.tiene('proyectos'),
-  });
   const puntos = useQuery({ queryKey: ['puntos-venta'], queryFn: () => pedir<PuntoVenta[]>('/configuracion/puntos-venta') });
 
   const esNota = Boolean(comprobante?.asociado);
@@ -239,8 +235,7 @@ export function EditorComprobante({
     setErrorLocal(null);
   }
 
-  function elegirCliente(id: string) {
-    const c = listaClientes.find((x) => x.id === id);
+  function elegirCliente(id: string, c: Cliente | null) {
     setForm((f) => ({
       ...f,
       clienteId: id,
@@ -310,27 +305,11 @@ export function EditorComprobante({
           antes de facturar.
         </Aviso>
       )}
-      {listaClientes.length === 0 && (
-        <Aviso>
-          Todavía no hay clientes.{' '}
-          <Link to="/clientes" className="font-medium underline underline-offset-2">
-            Cargá uno
-          </Link>{' '}
-          para poder facturarle.
-        </Aviso>
-      )}
 
       <Tarjeta titulo="Datos del comprobante">
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <Campo etiqueta="Cliente" className="sm:col-span-2">
-            <Selector value={form.clienteId} onChange={(e) => elegirCliente(e.target.value)} disabled={esNota} required>
-              <option value="">Elegí un cliente…</option>
-              {listaClientes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.razonSocial}
-                </option>
-              ))}
-            </Selector>
+            <SelectorCliente value={form.clienteId} onChange={elegirCliente} actual={comprobante?.cliente} disabled={esNota} required />
           </Campo>
           {/* Con un solo punto de venta no hay nada que elegir: no se muestra. */}
           {puntosDisponibles.length > 1 && (
@@ -395,13 +374,13 @@ export function EditorComprobante({
           {servicios && (
             <>
               <Campo etiqueta="Período desde">
-                <Entrada type="date" value={form.fechaServicioDesde} onChange={(e) => cambiar('fechaServicioDesde', e.target.value)} />
+                <Entrada type="date" value={form.fechaServicioDesde} onChange={(e) => cambiar('fechaServicioDesde', e.target.value)} required />
               </Campo>
               <Campo etiqueta="Período hasta">
-                <Entrada type="date" value={form.fechaServicioHasta} onChange={(e) => cambiar('fechaServicioHasta', e.target.value)} />
+                <Entrada type="date" value={form.fechaServicioHasta} onChange={(e) => cambiar('fechaServicioHasta', e.target.value)} required />
               </Campo>
               <Campo etiqueta="Vencimiento de pago">
-                <Entrada type="date" value={form.fechaVtoPago} onChange={(e) => cambiar('fechaVtoPago', e.target.value)} />
+                <Entrada type="date" value={form.fechaVtoPago} onChange={(e) => cambiar('fechaVtoPago', e.target.value)} required />
               </Campo>
             </>
           )}
@@ -451,12 +430,12 @@ export function EditorComprobante({
       >
         <div className="space-y-3">
           {form.lineas.map((l, i) => (
-            <div key={i} className="grid gap-3 rounded-fk border border-fk-borde p-4 sm:grid-cols-12 sm:items-end">
+            <div key={i} data-fila={i + 1} className="grid gap-3 rounded-fk border border-fk-borde p-4 sm:grid-cols-12 sm:items-end">
               <Campo etiqueta="Descripción" className="sm:col-span-12 lg:col-span-3">
-                <Entrada value={l.descripcion} onChange={(e) => cambiarLinea(i, 'descripcion', e.target.value)} maxLength={500} />
+                <Entrada value={l.descripcion} onChange={(e) => cambiarLinea(i, 'descripcion', e.target.value)} required maxLength={500} />
               </Campo>
               <Campo etiqueta="Cantidad" className="sm:col-span-2 lg:col-span-1">
-                <EntradaNumero value={l.cantidad} onValueChange={(v) => cambiarLinea(i, 'cantidad', v)} sinNegativos />
+                <EntradaNumero value={l.cantidad} onValueChange={(v) => cambiarLinea(i, 'cantidad', v)} required mayorACero sinNegativos />
               </Campo>
               <Campo etiqueta="Unidad" className="sm:col-span-2 lg:col-span-2">
                 <Selector value={l.unidad} onChange={(e) => cambiarLinea(i, 'unidad', e.target.value as Unidad)} className="px-2">
@@ -468,7 +447,7 @@ export function EditorComprobante({
                 </Selector>
               </Campo>
               <Campo etiqueta={letra === 'C' ? 'Precio unitario' : 'Precio unit. (sin IVA)'} className="sm:col-span-3 lg:col-span-2">
-                <EntradaNumero value={l.precioUnitario} onValueChange={(v) => cambiarLinea(i, 'precioUnitario', v)} sinNegativos />
+                <EntradaNumero value={l.precioUnitario} onValueChange={(v) => cambiarLinea(i, 'precioUnitario', v)} required sinNegativos />
               </Campo>
               <Campo etiqueta="Bonif. %" className="sm:col-span-2 lg:col-span-1">
                 <EntradaNumero value={l.bonificacionPct} onValueChange={(v) => cambiarLinea(i, 'bonificacionPct', v)} sinNegativos />
@@ -516,20 +495,7 @@ export function EditorComprobante({
           )}
           {empresa.tiene('proyectos') && !esNota && form.clienteId && (
             <Campo etiqueta={empresa.etiqueta}>
-              <div className="flex gap-2">
-                <Selector value={form.proyectoId} onChange={(e) => cambiar('proyectoId', e.target.value)} className="min-w-0 flex-1">
-                  <option value="">Sin {empresa.etiquetaMin}</option>
-                  {(proyectos.data ?? []).map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nombre}
-                    </option>
-                  ))}
-                </Selector>
-                <Boton variante="terciario" onClick={() => setNuevaObra(true)} className="shrink-0" title={`Nueva ${empresa.etiquetaMin} para este cliente`}>
-                  <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
-                  Nueva
-                </Boton>
-              </div>
+              <SelectorProyecto value={form.proyectoId} onChange={(id) => cambiar('proyectoId', id)} clienteId={form.clienteId} moneda={form.moneda} />
             </Campo>
           )}
           <Campo etiqueta="Observaciones">
@@ -543,17 +509,6 @@ export function EditorComprobante({
         </div>
       </Tarjeta>
 
-      {nuevaObra && (
-        <NuevaObraModal
-          clienteId={form.clienteId}
-          moneda={form.moneda}
-          onCerrar={() => setNuevaObra(false)}
-          onCreada={(id) => {
-            cambiar('proyectoId', id);
-            setNuevaObra(false);
-          }}
-        />
-      )}
       <AlertaError mensaje={errorLocal} />
       <AlertaError error={guardar.error} />
       <BarraAcciones>
@@ -564,50 +519,5 @@ export function EditorComprobante({
         </Boton>
       </BarraAcciones>
     </form>
-  );
-}
-
-/** Alta rápida de una obra para el cliente de la factura (sin salir del editor). */
-function NuevaObraModal({ clienteId, moneda, onCerrar, onCreada }: { clienteId: string; moneda: Moneda; onCerrar: () => void; onCreada: (id: string) => void }) {
-  const { pedir } = useApi();
-  const queryClient = useQueryClient();
-  const { etiquetaMin } = useEmpresa();
-  const [nombre, setNombre] = useState('');
-  const [montoAcordado, setMontoAcordado] = useState('');
-  const crear = useMutation({
-    mutationFn: () =>
-      pedir<{ id: string }>('/proyectos', 'POST', {
-        clienteId,
-        nombre: nombre.trim(),
-        moneda,
-        montoAcordado: montoAcordado ? Number(montoAcordado).toFixed(2) : null,
-        hitos: [],
-      }),
-    onSuccess: (p) => {
-      void queryClient.invalidateQueries({ queryKey: ['proyectos'] });
-      onCreada(p.id);
-    },
-  });
-  useCambiosSinGuardar([nombre, montoAcordado], crear);
-  return (
-    <Modal abierto titulo={`Nueva ${etiquetaMin}`} onCerrar={onCerrar}>
-      <div className="space-y-4">
-        <Campo etiqueta="Nombre">
-          <Entrada value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={200} autoFocus />
-        </Campo>
-        <Campo etiqueta="Monto acordado" ayuda={`Opcional. Sin acordado, la factura suma su total. El plan de pagos se carga después, en la ${etiquetaMin}.`}>
-          <EntradaNumero value={montoAcordado} onValueChange={setMontoAcordado} sinNegativos />
-        </Campo>
-        <AlertaError error={crear.error} />
-        <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
-          <Boton variante="secundario" onClick={() => crear.mutate()} cargando={crear.isPending} disabled={!nombre.trim()}>
-            Crear {etiquetaMin}
-          </Boton>
-        </AccionesModal>
-      </div>
-    </Modal>
   );
 }

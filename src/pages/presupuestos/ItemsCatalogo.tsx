@@ -6,19 +6,19 @@ import { EsqueletoLista } from '@/components/Esqueletos';
 import { AccionesModal, AlertaError, Boton, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector, Vacio } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { confirmar } from '@/lib/confirmar';
-import { dinero, normalizarBusqueda, textoEnLinea, textoSinFormato } from '@/lib/formato';
+import { hayParaFiltrar } from '@/lib/filtros';
+import { dinero, normalizarBusqueda, textoEnLinea } from '@/lib/formato';
 import type { ItemBiblioteca, Moneda } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 
 // Ítems guardados: se administran desde la Biblioteca y, sin salir, desde un presupuesto.
 
-/** Con más ítems que estos aparece el buscador. */
-const MAX_SIN_BUSCADOR = 8;
-
 const recortar = (t: string) => (t.length > 80 ? `${t.slice(0, 80).trimEnd()}…` : t);
 
-
+/** Sin ítems no se muestra: el botón está en el medio de la lista vacía. */
 export function NuevoItem({ onClick }: { onClick: () => void }) {
+  const { data } = useItemsGuardados();
+  if (data?.length === 0) return null;
   return (
     <Boton variante="terciario" onClick={onClick}>
       <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
@@ -30,11 +30,15 @@ export function NuevoItem({ onClick }: { onClick: () => void }) {
 /** Modal con los ítems guardados, para cambiarlos sin dejar el presupuesto que se está cargando. */
 export function ItemsModal({ onCerrar }: { onCerrar: () => void }) {
   const [editando, setEditando] = useState<ItemBiblioteca | 'nuevo' | null>(null);
+  const [busqueda, setBusqueda] = useState('');
   // De a un modal por vez: al guardar o cancelar, vuelve a la lista.
   if (editando) return <ItemModal item={editando === 'nuevo' ? null : editando} onCerrar={() => setEditando(null)} />;
   return (
     <Modal abierto titulo="Ítems guardados" onCerrar={onCerrar} ancho="grande">
-      <ListaItems onEditar={setEditando} />
+      <div className="space-y-4">
+        <BuscadorItems value={busqueda} onChange={setBusqueda} />
+        <ListaItems onEditar={setEditando} onNuevo={() => setEditando('nuevo')} busqueda={busqueda} />
+      </div>
       <AccionesModal>
         <NuevoItem onClick={() => setEditando('nuevo')} />
         <Boton onClick={onCerrar}>Listo</Boton>
@@ -43,11 +47,22 @@ export function ItemsModal({ onCerrar }: { onCerrar: () => void }) {
   );
 }
 
-export function ListaItems({ onEditar, enColumnas }: { onEditar: (i: ItemBiblioteca) => void; enColumnas?: boolean }) {
+function useItemsGuardados() {
+  const { pedir } = useApi();
+  return useQuery({ queryKey: ['presupuestos', 'biblioteca'], queryFn: () => pedir<ItemBiblioteca[]>('/presupuestos/biblioteca/items') });
+}
+
+/** Con pocos ítems no aparece. */
+export function BuscadorItems({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { data } = useItemsGuardados();
+  if (!value && !hayParaFiltrar(data?.length)) return null;
+  return <Entrada type="search" placeholder="Buscar" aria-label="Buscar un ítem guardado" value={value} onChange={(e) => onChange(e.target.value)} className="sm:max-w-sm" />;
+}
+
+export function ListaItems({ onEditar, onNuevo, busqueda, enColumnas }: { onEditar: (i: ItemBiblioteca) => void; onNuevo: () => void; busqueda: string; enColumnas?: boolean }) {
   const { pedir } = useApi();
   const queryClient = useQueryClient();
-  const { data, error } = useQuery({ queryKey: ['presupuestos', 'biblioteca'], queryFn: () => pedir<ItemBiblioteca[]>('/presupuestos/biblioteca/items') });
-  const [busqueda, setBusqueda] = useState('');
+  const { data, error } = useItemsGuardados();
   const eliminar = useMutation({
     meta: { exito: 'Ítem eliminado de la biblioteca.', error: 'No se pudo eliminar el ítem.' },
     mutationFn: (id: string) => pedir(`/presupuestos/biblioteca/items/${id}`, 'DELETE'),
@@ -55,14 +70,11 @@ export function ListaItems({ onEditar, enColumnas }: { onEditar: (i: ItemBibliot
   });
   if (error) return <AlertaError error={error} />;
   if (!data) return <EsqueletoLista filas={4} />;
-  if (data.length === 0) return <Vacio>Todavía no hay ítems. Los que uses en tus presupuestos se guardan solos.</Vacio>;
+  if (data.length === 0) return <Vacio accion={<Boton onClick={onNuevo}>Nuevo ítem</Boton>}>Todavía no hay ítems. Los que uses en tus presupuestos se guardan solos.</Vacio>;
   const q = normalizarBusqueda(busqueda.trim());
   const visibles = q ? data.filter((i) => normalizarBusqueda(textoEnLinea(i.descripcion)).includes(q)) : data;
   return (
     <div className="space-y-4">
-      {data.length > MAX_SIN_BUSCADOR && (
-        <Entrada type="search" placeholder="Buscar" aria-label="Buscar un ítem guardado" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm" />
-      )}
       {visibles.length === 0 && <Vacio>No hay ítems con ese texto.</Vacio>}
       <ul className={`grid gap-3 ${enColumnas ? 'lg:grid-cols-2' : ''}`}>
         {visibles.map((i) => (
@@ -106,12 +118,12 @@ export function ItemModal({ item, onCerrar }: { item: ItemBiblioteca | null; onC
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (textoSinFormato(descripcion).trim()) guardar.mutate();
+          guardar.mutate();
         }}
       >
         <div className="space-y-2">
-          <span className="text-[13px] font-semibold text-fk-grafito">Descripción</span>
-          <EditorTexto etiqueta="Descripción" value={descripcion} onChange={setDescripcion} minAlto="min-h-28" />
+          <span className="fk-rotulo-obligatorio text-[13px] font-semibold text-fk-grafito">Descripción</span>
+          <EditorTexto required etiqueta="Descripción" value={descripcion} onChange={setDescripcion} minAlto="min-h-28" />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo etiqueta="Importe unitario">

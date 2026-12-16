@@ -1,12 +1,12 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ListChecks, Package } from 'lucide-react';
 import { AlertaError, Aviso, Boton, EncabezadoPagina, Tarjeta } from '@/components/ui';
 import { confirmar } from '@/lib/confirmar';
 import type { ItemBiblioteca, ObservacionCatalogo } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
-import { ItemModal, ListaItems, NuevoItem } from './ItemsCatalogo';
-import { ListaObservaciones, NuevaObservacion, ObservacionModal } from './ObservacionesCatalogo';
+import { BuscadorItems, ItemModal, ListaItems, NuevoItem } from './ItemsCatalogo';
+import { BuscadorObservaciones, ListaObservaciones, NuevaObservacion, ObservacionModal } from './ObservacionesCatalogo';
 
 type Pestana = 'items' | 'observaciones';
 
@@ -15,6 +15,8 @@ export function BibliotecaPage() {
   const [pestana, setPestana] = useState<Pestana>('items');
   const { pedir } = useApi();
   const queryClient = useQueryClient();
+  // Con algo de la biblioteca inicial ya cargado, no se vuelve a ofrecer.
+  const inicial = useQuery({ queryKey: ['presupuestos', 'biblioteca', 'inicial'], queryFn: () => pedir<{ cargada: boolean }>('/presupuestos/biblioteca/inicial') });
   const cargar = useMutation({
     meta: { exito: 'Biblioteca inicial cargada.', error: 'No se pudo cargar la biblioteca inicial.' },
     mutationFn: () => pedir<{ items: number; observaciones: number }>('/presupuestos/biblioteca/cargar-inicial', 'POST'),
@@ -27,9 +29,11 @@ export function BibliotecaPage() {
         tituloEnBarra
         migas={[{ texto: 'Presupuestos', a: '/presupuestos' }, { texto: 'Biblioteca' }]}
         acciones={
-          <Boton variante="terciario" cargando={cargar.isPending} onClick={async () => (await confirmar({ titulo: '¿Cargar la biblioteca inicial?', mensaje: 'Se agregan ítems y observaciones de ejemplo. Lo que ya cargaste no se toca.', accion: 'Cargar' })) && cargar.mutate()}>
-            Cargar la biblioteca inicial
-          </Boton>
+          inicial.data?.cargada === false && (
+            <Boton variante="terciario" cargando={cargar.isPending} onClick={async () => (await confirmar({ titulo: '¿Cargar la biblioteca inicial?', mensaje: 'Se agregan ítems y observaciones de ejemplo. Lo que ya cargaste no se toca.', accion: 'Cargar' })) && cargar.mutate()}>
+              Cargar la biblioteca inicial
+            </Boton>
+          )
         }
       />
       <AlertaError error={cargar.error} />
@@ -66,20 +70,26 @@ export function BibliotecaPage() {
 }
 
 function Items() {
+  const [busqueda, setBusqueda] = useState('');
   const [editando, setEditando] = useState<ItemBiblioteca | 'nuevo' | null>(null);
   return (
-    <Tarjeta titulo="Ítems frecuentes" acciones={<NuevoItem onClick={() => setEditando('nuevo')} />}>
-      <ListaItems onEditar={setEditando} enColumnas />
+    <Tarjeta
+      titulo="Ítems frecuentes"
+      filtros={<BuscadorItems value={busqueda} onChange={setBusqueda} />}
+      acciones={<NuevoItem onClick={() => setEditando('nuevo')} />}
+    >
+      <ListaItems onEditar={setEditando} onNuevo={() => setEditando('nuevo')} busqueda={busqueda} enColumnas />
       {editando && <ItemModal item={editando === 'nuevo' ? null : editando} onCerrar={() => setEditando(null)} />}
     </Tarjeta>
   );
 }
 
 function Observaciones() {
+  const [busqueda, setBusqueda] = useState('');
   const [editando, setEditando] = useState<ObservacionCatalogo | 'nueva' | null>(null);
   return (
-    <Tarjeta titulo="Observaciones" acciones={<NuevaObservacion onClick={() => setEditando('nueva')} />}>
-      <ListaObservaciones onEditar={setEditando} />
+    <Tarjeta titulo="Observaciones" filtros={<BuscadorObservaciones value={busqueda} onChange={setBusqueda} />} acciones={<NuevaObservacion onClick={() => setEditando('nueva')} />}>
+      <ListaObservaciones onEditar={setEditando} onNueva={() => setEditando('nueva')} busqueda={busqueda} />
       {editando && <ObservacionModal observacion={editando === 'nueva' ? null : editando} onCerrar={() => setEditando(null)} />}
     </Tarjeta>
   );

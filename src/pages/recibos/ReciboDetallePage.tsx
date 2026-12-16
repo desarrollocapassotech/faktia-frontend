@@ -112,7 +112,7 @@ export function ReciboDetallePage() {
               <tr>
                 <th data-completo>Descripción</th>
                 <th className="fk-num">Cantidad</th>
-                <th className="fk-num">Importe</th>
+                <th className="fk-num">Subtotal</th>
               </tr>
             </thead>
             <tbody>

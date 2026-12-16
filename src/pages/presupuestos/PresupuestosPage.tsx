@@ -5,7 +5,7 @@ import { BookOpen, CircleCheck, CircleX, Clock, Eye, FilePen, FileText, Layers, 
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoTabla } from '@/components/Esqueletos';
 import { AlertaError, BotonIcono, ContenedorTabla, FiltroPestanas, FiltrosMovil, EncabezadoPagina, Entrada, EtiquetaEstado, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
-import { grupoOpciones } from '@/lib/filtros';
+import { grupoOpciones, hayParaFiltrar, opcionesConRegistros } from '@/lib/filtros';
 import { dinero, ESTADOS_PRESUPUESTO, fecha } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
@@ -88,9 +88,15 @@ export function PresupuestosPage() {
   const { pedir } = useApi();
   const { etiqueta } = useEmpresa();
   const navigate = useNavigate();
-  const [filtro, setFiltro] = useState<Filtro>('TODOS');
+  const [elegido, setFiltro] = useState<Filtro>('TODOS');
   const [busqueda, setBusqueda] = useState('');
-  const q = useDeferredValue(busqueda.trim());
+  // Todos, sin filtrar: dicen qué filtros tiene sentido mostrar.
+  const todos = useQuery({ queryKey: ['presupuestos', ''], queryFn: () => pedir<PresupuestoResumen[]>('/presupuestos') });
+  const conFiltros = hayParaFiltrar(todos.data?.length);
+  const sinPresupuestos = todos.data?.length === 0;
+  const { opciones, valor: filtro } = opcionesConRegistros(FILTROS, 'TODOS', elegido, todos.data, (p, id) => p.estado === id);
+  const busquedaDiferida = useDeferredValue(busqueda.trim());
+  const q = conFiltros ? busquedaDiferida : '';
   const parametros = new URLSearchParams({ ...(filtro !== 'TODOS' ? { estado: filtro } : {}), ...(q ? { q } : {}) }).toString();
   const { data, error, isLoading } = useQuery({
     queryKey: ['presupuestos', parametros],
@@ -110,31 +116,37 @@ export function PresupuestosPage() {
               <BookOpen className="h-4 w-4" strokeWidth={1.75} aria-hidden />
               Biblioteca
             </Link>
-            <Link to="/presupuestos/nuevo" className={claseBoton('primario')}>
-              <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
-              Nuevo presupuesto
-            </Link>
+            {!sinPresupuestos && (
+              <Link to="/presupuestos/nuevo" className={claseBoton('primario')}>
+                <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
+                Nuevo presupuesto
+              </Link>
+            )}
           </>
         }
       />
       <Tarjeta>
-        <div className="mb-4 flex flex-wrap items-center gap-3 sm:mb-5 sm:gap-4">
-          <FiltroPestanas etiqueta="Estado" opciones={FILTROS} valor={filtro} onCambiar={setFiltro} />
-          <Entrada type="search" placeholder="Buscar" aria-label="Buscar por número, cliente, trabajo" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm max-sm:min-w-0 max-sm:flex-1" />
-          <FiltrosMovil grupos={[grupoOpciones('Estado', FILTROS, filtro, setFiltro)]} />
-        </div>
+        {conFiltros && (
+          <div className="mb-4 flex flex-wrap items-center gap-3 sm:mb-5 sm:gap-4">
+            <FiltroPestanas etiqueta="Estado" opciones={opciones} valor={filtro} onCambiar={setFiltro} />
+            <Entrada type="search" placeholder="Buscar" aria-label="Buscar por número, cliente, trabajo" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm max-sm:min-w-0 max-sm:flex-1" />
+            <FiltrosMovil grupos={[grupoOpciones('Estado', opciones, filtro, setFiltro)]} />
+          </div>
+        )}
         <AlertaError error={error} />
-        {isLoading ? (
+        {isLoading || todos.isLoading ? (
           <EsqueletoTabla columnas={7} numericas={[6]} />
         ) : !data?.length ? (
           <Vacio
             accion={
-              <Link to="/presupuestos/nuevo" className={claseBoton('terciario')}>
-                Armar un presupuesto
-              </Link>
+              sinPresupuestos && (
+                <Link to="/presupuestos/nuevo" className={claseBoton('primario')}>
+                  Nuevo presupuesto
+                </Link>
+              )
             }
           >
-            {q || filtro !== 'TODOS' ? 'No hay presupuestos con ese filtro.' : 'Todavía no armaste ningún presupuesto.'}
+            {sinPresupuestos ? 'Todavía no armaste ningún presupuesto.' : 'No hay presupuestos con ese filtro.'}
           </Vacio>
         ) : (
           <ContenedorTabla>

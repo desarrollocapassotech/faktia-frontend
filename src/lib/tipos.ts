@@ -722,6 +722,7 @@ export interface ListadoMateriales {
   fecha: string;
   proyecto: { id: string; nombre: string } | null;
   presupuesto: { id: string; numero: string } | null;
+  cliente: { id: string; razonSocial: string } | null;
   proveedor: { id: string; nombre: string } | null;
   destino: string | null;
   observaciones: string | null;
@@ -736,6 +737,7 @@ export interface ListadoResumen {
   titulo: string;
   fecha: string;
   proyecto: { id: string; nombre: string } | null;
+  cliente: { id: string; razonSocial: string } | null;
   proveedor: { id: string; nombre: string } | null;
   precios: PreciosListado;
   renglones: number;

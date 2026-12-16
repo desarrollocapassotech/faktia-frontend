@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ChevronRight, FilePlus, HandCoins, HardHat, Receipt, ScrollText, UserPlus, type LucideIcon } from 'lucide-react';
 import { EsqueletoIndicadores, EsqueletoLista, EsqueletoTarjeta } from '@/components/Esqueletos';
 import { EncabezadoPagina, Entrada, EtiquetaEstado, Modal, Tarjeta, Vacio } from '@/components/ui';
+import { hayParaFiltrar } from '@/lib/filtros';
 import { dinero, fecha, saldosTexto, VENCIDO } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { ProyectoResumen, ResumenCc } from '@/lib/tipos';
@@ -123,6 +124,8 @@ function ElegirObraModal({ etiquetaMin, etiquetaPluralMin, onCerrar }: { etiquet
   const { pedir } = useApi();
   const navigate = useNavigate();
   const [busqueda, setBusqueda] = useState('');
+  const todos = useQuery({ queryKey: ['proyectos', 'estado=EN_CURSO'], queryFn: () => pedir<ProyectoResumen[]>('/proyectos?estado=EN_CURSO') });
+  const conBusqueda = hayParaFiltrar(todos.data?.length);
   const q = useDeferredValue(busqueda.trim());
   const { data } = useQuery({
     queryKey: ['proyectos', `estado=EN_CURSO${q ? `&q=${q}` : ''}`],
@@ -132,7 +135,7 @@ function ElegirObraModal({ etiquetaMin, etiquetaPluralMin, onCerrar }: { etiquet
   return (
     <Modal abierto titulo={`¿De qué ${etiquetaMin}?`} onCerrar={onCerrar}>
       <div className="space-y-4">
-        <Entrada type="search" placeholder="Buscar" aria-label={`Buscar ${etiquetaMin} o cliente`} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} autoFocus />
+        {conBusqueda && <Entrada type="search" placeholder="Buscar" aria-label={`Buscar ${etiquetaMin} o cliente`} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} autoFocus />}
         {!data ? (
           <div className="rounded-fk border border-fk-borde px-4">
             <EsqueletoLista filas={4} />

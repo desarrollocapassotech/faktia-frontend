@@ -5,7 +5,7 @@ import { Building2, CircleCheck, CircleSlash, Plus, type LucideIcon } from 'luci
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoTabla } from '@/components/Esqueletos';
 import { AlertaError, ContenedorTabla, FiltroPestanas, FiltrosMovil, EncabezadoPagina, Entrada, Etiqueta, EtiquetaEstado, Tarjeta, Vacio } from '@/components/ui';
-import { grupoOpciones } from '@/lib/filtros';
+import { grupoOpciones, hayParaFiltrar, opcionesConRegistros } from '@/lib/filtros';
 import { cuit, ESTADOS_EMPRESA, fecha, fechaHora } from '@/lib/formato';
 import { useApiAdmin } from './contexto';
 import type { EmpresaListado } from './tipos';
@@ -21,9 +21,15 @@ const FILTROS: Array<{ id: Filtro; texto: string; icono: LucideIcon }> = [
 export function EmpresasPage() {
   const { pedir } = useApiAdmin();
   const navigate = useNavigate();
-  const [filtro, setFiltro] = useState<Filtro>('todas');
+  const [elegido, setFiltro] = useState<Filtro>('todas');
   const [busqueda, setBusqueda] = useState('');
-  const q = useDeferredValue(busqueda.trim());
+  // Todas, sin filtrar: dicen qué filtros tiene sentido mostrar.
+  const todas = useQuery({ queryKey: ['admin', 'empresas', ''], queryFn: () => pedir<EmpresaListado[]>('/empresas') });
+  const conFiltros = hayParaFiltrar(todas.data?.length);
+  const sinEmpresas = todas.data?.length === 0;
+  const { opciones, valor: filtro } = opcionesConRegistros(FILTROS, 'todas', elegido, todas.data, (e, id) => e.activo === (id === 'activas'));
+  const busquedaDiferida = useDeferredValue(busqueda.trim());
+  const q = conFiltros ? busquedaDiferida : '';
   const parametros = new URLSearchParams({ ...(filtro !== 'todas' ? { estado: filtro } : {}), ...(q ? { q } : {}) }).toString();
   const { data, error, isLoading } = useQuery({
     queryKey: ['admin', 'empresas', parametros],
@@ -36,23 +42,37 @@ export function EmpresasPage() {
         titulo="Empresas"
         tituloEnBarra
         acciones={
-          <Link to="/admin/empresas/nueva" className={claseBoton('primario')}>
-            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
-            Nueva empresa
-          </Link>
+          !sinEmpresas && (
+            <Link to="/admin/empresas/nueva" className={claseBoton('primario')}>
+              <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
+              Nueva empresa
+            </Link>
+          )
         }
       />
       <Tarjeta>
-        <div className="mb-5 flex flex-wrap items-center gap-4">
-          <FiltroPestanas etiqueta="Estado" opciones={FILTROS} valor={filtro} onCambiar={setFiltro} />
-          <Entrada type="search" placeholder="Buscar por nombre, razón social, CUIT o identificador" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="min-w-0 max-w-md max-sm:flex-1" />
-          <FiltrosMovil grupos={[grupoOpciones('Estado', FILTROS, filtro, setFiltro)]} />
-        </div>
+        {conFiltros && (
+          <div className="mb-5 flex flex-wrap items-center gap-4">
+            <FiltroPestanas etiqueta="Estado" opciones={opciones} valor={filtro} onCambiar={setFiltro} />
+            <Entrada type="search" placeholder="Buscar por nombre, razón social, CUIT o identificador" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="min-w-0 max-w-md max-sm:flex-1" />
+            <FiltrosMovil grupos={[grupoOpciones('Estado', opciones, filtro, setFiltro)]} />
+          </div>
+        )}
         <AlertaError error={error} />
-        {isLoading ? (
+        {isLoading || todas.isLoading ? (
           <EsqueletoTabla columnas={8} numericas={[4, 5]} />
         ) : !data?.length ? (
-          <Vacio>{q || filtro !== 'todas' ? 'No hay empresas con ese filtro.' : 'Todavía no hay empresas.'}</Vacio>
+          <Vacio
+            accion={
+              sinEmpresas && (
+                <Link to="/admin/empresas/nueva" className={claseBoton('primario')}>
+                  Nueva empresa
+                </Link>
+              )
+            }
+          >
+            {sinEmpresas ? 'Todavía no hay empresas.' : 'No hay empresas con ese filtro.'}
+          </Vacio>
         ) : (
           <ContenedorTabla>
             <table className="fk-tabla">

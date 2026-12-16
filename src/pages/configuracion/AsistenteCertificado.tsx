@@ -424,7 +424,7 @@ function PasoPuntoVenta({
             required
           />
         </Campo>
-        <Boton type="submit" cargando={crear.isPending} disabled={!numero}>
+        <Boton type="submit" cargando={crear.isPending}>
           Guardar y seguir
         </Boton>
       </form>

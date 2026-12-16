@@ -293,12 +293,6 @@ export function comoHtml(texto: string): string {
   return /<[a-z!/]/i.test(texto) ? texto : escaparHtml(texto);
 }
 
-export const PRECIOS_LISTADO: Record<'NINGUNO' | 'COSTO' | 'VENTA', string> = {
-  NINGUNO: 'Sin precios (para pedir cotización)',
-  COSTO: 'Precios de costo',
-  VENTA: 'Precios de venta (para el cliente)',
-};
-
 export const UNIDADES_MATERIAL = ['barras', 'metros', 'chapas', 'unidades', 'litros', 'm³', 'kg', 'rollos'];
 
 /** Panel de administración: empresa activa o suspendida, usuario activo o desactivado. */

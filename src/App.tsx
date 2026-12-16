@@ -27,6 +27,7 @@ import { NuevoProyectoPage } from './pages/proyectos/NuevoProyectoPage';
 import { BibliotecaPage } from './pages/presupuestos/BibliotecaPage';
 import { ListadoPage } from './pages/materiales/ListadoPage';
 import { MaterialesPage } from './pages/materiales/MaterialesPage';
+import { ProveedoresPage } from './pages/proveedores/ProveedoresPage';
 import { PresupuestoPage } from './pages/presupuestos/PresupuestoPage';
 import { PresupuestosPage } from './pages/presupuestos/PresupuestosPage';
 import { ProyectoDetallePage } from './pages/proyectos/ProyectoDetallePage';
@@ -90,6 +91,7 @@ export default function App() {
         <Route path="clientes/nuevo" element={<ClientePage />} />
         <Route path="clientes/:id" element={<ClienteDetallePage />} />
         <Route path="clientes/:id/editar" element={<ClientePage />} />
+        <Route path="proveedores" element={<ProveedoresPage />} />
         <Route path="proyectos" element={<ProyectosPage />} />
         <Route path="proyectos/nuevo" element={<NuevoProyectoPage />} />
         <Route path="proyectos/:id" element={<ProyectoDetallePage />} />

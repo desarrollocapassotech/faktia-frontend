@@ -109,7 +109,7 @@ export function NuevaEmpresaPage() {
         <Boton variante="terciario" onClick={() => navigate('/admin/empresas')}>
           Cancelar
         </Boton>
-        <Boton type="submit" cargando={crear.isPending} disabled={!nombre.trim() || !email.trim()}>
+        <Boton type="submit" cargando={crear.isPending}>
           Crear empresa
         </Boton>
       </BarraAcciones>

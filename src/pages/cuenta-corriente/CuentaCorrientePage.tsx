@@ -17,6 +17,7 @@ import {
   Vacio,
   FiltrosMovil,
 } from '@/components/ui';
+import { hayParaFiltrar } from '@/lib/filtros';
 import { dinero, documentoCliente, fecha, saldosTexto, VENCIDO } from '@/lib/formato';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
 import type { CuentaCc, Moneda, PendienteCc, ResumenCc } from '@/lib/tipos';
@@ -29,6 +30,7 @@ type OrdenCuentas = 'cliente' | 'vencimiento' | `saldo-${Moneda}`;
 
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 const saldoEn = (c: CuentaCc, moneda: Moneda) => Number(c.saldos.find((s) => s.moneda === moneda)?.saldo ?? 0);
+const tieneSaldo = (c: CuentaCc) => c.saldos.some((s) => Number(s.saldo) !== 0);
 const normalizar = (t: string) =>
   t
     .normalize('NFD')
@@ -69,14 +71,20 @@ export function CuentaCorrientePage() {
   const { pedir } = useApi();
   const navigate = useNavigate();
   const [busqueda, setBusqueda] = useState('');
-  const [soloConSaldo, setSoloConSaldo] = useState(true);
-  const q = normalizar(useDeferredValue(busqueda.trim()));
+  const [verSoloConSaldo, setSoloConSaldo] = useState(true);
+  const busquedaDiferida = useDeferredValue(busqueda.trim());
 
   const resumen = useQuery({
     queryKey: ['cuenta-corriente', 'resumen', DIAS_PROXIMOS],
     queryFn: () => pedir<ResumenCc>(`/cuenta-corriente/resumen?diasProximos=${DIAS_PROXIMOS}`),
   });
   const cuentas = useQuery({ queryKey: ['cuenta-corriente', 'cuentas'], queryFn: () => pedir<CuentaCc[]>('/cuenta-corriente/cuentas') });
+
+  // Con pocas cuentas se ven todas, sin filtros. "Solo con saldo" aparece si alguna no tiene.
+  const conBusqueda = hayParaFiltrar(cuentas.data?.length);
+  const conFiltroSaldo = conBusqueda && (cuentas.data ?? []).some((c) => !tieneSaldo(c));
+  const soloConSaldo = conFiltroSaldo && verSoloConSaldo;
+  const q = conBusqueda ? normalizar(busquedaDiferida) : '';
 
   // Una columna de saldo por moneda, nunca sumadas. Pesos primero.
   const monedas = useMemo<Moneda[]>(() => {
@@ -88,7 +96,7 @@ export function CuentaCorrientePage() {
   const visibles = useMemo(() => {
     const filtradas = (cuentas.data ?? []).filter(
       (c) =>
-        (!soloConSaldo || c.saldos.some((s) => Number(s.saldo) !== 0)) &&
+        (!soloConSaldo || tieneSaldo(c)) &&
         (!q || normalizar(c.razonSocial).includes(q) || c.numeroDocumento.includes(q.replace(/[-.\s]/g, ''))),
     );
     return ordenarCuentas(filtradas, orden, monedas);
@@ -158,15 +166,25 @@ export function CuentaCorrientePage() {
         </Tarjeta>
       )}
 
-      <Tarjeta titulo="Cuentas">
-        <div className="mb-5 flex flex-wrap items-center gap-4">
-          <Entrada type="search" placeholder="Buscar por nombre o documento" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm max-sm:min-w-0 max-sm:flex-1" />
-          <FiltrosMovil grupos={[{ tipo: 'interruptor', etiqueta: 'Solo con saldo', activo: soloConSaldo, onCambiar: setSoloConSaldo }]} />
-          <label className="flex items-center gap-2 text-sm text-fk-gris-texto max-sm:hidden">
-            <input type="checkbox" checked={soloConSaldo} onChange={(e) => setSoloConSaldo(e.target.checked)} />
-            Solo con saldo
-          </label>
-        </div>
+      <Tarjeta
+        titulo="Cuentas"
+        filtros={
+          <>
+            {conBusqueda && (
+              <Entrada type="search" placeholder="Buscar por nombre o documento" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm max-sm:min-w-0 max-sm:flex-1" />
+            )}
+            {conFiltroSaldo && (
+              <>
+                <FiltrosMovil grupos={[{ tipo: 'interruptor', etiqueta: 'Solo con saldo', activo: soloConSaldo, onCambiar: setSoloConSaldo }]} />
+                <label className="flex items-center gap-2 text-sm whitespace-nowrap text-fk-gris-texto max-sm:hidden">
+                  <input type="checkbox" checked={soloConSaldo} onChange={(e) => setSoloConSaldo(e.target.checked)} />
+                  Solo con saldo
+                </label>
+              </>
+            )}
+          </>
+        }
+      >
         {cuentas.error ? (
           <AlertaError error={cuentas.error} />
         ) : !cuentas.data ? (

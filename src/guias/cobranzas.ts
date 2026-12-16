@@ -123,7 +123,7 @@ export const GUIAS_COBRANZAS: GuiaPantalla[] = [
     cuando: () => Boolean(tarjeta('Datos del comprobante')(document)),
     pasos: () => [
       { titulo: 'Hacer una factura', texto: 'Completás los datos y la guardás. Todavía no se manda a ARCA: antes la revisás.' },
-      { titulo: 'El cliente', texto: 'Elegí a quién le facturás.', en: campo('Cliente') },
+      { titulo: 'El cliente', texto: 'Elegí a quién le facturás. Si no está, abajo de la lista tocá Nuevo cliente.', en: campo('Cliente') },
       { titulo: 'La letra', texto: 'La elegimos sola según el cliente. Casi nunca hay que cambiarla.', en: primero(campo('Tipo'), campo('Letra')) },
       { titulo: 'Qué vendiste', texto: 'Elegí si son productos, servicios o las dos cosas.', en: campo('Concepto') },
       { titulo: 'El detalle', texto: 'Escribí qué vendiste, cuántos y el precio de cada uno.', en: tarjeta('Detalle') },

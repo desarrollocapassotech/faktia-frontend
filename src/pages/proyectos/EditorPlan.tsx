@@ -1,5 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
-import { Boton, BotonIcono, Entrada, EntradaNumero } from '@/components/ui';
+import { Boton, BotonIcono, Campo, Entrada, EntradaNumero } from '@/components/ui';
 import { dinero } from '@/lib/formato';
 import type { Moneda } from '@/lib/tipos';
 import { nuevoHito, sumaHitos, type HitoEditable } from './plan';
@@ -29,32 +29,40 @@ export function EditorPlan({
     <div className="space-y-3">
       {hitos.length === 0 && <p className="text-sm text-fk-gris-texto">Sin hitos, el monto acordado queda como un único importe.</p>}
       {hitos.map((h, i) => (
-        <div key={h.clave} className="grid gap-2 rounded-fk border border-fk-borde p-3 sm:grid-cols-[minmax(0,1fr)_9rem_9.5rem_auto] sm:items-center">
-          <Entrada
-            aria-label={`Descripción del hito ${i + 1}`}
-            placeholder="Anticipo, según avance de obra, al terminar…"
-            value={h.descripcion}
-            onChange={(e) => cambiar(h.clave, 'descripcion', e.target.value)}
-            maxLength={200}
-          />
-          <EntradaNumero
-            aria-label={`Importe del hito ${i + 1}`}
-            placeholder="Importe"
-            value={h.importe}
-            onValueChange={(v) => cambiar(h.clave, 'importe', v)}
-            sinNegativos
-            disabled={h.bloqueado}
-          />
-          <Entrada
-            type="date"
-            aria-label={`Vencimiento del hito ${i + 1}`}
-            title="Vencimiento (opcional)"
-            value={h.fechaVencimiento}
-            onChange={(e) => cambiar(h.clave, 'fechaVencimiento', e.target.value)}
-            disabled={h.porCertificacion}
-          />
+        <div key={h.clave} data-fila={i + 1} className="grid gap-2 rounded-fk border border-fk-borde p-3 sm:grid-cols-[minmax(0,1fr)_9rem_9.5rem_auto] sm:items-start">
+          <Campo etiqueta="Descripción">
+            <Entrada
+              aria-label={`Descripción del hito ${i + 1}`}
+              placeholder="Anticipo, según avance de obra, al terminar…"
+              value={h.descripcion}
+              onChange={(e) => cambiar(h.clave, 'descripcion', e.target.value)}
+              required
+              maxLength={200}
+            />
+          </Campo>
+          <Campo etiqueta="Importe">
+            <EntradaNumero
+              aria-label={`Importe del hito ${i + 1}`}
+              value={h.importe}
+              onValueChange={(v) => cambiar(h.clave, 'importe', v)}
+              sinNegativos
+              required
+              mayorACero
+              disabled={h.bloqueado}
+            />
+          </Campo>
+          <Campo etiqueta="Vencimiento">
+            <Entrada
+              type="date"
+              aria-label={`Vencimiento del hito ${i + 1}`}
+              value={h.fechaVencimiento}
+              onChange={(e) => cambiar(h.clave, 'fechaVencimiento', e.target.value)}
+              disabled={h.porCertificacion}
+            />
+          </Campo>
           <BotonIcono
             etiqueta="Quitar hito"
+            className="sm:mt-6"
             icono={Trash2}
             peligro
             disabled={h.bloqueado}

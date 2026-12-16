@@ -156,7 +156,7 @@ function ImportarExcel() {
         </Campo>
         <AlertaError error={importar.error ?? plantillas.error} />
         <div className="flex justify-end">
-          <Boton type="submit" cargando={importar.isPending} disabled={!archivo || !elegida}>
+          <Boton type="submit" cargando={importar.isPending} disabled={!elegida}>
             Importar planilla
           </Boton>
         </div>

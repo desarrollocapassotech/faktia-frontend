@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Bold, Italic, Palette, Underline } from 'lucide-react';
 import { SugerenciasTexto, type Sugerencia } from '@/components/SugerenciasTexto';
+import { ControlObligatorio } from '@/components/ui';
+import { useErrorDeCampo } from '@/lib/useErrorDeCampo';
 import { registrarColor, useColoresFrecuentes } from '@/lib/coloresFrecuentes';
 import { normalizarBusqueda, textoEnLinea } from '@/lib/formato';
 
@@ -47,6 +49,8 @@ export function EditorTexto({
   minAlto = 'min-h-20',
   ocuparAlto,
   rotulo,
+  obligatorio,
+  required,
   sugerencias,
   onElegirSugerencia,
 }: {
@@ -59,11 +63,17 @@ export function EditorTexto({
   ocuparAlto?: boolean;
   /** Rótulo visible del campo: la barra de formato se muestra a su lado en vez de dentro del recuadro. */
   rotulo?: string;
+  /** Asterisco en el rótulo. */
+  obligatorio?: boolean;
+  /** Vacío, no deja enviar el formulario. */
+  required?: boolean;
   /** Textos ya guardados que se ofrecen mientras se escribe. Al elegir uno, quien lo usa cambia `value`. */
   sugerencias?: Sugerencia[];
   onElegirSugerencia?: (id: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const campoRef = useRef<HTMLDivElement>(null);
+  const error = useErrorDeCampo(campoRef);
   const idLista = useId();
   // Se abre al escribir (no al entrar al campo) y se cierra al elegir, con Escape o al salir.
   const [sugiriendo, setSugiriendo] = useState(false);
@@ -235,28 +245,37 @@ export function EditorTexto({
     />
   );
   const lista = opciones.length > 0 && <SugerenciasTexto id={idLista} ancla={ref} opciones={opciones} activa={marcada} onActivar={setActiva} onElegir={elegirSugerencia} />;
-  const recuadro = 'rounded-fk border border-fk-borde bg-fk-blanco focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fk-fiordo';
+  const recuadro = 'fk-recuadro rounded-fk border border-fk-borde bg-fk-blanco focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fk-fiordo';
+
+  const validacion = required && <ControlObligatorio value={textoEnLinea(value).trim()} onFocus={() => ref.current?.focus()} />;
+  const aviso = error && <span className="block text-[13px] text-fk-error-texto">{error}</span>;
 
   if (rotulo) {
     // Mismo espaciado que `Campo`, para alinear con los campos vecinos.
     return (
-      <div className="grid min-w-0 content-start gap-1.5">
+      <div ref={campoRef} data-campo={rotulo} data-obligatorio={obligatorio || undefined} data-con-error={error ? '' : undefined} className="grid min-w-0 content-start gap-1.5">
         <div className="flex h-5 min-w-0 items-center gap-3">
-          <span className="cursor-text text-[13px] font-semibold text-fk-grafito" onClick={() => ref.current?.focus()}>
+          <span className="fk-rotulo cursor-text text-[13px] font-semibold text-fk-grafito" onClick={() => ref.current?.focus()}>
             {rotulo}
           </span>
           {barra}
         </div>
         <div className={recuadro}>{texto}</div>
+        {validacion}
+        {aviso}
         {lista}
       </div>
     );
   }
   return (
-    <div className={`${recuadro} ${ocuparAlto ? 'flex flex-1 flex-col' : ''}`}>
-      {barra}
-      {texto}
-      {lista}
+    <div ref={campoRef} data-campo={etiqueta} data-con-error={error ? '' : undefined} className={`flex min-w-0 flex-col gap-1.5 ${ocuparAlto ? 'flex-1' : ''}`}>
+      <div className={`${recuadro} ${ocuparAlto ? 'flex flex-1 flex-col' : ''}`}>
+        {barra}
+        {texto}
+        {lista}
+      </div>
+      {validacion}
+      {aviso}
     </div>
   );
 }

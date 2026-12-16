@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Copy, FileText, HardHat, Pencil, Plus, Share2, Trash2, UserPlus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, FileText, HardHat, Pencil, Plus, Share2, Trash2 } from 'lucide-react';
 import { CompartirModal } from '@/components/CompartirModal';
 import { confirmarCambioEstado, confirmarDuplicado, confirmarEliminacion } from '@/pages/presupuestos/confirmaciones';
+import { EntradaConLista } from '@/components/EntradaConLista';
 import { EditorTexto, TextoFormato } from '@/components/EditorTexto';
 import { EsqueletoCampos, EsqueletoLista, EsqueletoPagina, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
@@ -20,7 +21,6 @@ import {
   EtiquetaEstado,
   Modal,
   Selector,
-  SelectorBuscable,
   Tarjeta,
 } from '@/components/ui';
 import { confirmarSalida, SIN_AVISO, useCambiosSinGuardar } from '@/lib/cambios';
@@ -29,13 +29,13 @@ import { comoHtml, dinero, escaparHtml, ESTADOS_PRESUPUESTO, hoy, IVA_PRESUPUEST
 import { useEmpresa } from '@/lib/modulos';
 import type { Cliente, EstadoPresupuesto, ItemBiblioteca, IvaPresupuesto, Moneda, ObservacionCatalogo, PreferenciasEmpresa, Presupuesto } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
-import { ClienteModal } from '@/pages/clientes/ClienteModal';
+import { SelectorCliente } from '@/pages/clientes/SelectorCliente';
 import { EditorPlan } from '@/pages/proyectos/EditorPlan';
 import { hitosParaEnviar, sumaHitos, type HitoEditable } from '@/pages/proyectos/plan';
 import { toast } from '@/lib/toasts';
 import { ItemsModal } from './ItemsCatalogo';
 import { ObservacionesModal } from './ObservacionesCatalogo';
-import { alElegirUnidad, cantidadTexto, itemsDePresupuesto, nuevoItem, resultadoMedidas, separarCantidad, totalRenglon, UNIDADES_ITEM, type ItemForm, type UnidadItem } from './renglon';
+import { alEscribirUnidad, cantidadTexto, itemsDePresupuesto, nuevoItem, resultadoMedidas, separarCantidad, totalRenglon, UNIDADES_ITEM, unidadVisible, type ItemForm } from './renglon';
 
 const ALICUOTAS = ['21', '10.5', '27', '5', '2.5', '0'];
 
@@ -113,12 +113,11 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
   const queryClient = useQueryClient();
   const { etiqueta, etiquetaMin, tiene } = useEmpresa();
   const editable = !presupuesto || presupuesto.editable;
-  const clientes = useQuery({ queryKey: ['clientes', 'todos'], queryFn: () => pedir<Cliente[]>('/clientes') });
+  const clientes = useQuery({ queryKey: ['clientes', { q: '', inactivos: false }], queryFn: () => pedir<Cliente[]>('/clientes?') });
   const [params] = useSearchParams();
 
   // Desde la ficha del cliente llega ya elegido (?cliente=).
   const [clienteId, setClienteId] = useState(presupuesto?.clienteId ?? params.get('cliente') ?? '');
-  const [altaCliente, setAltaCliente] = useState(false);
   const [fecha, setFecha] = useState(presupuesto?.fecha ?? hoy());
   const [vencimiento, setVencimiento] = useState(presupuesto?.fechaVencimiento ?? sumarDias(hoy(), diasValidez));
   const [vencimientoTocado, setVencimientoTocado] = useState(Boolean(presupuesto));
@@ -269,8 +268,9 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
 
   /** Avisa qué falta completar; true si ya se puede guardar o ver. */
   function completo() {
-    const falta = items.some((i) => sinDescripcion(i) && totalRenglon(i) !== null)
-      ? 'Hay un ítem con importe y sin descripción.'
+    const sinTexto = items.findIndex((i) => sinDescripcion(i) && totalRenglon(i) !== null);
+    const falta = sinTexto >= 0
+      ? `Ítem ${sinTexto + 1}: falta la descripción.`
       : items.every(sinDescripcion)
         ? 'Escribí al menos un ítem.'
         : !conImportes && !Number(importeGlobal)
@@ -391,22 +391,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
           {/* En pantallas anchas, dos filas parejas: Cliente | Trabajo, y Obra | Fecha, Válido hasta y Moneda. */}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-6 xl:grid-cols-12 xl:gap-x-6 [&>*]:min-w-0">
             <Campo etiqueta="Cliente" className="col-span-2 sm:col-span-6">
-              <div className="flex gap-2">
-                <SelectorBuscable
-                  value={clienteId}
-                  onChange={elegirCliente}
-                  placeholder="Elegí un cliente"
-                  aria-label="Cliente"
-                  opciones={(clientes.data ?? []).filter((c) => c.activo || c.id === clienteId).map((c) => ({ value: c.id, label: c.razonSocial }))}
-                  className="flex-1"
-                />
-                {editable && (
-                  <Boton variante="terciario" onClick={() => setAltaCliente(true)} className="shrink-0">
-                    <UserPlus className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                    Nuevo
-                  </Boton>
-                )}
-              </div>
+              <SelectorCliente value={clienteId} onChange={elegirCliente} actual={presupuesto && { id: presupuesto.clienteId, razonSocial: presupuesto.cliente.razonSocial }} consumidorFinal required />
             </Campo>
             <Campo etiqueta="Trabajo" className="col-span-2 sm:col-span-3 xl:col-span-6">
               <Entrada value={titulo} onChange={(x) => setTitulo(x.target.value)} maxLength={200} placeholder="Cubierta de galpón" />
@@ -454,7 +439,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
           </div>
           <div className="space-y-3">
             {items.map((it, i) => (
-              <section key={it.clave} ref={animarItems.ref(it.clave)} aria-label={`Ítem ${i + 1}`} className="overflow-hidden rounded-fk border border-fk-borde bg-fk-blanco">
+              <section key={it.clave} ref={animarItems.ref(it.clave)} data-fila={i + 1} aria-label={`Ítem ${i + 1}`} className="overflow-hidden rounded-fk border border-fk-borde bg-fk-blanco">
                 {/* Encabezado de cada ítem: número y acciones, sobre blanco roto para separar un ítem del otro. */}
                 <header className="flex min-h-11 items-center justify-between gap-2 border-b border-fk-borde bg-fk-blanco-roto py-1 pr-1 pl-3">
                   <span className="fk-etiqueta tabular-nums">Ítem {i + 1}</span>
@@ -466,11 +451,12 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                     </div>
                   )}
                 </header>
-                <div className={`grid grid-cols-2 gap-3 p-3 xl:items-start [&>*]:min-w-0 ${totalUnico ? 'xl:grid-cols-[minmax(0,1fr)_6.5rem_10rem]' : 'xl:grid-cols-[minmax(0,1fr)_6.5rem_10rem_8rem_8.5rem]'}`}>
+                <div className={`grid grid-cols-2 gap-3 p-3 xl:items-start [&>*]:min-w-0 ${totalUnico ? 'xl:grid-cols-[minmax(0,1fr)_8rem_10rem]' : 'xl:grid-cols-[minmax(0,1fr)_8rem_10rem_8rem_8.5rem]'}`}>
                   <div className="max-xl:col-span-2">
                     {editable ? (
                       <EditorTexto
                         rotulo="Descripción"
+                        obligatorio
                         etiqueta={`Descripción del ítem ${i + 1}`}
                         minAlto="min-h-9"
                         value={it.descripcion}
@@ -486,13 +472,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                     )}
                   </div>
                   <Campo etiqueta="Unidad">
-                    <Selector value={it.unidad} onChange={(x) => cambiarItem(it.clave, (y) => alElegirUnidad(y, x.target.value as UnidadItem))}>
-                      {UNIDADES_ITEM.map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.texto}
-                        </option>
-                      ))}
-                    </Selector>
+                    <EntradaConLista value={unidadVisible(it)} onValueChange={(texto) => cambiarItem(it.clave, (y) => alEscribirUnidad(y, texto))} opciones={UNIDADES_ITEM.map((u) => u.texto)} maxLength={15} />
                   </Campo>
                   {it.unidad === 'm' ? (
                     <div className="grid content-start gap-x-2 gap-y-1 [grid-template-columns:1fr_1fr] [&>*]:min-w-0">
@@ -505,30 +485,23 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                       {resultadoMedidas(it) && <span className="col-span-2 text-xs text-fk-gris-texto">{resultadoMedidas(it)}</span>}
                     </div>
                   ) : (
-                    <div className={it.unidad === 'otro' ? 'grid content-start gap-x-2 [grid-template-columns:3fr_2fr] [&>*]:min-w-0' : ''}>
-                      {it.unidad === 'otro' && (
-                        <Campo etiqueta="¿Cuál?">
-                          <Entrada value={it.otra} onChange={(x) => cambiarItem(it.clave, () => ({ otra: x.target.value }))} maxLength={15} placeholder="juegos" />
-                        </Campo>
-                      )}
-                      <Campo etiqueta="Cantidad" ayuda={resultadoMedidas(it)}>
-                        <Entrada
-                          value={it.cantidad}
-                          onChange={(x) => cambiarItem(it.clave, () => ({ cantidad: x.target.value }))}
-                          // Si escribió acá la unidad o las medidas ("120 m²", "10 x 12"), pasan a sus campos.
-                          onBlur={() =>
-                            cambiarItem(it.clave, (y) => {
-                              const separada = separarCantidad(y.cantidad);
-                              // "2 x 25" con kg ya elegido son kilos, no metros.
-                              const sinUnidad = !y.unidad || /[^\d\s.,x×*]/i.test(y.cantidad);
-                              return separada?.unidad && sinUnidad ? separada : {};
-                            })
-                          }
-                          maxLength={24}
-                          placeholder="1"
-                        />
-                      </Campo>
-                    </div>
+                    <Campo etiqueta="Cantidad" ayuda={resultadoMedidas(it)}>
+                      <Entrada
+                        value={it.cantidad}
+                        onChange={(x) => cambiarItem(it.clave, () => ({ cantidad: x.target.value }))}
+                        // Si escribió acá la unidad o las medidas ("120 m²", "10 x 12"), pasan a sus campos.
+                        onBlur={() =>
+                          cambiarItem(it.clave, (y) => {
+                            const separada = separarCantidad(y.cantidad);
+                            // "2 x 25" con kg ya elegido son kilos, no metros.
+                            const sinUnidad = !y.unidad || /[^\d\s.,x×*]/i.test(y.cantidad);
+                            return separada?.unidad && sinUnidad ? separada : {};
+                          })
+                        }
+                        maxLength={24}
+                        placeholder="1"
+                      />
+                    </Campo>
                   )}
                   {!totalUnico && (
                     <>
@@ -537,8 +510,8 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                       </Campo>
                       {/* Calculado: cantidad × importe unitario. No es un campo. */}
                       <div className="flex items-center justify-between gap-1.5 max-xl:col-span-2 xl:grid xl:justify-stretch">
-                        <span className="text-[13px] font-semibold text-fk-grafito xl:text-right">Importe total</span>
-                        <output className="fk-num flex min-h-10 items-center justify-end font-semibold text-fk-fiordo" aria-label={`Importe total del ítem ${i + 1}`}>
+                        <span className="text-[13px] font-semibold text-fk-grafito xl:text-right">Subtotal</span>
+                        <output className="fk-num flex min-h-10 items-center justify-end font-semibold text-fk-fiordo" aria-label={`Subtotal del ítem ${i + 1}`}>
                           {importeVisible(it)}
                         </output>
                       </div>
@@ -547,7 +520,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                 </div>
               </section>
             ))}
-            {/* El total único va a la derecha, debajo de la columna "Importe total" de los ítems. */}
+            {/* El total único va a la derecha, debajo de la columna "Subtotal" de los ítems. */}
             <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
               {editable && (
                 <Boton
@@ -571,7 +544,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
               )}
             </div>
           </div>
-          {/* Al pie de los ítems: los totales siguen la columna "Importe total". */}
+          {/* Al pie de los ítems: los totales siguen la columna "Subtotal". */}
           <div role="group" aria-label="IVA y total" className="mt-5 flex flex-col gap-5 border-t border-fk-borde pt-5 md:flex-row md:items-start md:justify-between">
             <div className="grid gap-4 sm:grid-cols-2 md:w-[36rem] md:min-w-0">
               <Campo etiqueta="IVA">
@@ -686,12 +659,11 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
             <Boton
               variante="terciario"
               cargando={vistaPrevia.isPending}
-              disabled={!clienteId}
               onClick={(x) => x.currentTarget.form?.reportValidity() && completo() && vistaPrevia.mutate()}
             >
               Vista previa
             </Boton>
-            <Boton type="submit" cargando={guardar.isPending} disabled={!clienteId}>
+            <Boton type="submit" cargando={guardar.isPending}>
               {presupuesto ? 'Guardar cambios' : 'Guardar presupuesto'}
             </Boton>
           </>
@@ -724,16 +696,6 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
           }}
         />
       )}
-      <ClienteModal
-        abierto={altaCliente}
-        valoresIniciales={{ tipoDocumento: 'CONSUMIDOR_FINAL', condicionIva: 'CONSUMIDOR_FINAL' }}
-        onCerrar={() => setAltaCliente(false)}
-        onGuardado={(c) => {
-          void queryClient.invalidateQueries({ queryKey: ['clientes'] });
-          elegirCliente(c.id);
-          setAltaCliente(false);
-        }}
-      />
     </form>
   );
 }
@@ -761,7 +723,13 @@ function CrearObraModal({ presupuesto, onCerrar }: { presupuesto: Presupuesto; o
   useCambiosSinGuardar([nombre, hitosParaEnviar(hitos)], crear);
   return (
     <Modal abierto titulo={`Crear ${etiquetaMin}`} onCerrar={onCerrar}>
-      <div className="space-y-4">
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          crear.mutate();
+        }}
+      >
         <Campo etiqueta="Nombre">
           <Entrada value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={200} />
         </Campo>
@@ -776,11 +744,11 @@ function CrearObraModal({ presupuesto, onCerrar }: { presupuesto: Presupuesto; o
           <Boton variante="terciario" onClick={onCerrar}>
             Cancelar
           </Boton>
-          <Boton onClick={() => crear.mutate()} cargando={crear.isPending} disabled={descuadre}>
+          <Boton type="submit" cargando={crear.isPending} disabled={descuadre}>
             Crear {etiquetaMin}
           </Boton>
         </AccionesModal>
-      </div>
+      </form>
     </Modal>
   );
 }

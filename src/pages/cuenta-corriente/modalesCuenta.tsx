@@ -101,8 +101,6 @@ export function MovimientoModal({
     guardar.mutate();
   }
 
-  const importeValido = Number(importe) > 0;
-
   return (
     <Modal abierto titulo={editando ? 'Editar movimiento' : 'Movimiento manual'} onCerrar={() => !guardar.isPending && onCerrar()}>
       <form onSubmit={enviar} className="space-y-4">
@@ -138,7 +136,7 @@ export function MovimientoModal({
             </Selector>
           </Campo>
           <Campo etiqueta="Importe">
-            <EntradaNumero value={importe} onValueChange={setImporte} sinNegativos required />
+            <EntradaNumero value={importe} onValueChange={setImporte} sinNegativos required mayorACero />
           </Campo>
           <Campo etiqueta="Número de comprobante" className="sm:col-span-2">
             <Entrada value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={40} placeholder="Opcional" />
@@ -179,7 +177,7 @@ export function MovimientoModal({
           <Boton variante="terciario" onClick={onCerrar} disabled={guardar.isPending}>
             Cancelar
           </Boton>
-          <Boton type="submit" variante="secundario" cargando={guardar.isPending} disabled={!importeValido || !concepto.trim()}>
+          <Boton type="submit" variante="secundario" cargando={guardar.isPending}>
             Guardar
           </Boton>
         </AccionesModal>

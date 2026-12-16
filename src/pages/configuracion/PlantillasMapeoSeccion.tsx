@@ -41,10 +41,10 @@ export function PlantillasMapeoSeccion() {
   if (editando !== undefined) return <EditorPlantilla key={editando?.id ?? 'nueva'} plantilla={editando} onCerrar={() => setEditando(undefined)} />;
 
   return (
-    <Tarjeta titulo="Plantillas de Excel / CSV" acciones={<Boton onClick={() => setEditando(null)}>Nueva plantilla</Boton>}>
+    <Tarjeta titulo="Plantillas de Excel / CSV" acciones={data.length > 0 && <Boton onClick={() => setEditando(null)}>Nueva plantilla</Boton>}>
       <p className="mb-3 text-sm text-fk-gris-texto">Indican qué columna del archivo corresponde a cada dato. Se arma una vez por formato de planilla.</p>
       {data.length === 0 ? (
-        <Vacio accion={<Boton variante="terciario" onClick={() => setEditando(null)}>Nueva plantilla</Boton>}>Todavía no hay plantillas.</Vacio>
+        <Vacio accion={<Boton onClick={() => setEditando(null)}>Nueva plantilla</Boton>}>Todavía no hay plantillas.</Vacio>
       ) : (
         <ul className="divide-y divide-fk-borde text-sm">
           {data.map((p) => (

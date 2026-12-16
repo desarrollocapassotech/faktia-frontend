@@ -123,6 +123,7 @@ export function EntregaModal({ proyecto, onCerrar, onRecibo }: { proyecto: Proye
                 }}
                 sinNegativos
                 required
+                mayorACero
                 autoFocus
               />
             </Campo>
@@ -152,7 +153,7 @@ export function EntregaModal({ proyecto, onCerrar, onRecibo }: { proyecto: Proye
                     : 'Buscando la cotización…'
               }
             >
-              <EntradaNumero value={tipoCambio} onValueChange={setTipoCambio} placeholder={sugerido.data && dinero(sugerido.data.tipoCambio)} maxDecimales={4} sinNegativos />
+              <EntradaNumero value={tipoCambio} onValueChange={setTipoCambio} required={!sugerido.data} mayorACero placeholder={sugerido.data && dinero(sugerido.data.tipoCambio)} maxDecimales={4} sinNegativos />
             </Campo>
           )}
         </div>
@@ -174,7 +175,6 @@ export function EntregaModal({ proyecto, onCerrar, onRecibo }: { proyecto: Proye
           onCerrar={onCerrar}
           cargando={guardar.isPending}
           texto={conRecibo ? 'Registrar y generar recibo' : 'Registrar'}
-          deshabilitado={!Number(importe) || (otraMoneda && !tc)}
         />
       </form>
     </Modal>
@@ -247,6 +247,7 @@ export function CertificacionModal({ proyecto, hito, onCerrar }: { proyecto: Pro
               }}
               sinNegativos
               required
+              mayorACero
             />
           </Campo>
           <Campo etiqueta="Fecha">
@@ -260,7 +261,7 @@ export function CertificacionModal({ proyecto, hito, onCerrar }: { proyecto: Pro
           <Aviso tono="ambar">Supera lo que queda por certificar. Si el trabajo creció, cargá la diferencia como adicional.</Aviso>
         )}
         <AlertaError error={guardar.error} />
-        <Pie onCerrar={onCerrar} cargando={guardar.isPending} texto="Certificar" deshabilitado={!Number(importe) || Number(importe) > resta} />
+        <Pie onCerrar={onCerrar} cargando={guardar.isPending} texto="Certificar" deshabilitado={Number(importe) > resta} />
       </form>
     </Modal>
   );
@@ -307,7 +308,7 @@ export function AdicionalModal({ proyecto, onCerrar }: { proyecto: ProyectoDetal
         </Campo>
         <div className="grid gap-4 sm:grid-cols-3">
           <Campo etiqueta={`Importe (${proyecto.moneda === 'USD' ? 'dólares' : 'pesos'})`} className="sm:col-span-3">
-            <EntradaNumero value={importe} onValueChange={setImporte} sinNegativos required />
+            <EntradaNumero value={importe} onValueChange={setImporte} sinNegativos required mayorACero />
           </Campo>
           <Campo etiqueta="Fecha">
             <Entrada type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
@@ -317,7 +318,7 @@ export function AdicionalModal({ proyecto, onCerrar }: { proyecto: ProyectoDetal
           </Campo>
         </div>
         <AlertaError error={guardar.error} />
-        <Pie onCerrar={onCerrar} cargando={guardar.isPending} texto="Agregar" deshabilitado={!Number(importe)} />
+        <Pie onCerrar={onCerrar} cargando={guardar.isPending} texto="Agregar" />
       </form>
     </Modal>
   );

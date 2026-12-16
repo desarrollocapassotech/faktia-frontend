@@ -282,7 +282,7 @@ function VistaComprobante({ comprobante: c }: { comprobante: Comprobante }) {
                 <th className="fk-num">Precio unit.</th>
                 <th className="fk-num">Bonif.</th>
                 {discriminaIva && <th className="fk-num">IVA</th>}
-                <th className="fk-num">Importe</th>
+                <th className="fk-num">Subtotal</th>
               </tr>
             </thead>
             <tbody>

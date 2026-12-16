@@ -5,8 +5,9 @@ import { EsqueletoCampos, EsqueletoSeccion, EsqueletoTabla, EsqueletoTarjeta } f
 import { AccionesModal, AlertaError, Boton, BotonIcono, Campo, ContenedorTabla, Entrada, EntradaNumero, Selector, Tarjeta, Vacio } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { ALICUOTAS, dinero, fecha, hoy, ORIGENES, UNIDADES, unidadTexto } from '@/lib/formato';
-import type { Cliente, Moneda, OrigenItem, Tarifa, Unidad } from '@/lib/tipos';
+import type { Moneda, OrigenItem, Tarifa, Unidad } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
+import { SelectorCliente } from '../clientes/SelectorCliente';
 import { confirmar } from '@/lib/confirmar';
 
 export interface TarifaInicial {
@@ -114,7 +115,6 @@ export function TarifasSeccion() {
 export function FormularioTarifa({ inicial, onCreada }: { inicial?: TarifaInicial; onCreada?: (t: Tarifa) => void }) {
   const { pedir } = useApi();
   const queryClient = useQueryClient();
-  const clientes = useQuery({ queryKey: ['clientes', { q: '', inactivos: false }], queryFn: () => pedir<Cliente[]>('/clientes?') });
   const [form, setForm] = useState({
     clienteId: inicial?.clienteId ?? '',
     claveExterna: inicial?.claveExterna ?? '',
@@ -164,14 +164,7 @@ export function FormularioTarifa({ inicial, onCreada }: { inicial?: TarifaInicia
     <form onSubmit={enviar} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Campo etiqueta="Cliente" className="lg:col-span-2">
-          <Selector value={form.clienteId} onChange={(e) => cambiar('clienteId', e.target.value)} required>
-            <option value="">Elegí un cliente…</option>
-            {(clientes.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.razonSocial}
-              </option>
-            ))}
-          </Selector>
+          <SelectorCliente value={form.clienteId} onChange={(id) => cambiar('clienteId', id)} required />
         </Campo>
         <Campo etiqueta="Unidad">
           <Selector value={form.unidad} onChange={(e) => cambiar('unidad', e.target.value as Unidad)}>

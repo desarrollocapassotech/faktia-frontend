@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type ComponentProps,
   type CSSProperties,
   type InputHTMLAttributes,
   type KeyboardEvent as EventoTeclado,
@@ -17,11 +18,13 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, CircleHelp, Ellipsis, Eye, EyeOff, FlaskConical, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronRight, CircleHelp, Ellipsis, Eye, EyeOff, FlaskConical, Plus, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
 import { guiaDeModal } from '@/guias';
 import { abrirGuia } from '@/guias/estado';
 import { AyudaTarjeta } from './AyudaTarjeta';
 import { ApiError } from '@/lib/api';
+import { EVENTO_CAMBIO, marcarErrores } from '@/lib/erroresDeCampo';
+import { useErrorDeCampo } from '@/lib/useErrorDeCampo';
 import { useCargadorEsquina, useRegistroCargador } from '@/lib/cargador';
 import { normalizarBusqueda, type Estado, type Tono } from '@/lib/formato';
 import { etiquetaDirOrden, type OrdenColumna } from '@/lib/orden';
@@ -94,20 +97,33 @@ export function BotonIcono({
 export function Campo({
   etiqueta,
   ayuda,
-  error,
+  error: errorPropio,
+  obligatorio,
+  claseRotulo = '',
   children,
   className = '',
 }: {
   etiqueta: string;
   ayuda?: ReactNode;
-  /** Mensaje de error del campo; se muestra debajo, en el color de error. */
+  /** Mensaje de error del campo; se muestra debajo, en el color de error. Los de validación y los del servidor salen solos. */
   error?: string | null;
+  /** Asterisco cuando el control no lleva `required` (con `required` sale solo). */
+  obligatorio?: boolean;
+  claseRotulo?: string;
   children: ReactNode;
   className?: string;
 }) {
+  const ref = useRef<HTMLLabelElement>(null);
+  const errorDeCampo = useErrorDeCampo(ref);
+  const error = errorPropio || errorDeCampo;
   return (
-    <label className={`grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5 ${className}`}>
-      <span className="text-[13px] font-semibold text-fk-grafito">{etiqueta}</span>
+    <label
+      ref={ref}
+      data-campo={etiqueta}
+      data-obligatorio={obligatorio || undefined}
+      data-con-error={error ? '' : undefined}
+      className={`grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-1.5 ${className}`}>
+      <span className={`fk-rotulo text-[13px] font-semibold text-fk-grafito ${claseRotulo}`}>{etiqueta}</span>
       {children}
       {error ? (
         <span className="block text-[13px] text-fk-error-texto">{error}</span>
@@ -121,7 +137,7 @@ export function Campo({
 /** Fecha u hora sin valor: el navegador muestra "dd/mm/aaaa", que tiene que verse como placeholder. */
 const TIPOS_CON_MASCARA = ['date', 'time', 'datetime-local', 'month'];
 
-export function Entrada(props: InputHTMLAttributes<HTMLInputElement>) {
+export function Entrada(props: ComponentProps<'input'>) {
   const vacia = TIPOS_CON_MASCARA.includes(props.type ?? '') && (props.value === '' || props.value == null);
   return <input {...props} className={`${vacia ? claseInputVacio : claseInput} ${props.className ?? ''}`} />;
 }
@@ -157,6 +173,7 @@ export function EntradaNumero({
   onValueChange,
   maxDecimales = 2,
   sinNegativos,
+  mayorACero,
   onFocus,
   onBlur,
   ...props
@@ -166,11 +183,18 @@ export function EntradaNumero({
   maxDecimales?: number;
   /** Solo cifras, punto y coma: no se puede escribir el signo menos ni letras. */
   sinNegativos?: boolean;
+  /** El 0 no pasa la validación del formulario. */
+  mayorACero?: boolean;
 }) {
   const [editando, setEditando] = useState<string | null>(null);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    ref.current?.setCustomValidity(mayorACero && value !== '' && !(Number(value) > 0) ? 'Tiene que ser mayor a 0.' : '');
+  }, [mayorACero, value]);
   return (
     <Entrada
       {...props}
+      ref={ref}
       type="text"
       inputMode="decimal"
       autoComplete="off"
@@ -201,8 +225,23 @@ export function Selector(props: SelectHTMLAttributes<HTMLSelectElement>) {
 }
 
 /**
+ * Para que el navegador valide un campo que no es un input (selector con buscador, texto con formato): un
+ * input invisible con su valor. Si falta, el error se ve en el campo y el foco pasa al control de verdad.
+ */
+export function ControlObligatorio({ value, disabled, elegir, onFocus }: { value: string; disabled?: boolean; elegir?: boolean; onFocus: () => void }) {
+  return <input required value={value} onChange={() => undefined} disabled={disabled} data-elegir={elegir ? '' : undefined} onFocus={onFocus} tabIndex={-1} aria-hidden className="sr-only" />;
+}
+
+export type OpcionSelector = { value: string; label: string };
+
+/** Alto aproximado de la lista desplegada, para saber si entra debajo del campo. */
+const ALTO_LISTA = 360;
+
+/**
  * Select con buscador (combobox) para listas largas, como el de Vialto. `value: ""` es "sin elegir"
  * (la primera opción, con el texto de `placeholder`). Flechas para moverse, Enter elige, Escape cierra.
+ * Para elegir algo guardado (cliente, proveedor, obra, material) usar su selector (`SelectorCliente`…), que
+ * además deja crearlo ahí mismo con `onCrear`.
  */
 export function SelectorBuscable({
   value,
@@ -212,10 +251,19 @@ export function SelectorBuscable({
   placeholderBusqueda = 'Buscar…',
   'aria-label': ariaLabel,
   className = '',
+  disabled,
+  required,
+  onCrear,
+  textoCrear = 'Nuevo',
 }: {
   value: string;
   onChange: (value: string) => void;
-  opciones: Array<{ value: string; label: string }>;
+  opciones: OpcionSelector[];
+  disabled?: boolean;
+  required?: boolean;
+  /** Botón al pie de la lista para crear lo que no está. Recibe lo que se venía buscando. */
+  onCrear?: (busqueda: string) => void;
+  textoCrear?: string;
   placeholder?: string;
   placeholderBusqueda?: string;
   'aria-label'?: string;
@@ -227,10 +275,10 @@ export function SelectorBuscable({
   const botonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const listaRef = useRef<HTMLUListElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; width: number } | null>(null);
   const idLista = useId();
 
-  // La primera fila es "sin elegir"; después, las opciones que coinciden con lo buscado.
+  // La primera fila es "sin elegir" ; después, las opciones que coinciden con lo buscado.
   const filas = useMemo(() => {
     const q = normalizarBusqueda(busqueda.trim());
     const filtradas = q ? opciones.filter((o) => normalizarBusqueda(o.label).includes(q)) : opciones;
@@ -241,7 +289,11 @@ export function SelectorBuscable({
     if (!abierto) return;
     function ubicar() {
       const r = botonRef.current?.getBoundingClientRect();
-      if (r) setPos({ top: r.bottom + 4, left: r.left, width: Math.max(r.width, 240) });
+      if (!r) return;
+      const ancho = { left: r.left, width: Math.max(r.width, 240) };
+      // Sin lugar abajo (ej.: el último campo de un modal), se abre para arriba.
+      const abajo = window.innerHeight - r.bottom;
+      setPos(abajo < ALTO_LISTA && r.top > abajo ? { bottom: window.innerHeight - r.top + 4, ...ancho } : { top: r.bottom + 4, ...ancho });
     }
     ubicar();
     window.addEventListener('resize', ubicar);
@@ -285,6 +337,12 @@ export function SelectorBuscable({
     cerrar(true);
   }
 
+  function crear() {
+    if (!onCrear) return;
+    cerrar();
+    onCrear(busqueda.trim());
+  }
+
   function onTecla(e: EventoTeclado<HTMLInputElement>) {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -302,6 +360,11 @@ export function SelectorBuscable({
     }
   }
 
+  // Se eligió otro (o se creó ahí mismo): el campo saca su error.
+  useEffect(() => {
+    botonRef.current?.dispatchEvent(new Event(EVENTO_CAMBIO, { bubbles: true }));
+  }, [value]);
+
   const elegida = opciones.find((o) => o.value === value);
 
   return (
@@ -312,6 +375,7 @@ export function SelectorBuscable({
         aria-haspopup="listbox"
         aria-expanded={abierto}
         aria-label={ariaLabel}
+        disabled={disabled}
         onClick={() => (abierto ? cerrar() : abrir())}
         title={elegida?.label}
         className={`${claseInput} flex min-w-0 items-center justify-between gap-2 text-left ${className}`}
@@ -319,13 +383,14 @@ export function SelectorBuscable({
         <span className={`min-w-0 truncate ${elegida ? '' : 'text-fk-placeholder'}`}>{elegida?.label ?? placeholder}</span>
         <ChevronDown className="h-4 w-4 shrink-0 text-fk-gris-texto" strokeWidth={2} aria-hidden />
       </button>
+      {required && <ControlObligatorio value={value} disabled={disabled} elegir onFocus={() => botonRef.current?.focus()} />}
       {abierto &&
         pos &&
         createPortal(
           <div
             ref={panelRef}
             className="fixed z-[300] rounded-fk border border-fk-borde bg-fk-blanco py-1 shadow-lg"
-            style={{ top: pos.top, left: pos.left, width: pos.width }}
+            style={pos}
           >
             <div className="border-b border-fk-borde px-2 pt-1 pb-2">
               <input
@@ -366,6 +431,19 @@ export function SelectorBuscable({
               ))}
               {filas.length === 1 && busqueda.trim() && <li className="px-3 py-2 text-xs text-fk-gris-texto">No hay resultados.</li>}
             </ul>
+            {onCrear && (
+              <div className="border-t border-fk-borde p-1">
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={crear}
+                  className="flex min-h-10 w-full items-center gap-2 rounded-fk px-2 text-left text-sm font-semibold text-fk-fiordo hover:bg-fk-niebla"
+                >
+                  <Plus className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+                  {textoCrear}
+                </button>
+              </div>
+            )}
           </div>,
           document.body,
         )}
@@ -436,6 +514,8 @@ export function FiltrosMovil({
 }) {
   const [abierto, setAbierto] = useState(false);
   const total = activos + grupos.filter(grupoAplicado).length;
+  // Sin nada para elegir no hay botón.
+  if (!children && !grupos.some((g) => g.tipo === 'interruptor' || g.opciones.length > 1)) return null;
   const limpiar = () => {
     for (const g of grupos) {
       if (g.tipo === 'interruptor') g.onCambiar(false);
@@ -462,6 +542,19 @@ export function FiltrosMovil({
           {children}
         </HojaFiltros>
       )}
+    </>
+  );
+}
+
+/** "Mostrar inactivos": casilla en escritorio, botón de filtros en celular. Solo si hay inactivos (ver `hayInactivos`). */
+export function FiltroInactivos({ activo, onCambiar }: { activo: boolean; onCambiar: (activo: boolean) => void }) {
+  return (
+    <>
+      <FiltrosMovil grupos={[{ tipo: 'interruptor', etiqueta: 'Mostrar inactivos', activo, onCambiar }]} />
+      <label className="flex items-center gap-2 text-sm whitespace-nowrap text-fk-gris-texto max-sm:hidden">
+        <input type="checkbox" checked={activo} onChange={(e) => onCambiar(e.target.checked)} />
+        Mostrar inactivos
+      </label>
     </>
   );
 }
@@ -590,7 +683,8 @@ function HojaFiltros({
 
 /**
  * Pestañas de filtro (por estado, por tipo), desde `sm`. En celular no se muestran: las mismas opciones
- * van en la hoja de filtros (pasalas como grupo a FiltrosMovil o FiltrosPlegables).
+ * van en la hoja de filtros (pasalas como grupo a FiltrosMovil o FiltrosPlegables). Sin al menos dos
+ * opciones no se dibuja: las que no tienen registros se sacan con `opcionesConRegistros`.
  */
 export function FiltroPestanas<T extends string>({
   opciones,
@@ -603,6 +697,7 @@ export function FiltroPestanas<T extends string>({
   onCambiar: (valor: T) => void;
   etiqueta: string;
 }) {
+  if (opciones.length < 2) return null;
   return (
     <div role="tablist" aria-label={etiqueta} className="-mx-4 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] max-sm:hidden sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
       {opciones.map((o) => (
@@ -829,6 +924,7 @@ export function EncabezadoPagina({
 export function Tarjeta({
   titulo,
   etiqueta,
+  filtros,
   acciones,
   children,
   className = '',
@@ -836,6 +932,8 @@ export function Tarjeta({
   titulo?: ReactNode;
   /** Nombre de una tarjeta sin título a la vista: lo usan los lectores de pantalla y las guías. */
   etiqueta?: string;
+  /** Buscador y filtros: al lado del título; en celular, en su propio renglón debajo. */
+  filtros?: ReactNode;
   acciones?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -851,6 +949,7 @@ export function Tarjeta({
               <AyudaTarjeta id={id} lugar="titulo" />
             </div>
           )}
+          {filtros && <div className="flex min-w-0 items-center gap-4 empty:hidden max-sm:order-last max-sm:w-full sm:ml-3 sm:flex-1">{filtros}</div>}
           {acciones}
         </header>
       )}
@@ -1083,9 +1182,21 @@ export function AlertaError({ error, mensaje, detalle }: { error?: unknown; mens
   const [abierto, setAbierto] = useState(false);
   const texto = mensaje ?? (error instanceof ApiError || error instanceof Error ? error.message : error ? 'Ocurrió un error.' : null);
   const det = detalle ?? (error instanceof ApiError ? ((error.body as { detalle?: string } | null)?.detalle ?? null) : null);
+  // Además del aviso, cada error va debajo de su campo. Al volver a enviar con el mismo error, se marca de nuevo.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const formulario = texto ? ref.current?.closest('form') : null;
+    if (!texto || !formulario) return;
+    const lista = !mensaje && error instanceof ApiError ? (error.body as { message?: unknown } | null)?.message : null;
+    const marcar = () => marcarErrores(formulario, Array.isArray(lista) ? lista.map(String) : [texto]);
+    marcar();
+    const alEnviar = () => requestAnimationFrame(() => ref.current && marcar());
+    formulario.addEventListener('submit', alEnviar);
+    return () => formulario.removeEventListener('submit', alEnviar);
+  }, [texto, mensaje, error]);
   if (!texto) return null;
   return (
-    <div role="alert" className="rounded-fk border-l-[3px] border-fk-error-texto bg-fk-error-fondo px-4 py-3 text-sm text-fk-error-texto">
+    <div ref={ref} role="alert" className="rounded-fk border-l-[3px] border-fk-error-texto bg-fk-error-fondo px-4 py-3 text-sm text-fk-error-texto">
       <p>{texto}</p>
       {det && (
         <div className="mt-1">
@@ -1357,6 +1468,7 @@ function CargadorEnEsquina({ inicio, origen }: { inicio: number; origen: DOMRect
 }
 
 /** Estado vacío: ícono de la marca en gris, una frase corta y, si corresponde, la acción para salir de ahí. */
+/** Lista vacía. El botón de crear va acá (`accion`) y no arriba a la vez: con la lista vacía, el de arriba se oculta. */
 export function Vacio({ children, accion }: { children: ReactNode; accion?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-4 py-12 text-center">

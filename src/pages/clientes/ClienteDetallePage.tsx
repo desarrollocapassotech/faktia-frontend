@@ -79,10 +79,12 @@ export function ClienteDetallePage() {
       <Tarjeta
         titulo="Últimos comprobantes"
         acciones={
-          <Boton onClick={() => navigate('/comprobantes/nuevo')}>
-            <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-            Nuevo comprobante
-          </Boton>
+          comprobantes.data?.items.length !== 0 && (
+            <Boton onClick={() => navigate('/comprobantes/nuevo')}>
+              <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+              Nuevo comprobante
+            </Boton>
+          )
         }
       >
         {comprobantes.error ? (
@@ -90,7 +92,7 @@ export function ClienteDetallePage() {
         ) : !comprobantes.data ? (
           <EsqueletoTabla columnas={5} numericas={[1, 3]} filas={4} />
         ) : comprobantes.data.items.length === 0 ? (
-          <Vacio>Todavía no hay comprobantes para este cliente.</Vacio>
+          <Vacio accion={<Boton onClick={() => navigate('/comprobantes/nuevo')}>Nuevo comprobante</Boton>}>Todavía no hay comprobantes para este cliente.</Vacio>
         ) : (
           <>
             <ContenedorTabla>
@@ -170,10 +172,12 @@ function ObrasYPresupuestos({ clienteId }: { clienteId: string }) {
         <Tarjeta
           titulo={etiquetaPlural}
           acciones={
-            <Link to={`/proyectos/nuevo?cliente=${clienteId}`} className={claseBoton('terciario')}>
-              <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
-              Nueva {etiquetaMin}
-            </Link>
+            proyectos.data?.length !== 0 && (
+              <Link to={`/proyectos/nuevo?cliente=${clienteId}`} className={claseBoton('terciario')}>
+                <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
+                Nueva {etiquetaMin}
+              </Link>
+            )
           }
         >
           {proyectos.error ? (
@@ -181,7 +185,15 @@ function ObrasYPresupuestos({ clienteId }: { clienteId: string }) {
           ) : !proyectos.data ? (
             <EsqueletoTabla columnas={3} numericas={[2]} filas={3} />
           ) : proyectos.data.length === 0 ? (
-            <Vacio>Todavía no tiene {etiquetaPlural.toLowerCase()}.</Vacio>
+            <Vacio
+              accion={
+                <Link to={`/proyectos/nuevo?cliente=${clienteId}`} className={claseBoton('terciario')}>
+                  Nueva {etiquetaMin}
+                </Link>
+              }
+            >
+              Todavía no tiene {etiquetaPlural.toLowerCase()}.
+            </Vacio>
           ) : (
             <ContenedorTabla>
               <table className="fk-tabla">
@@ -217,10 +229,12 @@ function ObrasYPresupuestos({ clienteId }: { clienteId: string }) {
         <Tarjeta
           titulo="Presupuestos"
           acciones={
-            <Link to={`/presupuestos/nuevo?cliente=${clienteId}`} className={claseBoton('terciario')}>
-              <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
-              Nuevo presupuesto
-            </Link>
+            presupuestos.data?.length !== 0 && (
+              <Link to={`/presupuestos/nuevo?cliente=${clienteId}`} className={claseBoton('terciario')}>
+                <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
+                Nuevo presupuesto
+              </Link>
+            )
           }
         >
           {presupuestos.error ? (
@@ -228,7 +242,15 @@ function ObrasYPresupuestos({ clienteId }: { clienteId: string }) {
           ) : !presupuestos.data ? (
             <EsqueletoTabla columnas={4} numericas={[3]} filas={3} />
           ) : presupuestos.data.length === 0 ? (
-            <Vacio>Todavía no tiene presupuestos.</Vacio>
+            <Vacio
+              accion={
+                <Link to={`/presupuestos/nuevo?cliente=${clienteId}`} className={claseBoton('terciario')}>
+                  Nuevo presupuesto
+                </Link>
+              }
+            >
+              Todavía no tiene presupuestos.
+            </Vacio>
           ) : (
             <ContenedorTabla>
               <table className="fk-tabla">

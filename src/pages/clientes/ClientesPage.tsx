@@ -3,7 +3,8 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, Pencil, Plus } from 'lucide-react';
 import { EsqueletoTabla } from '@/components/Esqueletos';
-import { AlertaError, Boton, BotonIcono, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, Tarjeta, TituloOrdenable, Vacio, FiltrosMovil } from '@/components/ui';
+import { AlertaError, Boton, BotonIcono, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, FiltroInactivos, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
+import { hayInactivos, hayParaFiltrar } from '@/lib/filtros';
 import { CONDICIONES_IVA, documentoCliente } from '@/lib/formato';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
 import type { Cliente } from '@/lib/tipos';
@@ -30,9 +31,16 @@ function ordenarClientes(lista: Cliente[], orden: { por: OrdenClientes; dir: Ord
 export function ClientesPage() {
   const { pedir } = useApi();
   const [busqueda, setBusqueda] = useState('');
-  const [inactivos, setInactivos] = useState(false);
-  const q = useDeferredValue(busqueda.trim());
+  const [verInactivos, setVerInactivos] = useState(false);
   const navigate = useNavigate();
+  // Todos, sin filtrar: dicen qué filtros tiene sentido mostrar.
+  const todos = useQuery({ queryKey: ['clientes', { q: '', inactivos: true }], queryFn: () => pedir<Cliente[]>('/clientes?incluirInactivos=true') });
+  const conBusqueda = hayParaFiltrar(todos.data?.length);
+  const conInactivos = hayInactivos(todos.data);
+  const sinClientes = todos.data?.length === 0;
+  const busquedaDiferida = useDeferredValue(busqueda.trim());
+  const q = conBusqueda ? busquedaDiferida : '';
+  const inactivos = conInactivos && verInactivos;
 
   const { data, error, isFetching } = useQuery({
     queryKey: ['clientes', { q, inactivos }],
@@ -53,32 +61,32 @@ export function ClientesPage() {
     <div className="space-y-8">
       <EncabezadoPagina titulo="Clientes" tituloEnBarra />
       <Tarjeta>
-        <div className="mb-5 flex flex-wrap items-center gap-4">
-          <Entrada
-            type="search"
-            placeholder="Buscar por nombre o documento"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="max-w-sm max-sm:min-w-0 max-sm:flex-1"
-          />
-          <FiltrosMovil grupos={[{ tipo: 'interruptor', etiqueta: 'Mostrar inactivos', activo: inactivos, onCambiar: setInactivos }]} />
-          <label className="flex items-center gap-2 text-sm text-fk-gris-texto max-sm:hidden">
-            <input type="checkbox" checked={inactivos} onChange={(e) => setInactivos(e.target.checked)} />
-            Mostrar inactivos
-          </label>
-          {isFetching && <span className="text-xs text-fk-gris-texto">Buscando…</span>}
-          <Boton className="ml-auto" onClick={() => navigate('/clientes/nuevo')}>
-            <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-            Nuevo cliente
-          </Boton>
-        </div>
+        {!sinClientes && (
+          <div className="mb-5 flex flex-wrap items-center gap-4">
+            {conBusqueda && (
+              <Entrada
+                type="search"
+                placeholder="Buscar por nombre o documento"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                className="max-w-sm max-sm:min-w-0 max-sm:flex-1"
+              />
+            )}
+            {conInactivos && <FiltroInactivos activo={inactivos} onCambiar={setVerInactivos} />}
+            {conBusqueda && isFetching && <span className="text-xs text-fk-gris-texto">Buscando…</span>}
+            <Boton className="ml-auto" onClick={() => navigate('/clientes/nuevo')}>
+              <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+              Nuevo cliente
+            </Boton>
+          </div>
+        )}
         {error ? (
           <AlertaError error={error} />
-        ) : !data ? (
+        ) : !data || todos.isPending ? (
           <EsqueletoTabla columnas={4} />
         ) : data.length === 0 ? (
-          q ? (
-            <Vacio>No hay clientes que coincidan con la búsqueda.</Vacio>
+          !sinClientes ? (
+            <Vacio>{q ? 'No hay clientes que coincidan con la búsqueda.' : 'No hay clientes activos.'}</Vacio>
           ) : (
             <Vacio accion={<Boton onClick={() => navigate('/clientes/nuevo')}>Nuevo cliente</Boton>}>Todavía no cargaste clientes.</Vacio>
           )

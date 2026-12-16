@@ -776,3 +776,15 @@ fieldset {
     animation: none;
   }
 }
+
+/* Campos obligatorios: el asterisco sale solo cuando el campo tiene un control `required` (o `obligatorio`). */
+[data-campo]:has(:is(input, select, textarea):required:enabled) .fk-rotulo::after,
+[data-obligatorio] .fk-rotulo::after,
+.fk-rotulo-obligatorio::after {
+  content: ' *';
+  color: var(--fk-error-texto);
+}
+/* Campo con error: borde rojo en lo que se completa. */
+[data-con-error] :is(input:not([type='checkbox'], [type='file']), select, textarea, button[aria-haspopup], .fk-recuadro) {
+  border-color: var(--fk-error-texto);
+}

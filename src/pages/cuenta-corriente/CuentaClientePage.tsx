@@ -17,7 +17,7 @@ import {
   FiltrosMovil,
   Campo,
 } from '@/components/ui';
-import { grupoOpciones } from '@/lib/filtros';
+import { grupoOpciones, hayParaFiltrar, opcionesUtiles } from '@/lib/filtros';
 import { dinero, documentoCliente, ESTADOS_CC, fecha, VENCIDO } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { CuentaClienteCc, Moneda, MovimientoCc } from '@/lib/tipos';
@@ -32,6 +32,11 @@ const FILTROS: Array<{ id: Filtro; texto: string; icono: LucideIcon }> = [
   { id: 'pendientes', texto: 'Sin cobrar', icono: CalendarClock },
   { id: 'a-cuenta', texto: 'Cobros a cuenta', icono: HandCoins },
 ];
+
+function cumpleFiltro(m: MovimientoCc, filtro: Filtro): boolean {
+  if (filtro === 'todos') return true;
+  return m.tipo === (filtro === 'pendientes' ? 'DEBE' : 'HABER') && Number(m.pendiente) > 0;
+}
 
 type ModalCuenta =
   | { tipo: 'nuevo' }
@@ -52,8 +57,8 @@ export function CuentaClientePage() {
   const navigate = useNavigate();
   // Registrar cobro hace un recibo: sin ese módulo, los pagos se anotan con un movimiento manual.
   const conRecibos = useEmpresa().tiene('recibos');
-  const [filtro, setFiltro] = useState<Filtro>('todos');
-  const [moneda, setMoneda] = useState<Moneda | ''>('');
+  const [elegido, setFiltro] = useState<Filtro>('todos');
+  const [monedaElegida, setMoneda] = useState<Moneda | ''>('');
   const [modal, setModal] = useState<ModalCuenta>(null);
 
   const { data, error } = useQuery({
@@ -62,14 +67,13 @@ export function CuentaClientePage() {
   });
 
   const monedas = useMemo(() => [...new Set((data?.movimientos ?? []).map((m) => m.moneda))], [data]);
+  const movimientos = data?.movimientos;
+  const conMonedas = hayParaFiltrar(movimientos?.length) && monedas.length > 1;
+  const moneda = conMonedas ? monedaElegida : '';
+  const { opciones, valor: filtro } = opcionesUtiles(FILTROS, 'todos', elegido, movimientos?.length, (id) => (movimientos ?? []).filter((m) => cumpleFiltro(m, id)).length);
   const visibles = useMemo(
     () =>
-      (data?.movimientos ?? []).filter((m) => {
-        if (moneda && m.moneda !== moneda) return false;
-        if (filtro === 'pendientes') return m.tipo === 'DEBE' && Number(m.pendiente) > 0;
-        if (filtro === 'a-cuenta') return m.tipo === 'HABER' && Number(m.pendiente) > 0;
-        return true;
-      }),
+      (data?.movimientos ?? []).filter((m) => (!moneda || m.moneda === moneda) && cumpleFiltro(m, filtro)),
     [data, filtro, moneda],
   );
   const pendientesDebe = useMemo(
@@ -98,10 +102,12 @@ export function CuentaClientePage() {
         junto={!cliente.activo && <Etiqueta>Inactivo</Etiqueta>}
         acciones={
           <>
-            <Boton variante={conRecibos ? 'terciario' : undefined} onClick={() => setModal({ tipo: 'nuevo' })}>
-              <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-              Movimiento manual
-            </Boton>
+            {data.movimientos.length > 0 && (
+              <Boton variante={conRecibos ? 'terciario' : undefined} onClick={() => setModal({ tipo: 'nuevo' })}>
+                <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+                Movimiento manual
+              </Boton>
+            )}
             {conRecibos && (
               <Boton onClick={() => navigate(`/comprobantes/nuevo?tipo=recibo&modo=cobro&cliente=${encodeURIComponent(cliente.id)}&volver=cuenta`)}>
                 <HandCoins className="h-4 w-4" strokeWidth={2} aria-hidden />
@@ -145,48 +151,50 @@ export function CuentaClientePage() {
       </div>
 
       <Tarjeta titulo="Movimientos">
-        <div className="mb-5 flex flex-wrap items-center gap-3">
-          <FiltrosMovil
-            conTexto
-            grupos={[grupoOpciones('Movimientos', FILTROS, filtro, setFiltro)]}
-            activos={moneda ? 1 : 0}
-            onLimpiar={() => setMoneda('')}
-          >
-            {monedas.length > 1 && (
-              <Campo etiqueta="Moneda">
-                <Selector value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')}>
-                  <option value="">Todas las monedas</option>
-                  <option value="ARS">Pesos</option>
-                  <option value="USD">Dólares</option>
-                </Selector>
-              </Campo>
+        {(opciones.length > 0 || conMonedas) && (
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+            <FiltrosMovil
+              conTexto
+              grupos={[grupoOpciones('Movimientos', opciones, filtro, setFiltro)]}
+              activos={moneda ? 1 : 0}
+              onLimpiar={() => setMoneda('')}
+            >
+              {conMonedas && (
+                <Campo etiqueta="Moneda">
+                  <Selector value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')}>
+                    <option value="">Todas las monedas</option>
+                    <option value="ARS">Pesos</option>
+                    <option value="USD">Dólares</option>
+                  </Selector>
+                </Campo>
+              )}
+            </FiltrosMovil>
+            <div role="radiogroup" aria-label="Filtrar movimientos" className="flex gap-1 overflow-x-auto [scrollbar-width:none] max-sm:hidden">
+              {opciones.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={filtro === f.id}
+                  onClick={() => setFiltro(f.id)}
+                  className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-fk px-3 text-sm font-medium transition-colors ${
+                    filtro === f.id ? 'bg-fk-fiordo text-fk-blanco' : 'text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-fiordo'
+                  }`}
+                >
+                  <f.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                  {f.texto}
+                </button>
+              ))}
+            </div>
+            {conMonedas && (
+              <Selector aria-label="Moneda" value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')} className="ml-auto w-auto max-sm:hidden">
+                <option value="">Todas las monedas</option>
+                <option value="ARS">Pesos</option>
+                <option value="USD">Dólares</option>
+              </Selector>
             )}
-          </FiltrosMovil>
-          <div role="radiogroup" aria-label="Filtrar movimientos" className="flex gap-1 overflow-x-auto [scrollbar-width:none] max-sm:hidden">
-            {FILTROS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                role="radio"
-                aria-checked={filtro === f.id}
-                onClick={() => setFiltro(f.id)}
-                className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-fk px-3 text-sm font-medium transition-colors ${
-                  filtro === f.id ? 'bg-fk-fiordo text-fk-blanco' : 'text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-fiordo'
-                }`}
-              >
-                <f.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                {f.texto}
-              </button>
-            ))}
           </div>
-          {monedas.length > 1 && (
-            <Selector aria-label="Moneda" value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')} className="ml-auto w-auto max-sm:hidden">
-              <option value="">Todas las monedas</option>
-              <option value="ARS">Pesos</option>
-              <option value="USD">Dólares</option>
-            </Selector>
-          )}
-        </div>
+        )}
 
         {data.movimientos.length === 0 ? (
           <Vacio accion={<Boton variante="terciario" onClick={() => setModal({ tipo: 'nuevo' })}>Cargar saldo inicial</Boton>}>

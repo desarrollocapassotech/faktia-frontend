@@ -179,7 +179,7 @@ export const GUIAS_MODALES: GuiaModal[] = [
     pasos: () => [
       { titulo: 'Un material', texto: 'Lo cargás una vez y después lo elegís de la lista.' },
       { titulo: 'El nombre', texto: 'Con la medida, así no lo confundís. Por ejemplo: "Caño 40 x 40".', en: campo('Nombre') },
-      { titulo: 'En qué se mide', texto: 'Barras, metros, unidades.', en: campo('Unidad') },
+      { titulo: 'En qué se mide', texto: 'Elegí de la lista o escribila: barras, metros, unidades.', en: campo('Unidad') },
       { titulo: 'Cuánto te sale', texto: 'Lo que pagás vos.', en: campo('Precio de costo') },
       { titulo: 'A cuánto lo vendés', texto: 'Lo que le cobrás al cliente.', en: campo('Precio de venta') },
       guardar,

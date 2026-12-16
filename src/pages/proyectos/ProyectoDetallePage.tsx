@@ -100,6 +100,7 @@ export function ProyectoDetallePage() {
     if (await confirmar({ titulo: `¿Eliminar: ${etiquetaMin}?`, mensaje: 'Se borra con su plan y no se puede recuperar.', accion: 'Eliminar', peligro: true })) eliminar.mutate();
   }
   const s = p.saldos;
+  const hayCargos = p.cargos.length > 0 || p.notasCredito.length > 0;
   const sinMovimientos = p.entregas.length === 0 && p.cargos.length === 0 && p.hitos.every((h) => h.editable);
 
   return (
@@ -126,12 +127,12 @@ export function ProyectoDetallePage() {
               opciones={[
                 { texto: 'Editar datos', icono: Pencil, onClick: () => setModal({ tipo: 'datos' }) },
                 ...(tiene('materiales')
-                  ? [{ texto: 'Listado de materiales', icono: Package, onClick: () => navigate(`/materiales/listados/nuevo?proyecto=${p.id}`) }]
+                  ? [{ texto: 'Listado de materiales', icono: Package, onClick: () => navigate(`/materiales/listados/nuevo?proyecto=${p.id}&cliente=${p.clienteId}`) }]
                   : []),
                 ...(sinMovimientos ? [{ texto: `Eliminar ${etiquetaMin}`, icono: Trash2, peligro: true, onClick: () => void pedirEliminar() }] : []),
               ]}
             />
-            {p.estado !== 'CANCELADO' && (
+            {p.estado !== 'CANCELADO' && p.entregas.length > 0 && (
               <Boton onClick={() => setModal({ tipo: 'entrega' })}>
                 <HandCoins className="h-4 w-4" strokeWidth={1.75} aria-hidden />
                 Registrar entrega
@@ -167,13 +168,23 @@ export function ProyectoDetallePage() {
       <Tarjeta
         titulo="Plan de pagos"
         acciones={
-          <Boton variante="terciario" onClick={() => setModal({ tipo: 'plan' })}>
-            {p.montoAcordado ? 'Editar plan' : 'Cargar acordado'}
-          </Boton>
+          p.hitos.length > 0 && (
+            <Boton variante="terciario" onClick={() => setModal({ tipo: 'plan' })}>
+              Editar plan
+            </Boton>
+          )
         }
       >
         {p.hitos.length === 0 ? (
-          <Vacio>Sin monto acordado. Las facturas de esta {etiquetaMin} suman su total.</Vacio>
+          <Vacio
+            accion={
+              <Boton variante="terciario" onClick={() => setModal({ tipo: 'plan' })}>
+                {p.montoAcordado ? 'Editar plan' : 'Cargar acordado'}
+              </Boton>
+            }
+          >
+            Sin monto acordado. Las facturas de esta {etiquetaMin} suman su total.
+          </Vacio>
         ) : (
           <ContenedorTabla>
             <table className="fk-tabla">
@@ -249,14 +260,24 @@ export function ProyectoDetallePage() {
         <Tarjeta
           titulo="Adicionales y facturas"
           acciones={
-            <Boton variante="terciario" onClick={() => setModal({ tipo: 'adicional' })}>
-              <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
-              Adicional
-            </Boton>
+            hayCargos && (
+              <Boton variante="terciario" onClick={() => setModal({ tipo: 'adicional' })}>
+                <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
+                Adicional
+              </Boton>
+            )
           }
         >
-          {p.cargos.length === 0 && p.notasCredito.length === 0 ? (
-            <Vacio>Sin adicionales ni facturas.</Vacio>
+          {!hayCargos ? (
+            <Vacio
+              accion={
+                <Boton variante="terciario" onClick={() => setModal({ tipo: 'adicional' })}>
+                  Adicional
+                </Boton>
+              }
+            >
+              Sin adicionales ni facturas.
+            </Vacio>
           ) : (
             <ContenedorTabla>
               <table className="fk-tabla">
@@ -313,8 +334,8 @@ export function ProyectoDetallePage() {
             <Vacio
               accion={
                 p.estado !== 'CANCELADO' && (
-                  <Boton variante="terciario" onClick={() => setModal({ tipo: 'entrega' })}>
-                    Registrar la primera entrega
+                  <Boton onClick={() => setModal({ tipo: 'entrega' })}>
+                    Registrar entrega
                   </Boton>
                 )
               }
