@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { HandCoins, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
   AccionesModal,
@@ -21,7 +21,7 @@ import {
   Tarjeta,
   Vacio,
 } from '@/components/ui';
-import { useCambiosSinGuardar } from '@/lib/cambios';
+import { SIN_AVISO, useCambiosSinGuardar } from '@/lib/cambios';
 import { confirmar } from '@/lib/confirmar';
 import { hayParaFiltrar } from '@/lib/filtros';
 import { cuit, dinero, ESTADOS_COMPRA, fecha, hoy, normalizarBusqueda, VENCIDO } from '@/lib/formato';
@@ -44,7 +44,13 @@ export function CuentaProveedorPage() {
   const { pedir } = useApi();
   const queryClient = useQueryClient();
   const [busqueda, setBusqueda] = useState('');
-  const [modal, setModal] = useState<{ tipo: TipoMovimiento; movimiento?: MovimientoProveedor } | null>(null);
+  // `?pago=1` (desde Inicio → Registrar pago) abre directo el modal del pago.
+  const [params, setParams] = useSearchParams();
+  const [modal, setModalEstado] = useState<{ tipo: TipoMovimiento; movimiento?: MovimientoProveedor } | null>(params.get('pago') ? { tipo: 'PAGO' } : null);
+  const setModal = (m: typeof modal) => {
+    setModalEstado(m);
+    if (!m && params.get('pago')) setParams({}, { replace: true, state: SIN_AVISO });
+  };
   const { data, error } = useQuery({
     queryKey: ['cuenta-corriente', 'proveedor', proveedorId],
     queryFn: () => pedir<CuentaProveedor>(`/cuenta-corriente/proveedores/${encodeURIComponent(proveedorId)}`),

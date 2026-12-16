@@ -39,8 +39,12 @@ export function ProyectoDetallePage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { etiquetaPlural, etiquetaMin, tiene } = useEmpresa();
-  // `?entrega=1` (desde Inicio → Registrar entrega) abre directo el modal de la entrega.
+  // `?entrega=1` (desde el asistente del Inicio) abre directo el modal de la entrega, con `importe` y `moneda` si los dijo.
   const [params, setParams] = useSearchParams();
+  const [entregaInicial] = useState(() => {
+    const importe = Number(params.get('importe'));
+    return importe > 0 && Number.isFinite(importe) ? { importe: String(importe), moneda: params.get('moneda') === 'USD' ? ('USD' as const) : ('ARS' as const) } : undefined;
+  });
   const [modal, setModalEstado] = useState<ModalAbierto>(params.get('entrega') ? { tipo: 'entrega' } : null);
   const setModal = (m: ModalAbierto) => {
     setModalEstado(m);
@@ -391,7 +395,7 @@ export function ProyectoDetallePage() {
       </div>
 
 
-      {modal?.tipo === 'entrega' && <EntregaModal proyecto={p} onCerrar={() => setModal(null)} onRecibo={(r) => void verRecibo(r)} />}
+      {modal?.tipo === 'entrega' && <EntregaModal proyecto={p} inicial={params.get('entrega') ? entregaInicial : undefined} onCerrar={() => setModal(null)} onRecibo={(r) => void verRecibo(r)} />}
       {modal?.tipo === 'adicional' && <AdicionalModal proyecto={p} onCerrar={() => setModal(null)} />}
       {modal?.tipo === 'plan' && <PlanModal proyecto={p} onCerrar={() => setModal(null)} />}
       {modal?.tipo === 'datos' && <DatosProyectoModal proyecto={p} onCerrar={() => setModal(null)} />}

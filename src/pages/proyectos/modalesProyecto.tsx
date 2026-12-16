@@ -38,12 +38,23 @@ function Pie({ onCerrar, cargando, texto, deshabilitado }: { onCerrar: () => voi
  * tipo de cambio editado, el fijo de la obra o el dólar oficial. Si la empresa no tiene
  * recibos habilitados no se ofrece: el pago queda anotado solo.
  */
-export function EntregaModal({ proyecto, onCerrar, onRecibo }: { proyecto: ProyectoDetalle; onCerrar: () => void; onRecibo: (id: string) => void }) {
+export function EntregaModal({
+  proyecto,
+  inicial,
+  onCerrar,
+  onRecibo,
+}: {
+  proyecto: ProyectoDetalle;
+  /** Lo que ya dijo en el asistente del Inicio, para revisar. */
+  inicial?: { importe: string; moneda: Moneda };
+  onCerrar: () => void;
+  onRecibo: (id: string) => void;
+}) {
   const { pedir } = useApi();
   const alGuardar = useAlGuardar(proyecto.id, onCerrar);
   const [fecha, setFecha] = useState(hoy());
-  const [moneda, setMoneda] = useState<Moneda>(proyecto.moneda);
-  const [importeEscrito, setImporte] = useState('');
+  const [moneda, setMoneda] = useState<Moneda>(inicial?.moneda ?? proyecto.moneda);
+  const [importeEscrito, setImporte] = useState(inicial?.importe ?? '');
   /** Paga todo lo que falta: el importe sale del saldo de la obra, en la moneda en que paga. */
   const [esTotal, setEsTotal] = useState(false);
   const [tipoCambio, setTipoCambio] = useState('');

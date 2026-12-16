@@ -1,9 +1,8 @@
-import { boton, campo, css, primero } from './localizar';
+import { boton, campo, css, nombrado, primero } from './localizar';
 import type { GuiaModal, PasoGuia } from './tipos';
 
 const enviar = css('button[type="submit"]');
 const guardar: PasoGuia = { titulo: 'Guardar', texto: 'Cuando esté, tocá acá.', en: enviar };
-const buscador = css('input[type="search"]');
 
 /** Los modales con algo para completar. Los que solo confirman ya dicen qué va a pasar. */
 export const GUIAS_MODALES: GuiaModal[] = [
@@ -66,13 +65,9 @@ export const GUIAS_MODALES: GuiaModal[] = [
     ],
   },
   {
-    id: 'modal-elegir-proyecto',
-    modal: /^¿De qué /,
-    pasos: (e) => [
-      { titulo: '¿Quién te pagó?', texto: `Elegí de qué ${e.etiquetaMin} es la plata.` },
-      { titulo: 'Buscar', texto: 'Si la lista es larga, escribí el nombre o el cliente.', en: buscador },
-      { titulo: 'Elegir', texto: 'Tocá un renglón y pasás a cargar el pago.', en: css('ul') },
-    ],
+    id: 'modal-finalizar',
+    modal: /^Finalizar /,
+    pasos: () => [{ titulo: 'Elegí cuál terminaste', texto: 'Tocalo y confirmá. A la derecha ves lo que falta cobrar.', en: css('ul') }],
   },
   {
     id: 'modal-crear-proyecto',
@@ -159,7 +154,9 @@ export const GUIAS_MODALES: GuiaModal[] = [
     id: 'modal-pago-proveedor',
     modal: /^(Registrar|Editar) pago$/,
     pasos: () => [
-      { titulo: 'Anotar un pago', texto: 'Resta de lo que le debés. Se descuenta primero de la compra más vieja.' },
+      { titulo: 'Quién pagó', texto: 'Elegí si te pagaron a vos o si le pagaste a un proveedor.', en: nombrado('Quién pagó') },
+      { titulo: 'De quién es', texto: 'Tocalo en la lista y cargás el importe.', en: css('ul') },
+      { titulo: 'Anotar un pago', texto: 'Resta de lo que le debés. Se descuenta primero de la compra más vieja.', en: css('form') },
       { titulo: 'Cuánto', texto: 'La plata que le diste.', en: campo('Importe') },
       { titulo: 'Cuándo', texto: 'El día que le pagaste.', en: campo('Fecha') },
       guardar,
