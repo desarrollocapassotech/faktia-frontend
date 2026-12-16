@@ -56,6 +56,14 @@ export const GUIAS_ADMIN: GuiaPantalla[] = [
     ],
   },
   {
+    id: 'admin-consultas',
+    ruta: '/admin/consultas',
+    pasos: () => [
+      { titulo: 'Lo que preguntan', texto: 'Acá ves cada pregunta que le hicieron las empresas al asistente y qué se les contestó. Las empresas no ven esta lista.' },
+      { titulo: 'Una sola empresa', texto: 'Elegí una para ver solo lo suyo.', en: nombrado('Empresa') },
+    ],
+  },
+  {
     id: 'admin-empresa-nueva',
     ruta: '/admin/empresas/nueva',
     pasos: () => [

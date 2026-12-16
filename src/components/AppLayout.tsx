@@ -37,8 +37,9 @@ function itemsNav(etiquetaPlural: string, conAsistente: boolean): ItemNav[] {
   return [
     // Lo de todos los días primero; lo administrativo después. Con asistente, la primera pantalla es el chat.
     conAsistente ? { a: '/', texto: 'Asistente', icono: Sparkles, fin: true } : { a: '/', texto: 'Inicio', icono: House, fin: true },
-    { a: '/proyectos', texto: etiquetaPlural, icono: HardHat, modulos: ['proyectos'] },
+    // Primero el presupuesto: de ahí sale cada trabajo.
     { a: '/presupuestos', texto: 'Presupuestos', icono: FileText, modulos: ['presupuestos'] },
+    { a: '/proyectos', texto: etiquetaPlural, icono: HardHat, modulos: ['proyectos'] },
     { a: '/materiales', texto: 'Materiales', icono: Package, modulos: ['materiales'] },
     { a: '/cuenta-corriente', texto: 'Cuenta corriente', icono: Wallet, modulos: ['cuenta-corriente'] },
     { a: '/comprobantes', texto: 'Comprobantes', icono: Receipt, modulos: ['comprobantes', 'recibos'] },

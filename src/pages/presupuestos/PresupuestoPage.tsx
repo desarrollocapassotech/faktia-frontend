@@ -111,7 +111,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
   const { pedir, verEnPestana } = useApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { etiqueta, etiquetaMin, tiene } = useEmpresa();
+  const { etiquetaMin, tiene } = useEmpresa();
   const editable = !presupuesto || presupuesto.editable;
   const clientes = useQuery({ queryKey: ['clientes', { q: '', inactivos: false }], queryFn: () => pedir<Cliente[]>('/clientes?') });
   const [params] = useSearchParams();
@@ -388,15 +388,15 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
 
       <fieldset disabled={!editable} className="space-y-6">
         <Tarjeta etiqueta="Datos del presupuesto">
-          {/* En pantallas anchas, dos filas parejas: Cliente | Trabajo, y Obra | Fecha, Válido hasta y Moneda. */}
+          {/* En pantallas anchas, dos filas parejas: Cliente | Descripción del trabajo, y Ubicación | Fecha, Válido hasta y Moneda. */}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-6 xl:grid-cols-12 xl:gap-x-6 [&>*]:min-w-0">
             <Campo etiqueta="Cliente" className="col-span-2 sm:col-span-6">
               <SelectorCliente value={clienteId} onChange={elegirCliente} actual={presupuesto && { id: presupuesto.clienteId, razonSocial: presupuesto.cliente.razonSocial }} consumidorFinal required />
             </Campo>
-            <Campo etiqueta="Trabajo" className="col-span-2 sm:col-span-3 xl:col-span-6">
+            <Campo etiqueta="Descripción del trabajo" className="col-span-2 sm:col-span-3 xl:col-span-6">
               <Entrada value={titulo} onChange={(x) => setTitulo(x.target.value)} maxLength={200} placeholder="Cubierta de galpón" />
             </Campo>
-            <Campo etiqueta={`${etiqueta}`} className="col-span-2 sm:col-span-3 xl:col-span-6">
+            <Campo etiqueta="Ubicación" className="col-span-2 sm:col-span-3 xl:col-span-6">
               <Entrada value={lugar} onChange={(x) => setLugar(x.target.value)} maxLength={300} placeholder="Costa Doll, Entre Ríos" />
             </Campo>
             <Campo etiqueta="Fecha" className="sm:col-span-2">

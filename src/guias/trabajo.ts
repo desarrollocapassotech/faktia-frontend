@@ -21,7 +21,7 @@ const guiaListado = (ruta: string): GuiaPantalla => ({
 /** Los datos, los ítems y las observaciones: en un presupuesto nuevo y, desde el "?" de cada tarjeta, en un borrador. */
 const FORMULARIO_PRESUPUESTO: PasoGuia[] = [
   { titulo: 'Para quién es', texto: 'Elegí el cliente. Si todavía no lo tenés, abrí la lista y tocá Nuevo cliente: lo cargás sin salir de acá.', en: campo('Cliente') },
-  { titulo: 'Qué trabajo es', texto: 'Un nombre corto para reconocerlo después, como "Cubierta de galpón". En el campo que sigue, dónde se hace.', en: campo('Trabajo') },
+  { titulo: 'Qué trabajo es', texto: 'Un nombre corto para reconocerlo después, como "Cubierta de galpón". En Ubicación, dónde se hace.', en: campo('Descripción del trabajo') },
   { titulo: 'Hasta cuándo vale', texto: 'La fecha ya viene puesta. Pasado ese día, el presupuesto queda vencido.', en: campo('Válido hasta') },
   { titulo: 'Qué vas a hacer', texto: 'Escribí el trabajo como se lo explicarías al cliente. Si ya lo usaste antes, te lo ofrecemos para que lo toques.', en: nombrado('Descripción del ítem 1') },
   { titulo: 'En qué se mide', texto: 'Elegí de la lista o escribila. Con Metros, cargás el ancho y el largo, y nosotros calculamos los m². Las medidas salen en el PDF.', en: campo('Unidad') },
