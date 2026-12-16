@@ -486,9 +486,13 @@ export interface VistaPreviaAviso {
   dias: number;
   vencidos: ItemAviso[];
   proximos: ItemAviso[];
+  /** Lo vencido se avisa los lunes. */
+  avisaVencidosHoy: boolean;
 }
 
 export interface HistorialAvisos {
+  /** Quién recibe los avisos: los correos elegidos o, si no hay, los de todos los usuarios. */
+  destinatarios: string[];
   transporte: 'smtp' | 'log';
   envios: Array<{ fecha: string; destinatarios: string[]; vencidos: number; proximos: number; transporte: string }>;
 }

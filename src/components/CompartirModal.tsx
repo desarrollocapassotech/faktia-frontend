@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Mail, MessageCircle } from 'lucide-react';
 import { AlertaError, Boton, Campo, Entrada, Modal } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { confirmar } from '@/lib/confirmar';
 import { toast } from '@/lib/toasts';
 import { useApi } from '@/lib/useApi';
@@ -22,26 +23,7 @@ function guardarArchivo(archivo: File) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/**
- * Compartir un documento en PDF por WhatsApp o por email.
- * - WhatsApp: con el "compartir" del sistema, el PDF va adjunto. Si el navegador no puede compartir
- *   archivos, se descarga el PDF y se abre WhatsApp con el mensaje, para adjuntarlo a mano.
- * - Email: lo manda el backend con el PDF adjunto (`enviarEmail`).
- * El PDF se trae al abrir el modal: el "compartir" del sistema exige que se llame enseguida del click.
- */
-export function CompartirModal({
-  abierto,
-  onCerrar,
-  titulo,
-  rutaPdf,
-  nombreArchivo,
-  mensaje,
-  emailSugerido,
-  enviarEmail,
-  onCompartido,
-  avisoAlCompartir,
-}: {
-  abierto: boolean;
+type Props = {
   onCerrar: () => void;
   /** "Compartir presupuesto P-0000002". */
   titulo: string;
@@ -58,7 +40,30 @@ export function CompartirModal({
   onCompartido?: (medio: 'email' | 'whatsapp') => void;
   /** Se agrega a la confirmación (ej.: "Queda marcado como enviado."). */
   avisoAlCompartir?: string;
-}) {
+};
+
+/**
+ * Compartir un documento en PDF por WhatsApp o por email.
+ * - WhatsApp: con el "compartir" del sistema, el PDF va adjunto. Si el navegador no puede compartir
+ *   archivos, se descarga el PDF y se abre WhatsApp con el mensaje, para adjuntarlo a mano.
+ * - Email: lo manda el backend con el PDF adjunto (`enviarEmail`).
+ * El PDF se trae al abrir el modal: el "compartir" del sistema exige que se llame enseguida del click.
+ */
+export function CompartirModal({ abierto, ...props }: Props & { abierto: boolean }) {
+  return abierto ? <Compartir {...props} /> : null;
+}
+
+function Compartir({
+  onCerrar,
+  titulo,
+  rutaPdf,
+  nombreArchivo,
+  mensaje,
+  emailSugerido,
+  enviarEmail,
+  onCompartido,
+  avisoAlCompartir,
+}: Props) {
   const { traerArchivo } = useApi();
   const [para, setPara] = useState(emailSugerido ?? '');
   const texto = mensaje;
@@ -67,7 +72,6 @@ export function CompartirModal({
   const archivo = useQuery({
     queryKey: ['archivo-compartir', rutaPdf],
     queryFn: () => traerArchivo(rutaPdf, nombreArchivo),
-    enabled: abierto,
     staleTime: 0,
     gcTime: 0,
   });
@@ -86,6 +90,8 @@ export function CompartirModal({
       onCerrar();
     },
   });
+
+  useCambiosSinGuardar(para, email);
 
   async function porWhatsapp() {
     const pdf = archivo.data;
@@ -126,7 +132,7 @@ export function CompartirModal({
   }
 
   return (
-    <Modal abierto={abierto} titulo={titulo} onCerrar={onCerrar} ancho="grande">
+    <Modal abierto titulo={titulo} onCerrar={onCerrar} ancho="grande">
       <form onSubmit={enviar} className="space-y-5">
         {/* WhatsApp y Email lado a lado en pantallas medianas; los botones quedan alineados abajo. */}
         <div className="grid gap-4 md:grid-cols-2">

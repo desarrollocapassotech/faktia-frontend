@@ -110,7 +110,7 @@ export function ClientesPage() {
                   <tr
                     key={c.id}
                     onClick={() => navigate(`/clientes/${c.id}`)}
-                    title="Click para ver el detalle"
+                    data-tooltip="Click para ver el detalle"
                     className="cursor-pointer transition-colors hover:bg-fk-niebla/50"
                   >
                     <td>

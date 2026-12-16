@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { AccionesModal, AlertaError, Aviso, Boton, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
+import { AccionesModal, AlertaError, Aviso, Boton, BotonCancelar, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, ESTADOS_PROYECTO, hoy, MODOS_IVA, MODOS_IVA_AYUDA } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
@@ -24,9 +24,7 @@ function useAlGuardar(id: string, onCerrar: () => void) {
 function Pie({ onCerrar, cargando, texto, deshabilitado }: { onCerrar: () => void; cargando: boolean; texto: string; deshabilitado?: boolean }) {
   return (
     <AccionesModal>
-      <Boton variante="terciario" onClick={onCerrar}>
-        Cancelar
-      </Boton>
+      <BotonCancelar onClick={onCerrar} />
       <Boton type="submit" cargando={cargando} disabled={deshabilitado}>
         {texto}
       </Boton>

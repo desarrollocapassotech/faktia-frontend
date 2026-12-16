@@ -174,13 +174,13 @@ export function EditorTexto({
   const boton = `inline-flex ${rotulo ? 'h-7 w-7' : 'h-8 w-8'} items-center justify-center rounded-fk text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-fiordo`;
   const barra = (
     <div className={rotulo ? '-my-1 flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' :'flex flex-wrap items-center gap-1 border-b border-fk-borde px-1 py-1'} role="toolbar" aria-label={`Formato de ${etiqueta}`}>
-        <button type="button" className={boton} title="Negrita" aria-label="Negrita" onMouseDown={(e) => e.preventDefault()} onClick={() => comando('bold')}>
+        <button type="button" className={boton} data-tooltip="Negrita" aria-label="Negrita" onMouseDown={(e) => e.preventDefault()} onClick={() => comando('bold')}>
           <Bold className="h-4 w-4" strokeWidth={2} aria-hidden />
         </button>
-        <button type="button" className={boton} title="Cursiva" aria-label="Cursiva" onMouseDown={(e) => e.preventDefault()} onClick={() => comando('italic')}>
+        <button type="button" className={boton} data-tooltip="Cursiva" aria-label="Cursiva" onMouseDown={(e) => e.preventDefault()} onClick={() => comando('italic')}>
           <Italic className="h-4 w-4" strokeWidth={2} aria-hidden />
         </button>
-        <button type="button" className={boton} title="Subrayado" aria-label="Subrayado" onMouseDown={(e) => e.preventDefault()} onClick={() => comando('underline')}>
+        <button type="button" className={boton} data-tooltip="Subrayado" aria-label="Subrayado" onMouseDown={(e) => e.preventDefault()} onClick={() => comando('underline')}>
           <Underline className="h-4 w-4" strokeWidth={2} aria-hidden />
         </button>
         <span className="mx-1 h-5 w-px bg-fk-borde" aria-hidden />
@@ -189,7 +189,7 @@ export function EditorTexto({
             key={c.nombre}
             type="button"
             className={boton}
-            title={`Color: ${c.nombre.toLowerCase()}`}
+            data-tooltip={`Color: ${c.nombre.toLowerCase()}`}
             aria-label={`Color ${c.nombre.toLowerCase()}`}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => color(c.valor)}
@@ -203,7 +203,7 @@ export function EditorTexto({
             key={hex}
             type="button"
             className={boton}
-            title={`Color usado: ${hex}`}
+            data-tooltip={`Color usado: ${hex}`}
             aria-label={`Color ${hex}`}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => color(hex)}
@@ -213,7 +213,7 @@ export function EditorTexto({
           </button>
         ))}
         {/* Cualquier color: el selector del sistema, invisible encima del ícono. */}
-        <label className={`${boton} relative cursor-pointer focus-within:outline-2 focus-within:outline-fk-fiordo`} title="Elegir otro color">
+        <label className={`${boton} relative cursor-pointer focus-within:outline-2 focus-within:outline-fk-fiordo`} data-tooltip="Elegir otro color">
           <Palette className="h-4 w-4" strokeWidth={1.75} aria-hidden />
           <input ref={selectorRef} type="color" value={colorLibre} onChange={(e) => setColorLibre(e.target.value)} aria-label="Elegir otro color" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
         </label>

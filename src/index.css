@@ -788,3 +788,18 @@ fieldset {
 [data-con-error] :is(input:not([type='checkbox'], [type='file']), select, textarea, button[aria-haspopup], .fk-recuadro) {
   border-color: var(--fk-error-texto);
 }
+
+/* Tooltip (components/Tooltip.tsx): aparece con un fundido corto. */
+.fk-tooltip {
+  animation: fk-tooltip-entrar 120ms ease-out;
+}
+@keyframes fk-tooltip-entrar {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fk-tooltip {
+    animation: none;
+  }
+}

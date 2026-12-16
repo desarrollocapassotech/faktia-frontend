@@ -156,7 +156,7 @@ function Tarjetas<T extends string>({
                     key={m.id}
                     type="button"
                     onClick={() => a.onElegir(m.id)}
-                    title={m.ayuda}
+                    data-tooltip={m.ayuda}
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-fk-borde bg-fk-blanco px-3.5 text-sm font-medium text-fk-gris-texto transition-colors hover:border-fk-fiordo hover:bg-fk-fiordo hover:text-fk-blanco"
                   >
                     <m.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
@@ -194,7 +194,7 @@ function Selector<T extends string>({
             type="button"
             role="radio"
             aria-checked={activa}
-            title={o.ayuda}
+            data-tooltip={o.ayuda}
             onClick={() => !activa && onElegir(o.id)}
             className={`inline-flex min-h-9 items-center gap-2 rounded-[calc(var(--radius-fk)-2px)] px-3 text-sm font-medium transition-colors ${
               activa ? 'bg-fk-fiordo text-fk-blanco' : 'text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-fiordo'

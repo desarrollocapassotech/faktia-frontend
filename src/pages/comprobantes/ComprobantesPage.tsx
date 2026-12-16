@@ -408,7 +408,7 @@ export function ComprobantesPage() {
                     <tr
                       key={c.id}
                       onClick={() => setMenu(c)}
-                      title="Click para ver las acciones"
+                      data-tooltip="Click para ver las acciones"
                       className="cursor-pointer transition-colors hover:bg-fk-niebla/50"
                     >
                       <td className="whitespace-nowrap">

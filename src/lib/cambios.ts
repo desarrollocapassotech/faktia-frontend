@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { confirmar } from './confirmar';
 
 // Aviso de cambios sin guardar. Cada formulario declara sus valores con `useCambiosSinGuardar`; si hay
 // algo cargado, se avisa al cerrar la pestaña (lo muestra el navegador, con su propio texto) y al ir a
-// otra pantalla (<AvisoCambios />, montado en main.tsx).
+// otra pantalla (<AvisoCambios />, montado en main.tsx) y al cerrar un modal (`Modal` y `BotonCancelar`).
 //
 //   useCambiosSinGuardar([nombre, importe], guardar);
 
@@ -44,11 +44,27 @@ export async function confirmarSalida(): Promise<boolean> {
 export function preguntarSalida(): Promise<boolean> {
   return confirmar({
     titulo: '¿Salir sin guardar?',
-    mensaje: 'Vas a perder lo que cargaste en esta pantalla.',
+    mensaje: 'Vas a perder lo que cargaste.',
     accion: 'Salir sin guardar',
     cancelar: 'Seguir acá',
     peligro: true,
   });
+}
+
+/**
+ * Para cerrar un modal: pregunta antes si tiene algo cargado. Mira solo sus formularios: los que ya
+ * estaban cuando se abrió (la pantalla, otro modal debajo) siguen abiertos y no pierden nada.
+ */
+export function useCierreConAviso() {
+  const anteriores = useRef<Set<object>>(new Set());
+  // Antes que los efectos que anotan los formularios de este modal.
+  useLayoutEffect(() => {
+    anteriores.current = new Set(formularios.keys());
+  }, []);
+  return useCallback(async (cerrar: () => void) => {
+    const sePierde = [...formularios].some(([k, f]) => !anteriores.current.has(k) && f.sucio && !f.guardando);
+    if (!sePierde || (await preguntarSalida())) cerrar();
+  }, []);
 }
 
 /**

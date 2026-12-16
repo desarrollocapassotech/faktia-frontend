@@ -7,7 +7,7 @@ import {
   AccionesModal,
   AlertaError,
   BarraAcciones,
-  Boton,
+  Boton, BotonCancelar,
   BotonIcono,
   Campo,
   ContenedorTabla,
@@ -346,9 +346,7 @@ function AltaUsuarioModal({ empresaId, onCerrar, onCreado }: { empresaId: string
         <p className="text-sm text-fk-gris-texto">Se genera una contraseña temporal que se muestra una sola vez.</p>
         <AlertaError error={crear.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCerrar} />
           <Boton type="submit" variante="secundario" cargando={crear.isPending}>
             Crear usuario
           </Boton>

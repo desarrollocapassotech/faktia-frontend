@@ -1,11 +1,12 @@
 import { useSearchParams } from 'react-router-dom';
-import { Building2, FileSpreadsheet, FileText, Plug, Rocket, ShieldCheck, SlidersHorizontal, Store, Tags, Webhook } from 'lucide-react';
+import { Bell, Building2, FileSpreadsheet, FileText, Plug, Rocket, ShieldCheck, SlidersHorizontal, Store, Tags, Webhook } from 'lucide-react';
 import { useAuth } from '@/auth/auth-context';
 import { EncabezadoPagina } from '@/components/ui';
 import { useEmpresa, type Modulo } from '@/lib/modulos';
 import { CertificadosSeccion } from './CertificadosSeccion';
 import { EmisorSeccion } from './EmisorSeccion';
 import { IntegracionesSeccion } from './IntegracionesSeccion';
+import { NotificacionesSeccion } from './NotificacionesSeccion';
 import { PlantillaSeccion } from './PlantillaSeccion';
 import { PlantillasMapeoSeccion } from './PlantillasMapeoSeccion';
 import { PreferenciasSeccion } from './PreferenciasSeccion';
@@ -21,6 +22,7 @@ const PESTANAS = [
   { id: 'emisor', texto: 'Tu empresa', icono: Building2 },
   { id: 'plantilla', texto: 'Diseño del PDF', icono: FileText },
   { id: 'preferencias', texto: 'Preferencias', icono: SlidersHorizontal },
+  { id: 'notificaciones', texto: 'Notificaciones', icono: Bell, modulo: 'cuenta-corriente' },
   { id: 'certificados', texto: 'Certificados ARCA', icono: ShieldCheck, requiereDatosFiscales: true, modulo: 'comprobantes' },
   { id: 'puntos', texto: 'Puntos de venta', icono: Store, modulo: 'comprobantes' },
   { id: 'produccion', texto: 'Activar facturación', icono: Rocket, requiereDatosFiscales: true, modulo: 'comprobantes' },
@@ -76,6 +78,7 @@ export function ConfiguracionPage() {
         <div className="min-w-0">
           {pestana === 'emisor' && <EmisorSeccion />}
           {pestana === 'preferencias' && <PreferenciasSeccion />}
+          {pestana === 'notificaciones' && <NotificacionesSeccion />}
           {pestana === 'puntos' && <PuntosVentaSeccion />}
           {pestana === 'certificados' && <CertificadosSeccion />}
           {pestana === 'plantilla' && <PlantillaSeccion />}

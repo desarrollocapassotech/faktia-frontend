@@ -32,7 +32,6 @@ export function SelectorProveedor({ value, onChange, actual }: { value: string; 
       />
       {alta !== null && (
         <ProveedorModal
-          proveedor={null}
           nombreInicial={alta}
           onCerrar={() => setAlta(null)}
           onGuardado={(p) => {

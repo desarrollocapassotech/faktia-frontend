@@ -12,7 +12,7 @@ import {
   BarraAcciones,
   AlertaError,
   Aviso,
-  Boton,
+  Boton, BotonCancelar,
   BotonIcono,
   Campo,
   EncabezadoPagina,
@@ -430,7 +430,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                 type="button"
                 onClick={() => setEditarItems(true)}
                 aria-label="Editar los ítems guardados"
-                title="Editar los ítems guardados"
+                data-tooltip="Editar los ítems guardados"
                 className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk text-fk-gris-texto hover:text-fk-fiordo sm:h-8 sm:w-8"
               >
                 <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
@@ -526,7 +526,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                 <Boton
                   variante="terciario"
                   disabled={hayIncompletos}
-                  title={hayIncompletos ? 'Completá los ítems antes de agregar otro' : undefined}
+                  data-tooltip={hayIncompletos ? 'Completá los ítems antes de agregar otro' : undefined}
                   onClick={() => setItems((xs) => [...xs, nuevoItem()])}
                 >
                   <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
@@ -603,7 +603,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                     type="button"
                     onClick={() => setEditarObservaciones(true)}
                     aria-label="Editar las observaciones guardadas"
-                    title="Editar las observaciones guardadas"
+                    data-tooltip="Editar las observaciones guardadas"
                     className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk text-fk-gris-texto hover:text-fk-fiordo sm:h-8 sm:w-8"
                   >
                     <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
@@ -741,9 +741,7 @@ function CrearObraModal({ presupuesto, onCerrar }: { presupuesto: Presupuesto; o
         <EditorPlan hitos={hitos} onCambiar={setHitos} montoAcordado={acordado} moneda={presupuesto.moneda} />
         <AlertaError error={crear.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCerrar} />
           <Boton type="submit" cargando={crear.isPending} disabled={descuadre}>
             Crear {etiquetaMin}
           </Boton>

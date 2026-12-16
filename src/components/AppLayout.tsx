@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type MouseEvent as EventoMouse } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -38,11 +37,11 @@ function itemsNav(etiquetaPlural: string): ItemNav[] {
     { a: '/', texto: 'Inicio', icono: House, fin: true },
     { a: '/proyectos', texto: etiquetaPlural, icono: HardHat, modulos: ['proyectos'] },
     { a: '/presupuestos', texto: 'Presupuestos', icono: FileText, modulos: ['presupuestos'] },
+    { a: '/materiales', texto: 'Materiales', icono: Package, modulos: ['materiales'] },
     { a: '/cuenta-corriente', texto: 'Cuenta corriente', icono: Wallet, modulos: ['cuenta-corriente'] },
     { a: '/comprobantes', texto: 'Comprobantes', icono: Receipt, modulos: ['comprobantes', 'recibos'] },
     { a: '/clientes', texto: 'Clientes', icono: Users },
     { a: '/proveedores', texto: 'Proveedores', icono: Truck, modulos: ['materiales'] },
-    { a: '/materiales', texto: 'Materiales', icono: Package, modulos: ['materiales'] },
     // Secundario: va pegado al fondo del menú.
     { a: '/configuracion', texto: 'Configuración', icono: Settings, secundario: true },
   ];
@@ -67,9 +66,6 @@ const claseItemInactivo = 'font-medium text-fk-blanco-roto/80 hover:bg-fk-blanco
 
 const claseBotonIcono =
   'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk text-fk-blanco-roto/80 transition-colors hover:bg-fk-blanco-roto/10 hover:text-fk-blanco-roto';
-
-const claseTooltip =
-  'pointer-events-none fixed z-[200] -translate-y-1/2 whitespace-nowrap rounded-fk bg-fk-grafito px-3 py-1.5 text-sm font-medium text-fk-blanco';
 
 /**
  * Al ingresar con contraseña, si la empresa todavía no factura en producción: un modal que lo
@@ -143,7 +139,7 @@ function AdvertenciaPendiente() {
   return (
     <Link
       to={a}
-      title="Tus comprobantes todavía no tienen validez fiscal"
+      data-tooltip="Tus comprobantes todavía no tienen validez fiscal"
       className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-fk-pendiente-texto/30 bg-fk-pendiente-fondo px-3 text-xs font-semibold text-fk-pendiente-texto transition-colors hover:border-fk-pendiente-texto/60"
     >
       <ShieldAlert className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
@@ -180,7 +176,6 @@ export function AppLayout() {
       localStorage.setItem(CLAVE_MENU, nuevo ? 'cerrado' : 'abierto');
       return nuevo;
     });
-  const [tooltip, setTooltip] = useState<{ texto: string; top: number; left: number } | null>(null);
   const menuDesktopRef = useRef<HTMLDivElement>(null);
 
   async function salir() {
@@ -199,7 +194,6 @@ export function AppLayout() {
     function onMouseDown(e: MouseEvent) {
       if (menuDesktopRef.current?.contains(e.target as Node)) return;
       setColapsado(true);
-      setTooltip(null);
     }
     document.addEventListener('mousedown', onMouseDown);
     return () => document.removeEventListener('mousedown', onMouseDown);
@@ -213,11 +207,6 @@ export function AppLayout() {
       document.body.style.overflow = prev;
     };
   }, [menuAbierto]);
-
-  function mostrarTooltip(e: EventoMouse<HTMLElement>, texto: string) {
-    const rect = e.currentTarget.getBoundingClientRect();
-    setTooltip({ texto, top: rect.top + rect.height / 2, left: rect.right + 10 });
-  }
 
   const iniciales = inicialesDe(usuario?.nombre, usuario?.email);
   const nombreEmpresa = tenant?.nombre ?? 'Mi perfil';
@@ -243,12 +232,9 @@ export function AppLayout() {
               to={item.a}
               end={item.fin}
               aria-label={enRiel ? item.texto : undefined}
-              onMouseEnter={(e) => enRiel && mostrarTooltip(e, item.texto)}
-              onMouseLeave={() => setTooltip(null)}
-              onClick={() => {
-                setMenuAbierto(false);
-                setTooltip(null);
-              }}
+              data-tooltip={enRiel ? item.texto : undefined}
+              data-tooltip-lado="derecha"
+              onClick={() => setMenuAbierto(false)}
               className={({ isActive }) =>
                 [
                   claseItem,
@@ -260,9 +246,7 @@ export function AppLayout() {
             >
               <item.icono className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
               {!enRiel && (
-                <span className="truncate" title={item.texto.length > 16 ? item.texto : undefined}>
-                  {item.texto}
-                </span>
+                <span className="truncate">{item.texto}</span>
               )}
             </NavLink>
           );
@@ -288,7 +272,7 @@ export function AppLayout() {
         <img src="/brand/faktia-horizontal-negativo.svg" alt="Faktia" className="h-7 w-auto" />
         <div className="flex-1" />
         <BotonGuia soloIcono className={claseBotonIcono} />
-        <button type="button" onClick={() => void salir()} aria-label="Cerrar sesión" title="Cerrar sesión" className={claseBotonIcono}>
+        <button type="button" onClick={() => void salir()} aria-label="Cerrar sesión" data-tooltip="Cerrar sesión" className={claseBotonIcono}>
           <LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} />
         </button>
       </header>
@@ -341,14 +325,11 @@ export function AppLayout() {
           {renderNav(colapsado)}
           <button
             type="button"
-            onClick={() => {
-              setColapsado((c) => !c);
-              setTooltip(null);
-            }}
+            onClick={() => setColapsado((c) => !c)}
             aria-label={colapsado ? 'Expandir menú' : 'Colapsar menú'}
             aria-expanded={!colapsado}
-            onMouseEnter={(e) => colapsado && mostrarTooltip(e, 'Expandir menú')}
-            onMouseLeave={() => setTooltip(null)}
+            data-tooltip={colapsado ? 'Expandir menú' : undefined}
+            data-tooltip-lado="derecha"
             className={`${claseItem} ${claseItemInactivo} ${colapsado ? 'justify-center px-0' : 'gap-3 px-3'}`}
           >
             {colapsado ? (
@@ -380,7 +361,7 @@ export function AppLayout() {
             <div id={ID_BARRA_MIGAS} className="min-w-0 empty:hidden max-sm:basis-full" />
             {enPruebas && (
               // Lleva a terminar la configuración (certificado y paso a producción).
-              <Link to="/primeros-pasos" title="Terminar la configuración para facturar de verdad" className="shrink-0 rounded-full whitespace-nowrap hover:opacity-80">
+              <Link to="/primeros-pasos" data-tooltip="Terminar la configuración para facturar de verdad" className="shrink-0 rounded-full whitespace-nowrap hover:opacity-80">
                 <Etiqueta tono="pendiente">Ambiente de pruebas</Etiqueta>
               </Link>
             )}
@@ -391,7 +372,7 @@ export function AppLayout() {
               <Link
                 to="/perfil"
                 aria-label={`Mi perfil — ${nombreEmpresa}`}
-                title="Mi perfil"
+                data-tooltip="Mi perfil"
                 aria-current={enPerfil ? 'page' : undefined}
                 className={`flex min-h-10 min-w-0 items-center gap-3 rounded-fk py-1 pr-3 pl-1 transition-colors hover:bg-fk-niebla ${enPerfil ? 'bg-fk-niebla' : ''}`}
               >
@@ -404,7 +385,7 @@ export function AppLayout() {
                 type="button"
                 onClick={() => void salir()}
                 aria-label="Cerrar sesión"
-                title="Cerrar sesión"
+                data-tooltip="Cerrar sesión"
                 className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk text-fk-gris-texto transition-colors hover:bg-fk-niebla hover:text-fk-fiordo"
               >
                 <LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} />
@@ -430,14 +411,6 @@ export function AppLayout() {
 
       <AvisoConfiguracionPendiente />
       <Guias usuarioId={usuario?.id} />
-
-      {tooltip &&
-        createPortal(
-          <div className={claseTooltip} style={{ top: tooltip.top, left: tooltip.left }}>
-            {tooltip.texto}
-          </div>,
-          document.body,
-        )}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { EditorTexto, TextoFormato } from '@/components/EditorTexto';
 import { EsqueletoLista } from '@/components/Esqueletos';
-import { AccionesModal, AlertaError, Boton, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector, Vacio } from '@/components/ui';
+import { AccionesModal, AlertaError, Boton, BotonCancelar, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector, Vacio } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { confirmar } from '@/lib/confirmar';
 import { hayParaFiltrar } from '@/lib/filtros';
@@ -138,9 +138,7 @@ export function ItemModal({ item, onCerrar }: { item: ItemBiblioteca | null; onC
         </div>
         <AlertaError error={guardar.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCerrar} />
           <Boton type="submit" cargando={guardar.isPending}>
             Guardar
           </Boton>

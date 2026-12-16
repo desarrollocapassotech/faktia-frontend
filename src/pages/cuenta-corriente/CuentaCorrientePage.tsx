@@ -21,7 +21,11 @@ import { hayParaFiltrar } from '@/lib/filtros';
 import { dinero, documentoCliente, fecha, saldosTexto, VENCIDO } from '@/lib/formato';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
 import type { CuentaCc, Moneda, PendienteCc, ResumenCc } from '@/lib/tipos';
+import { guardar, leer } from '@/lib/storage';
 import { useApi } from '@/lib/useApi';
+
+/** La elección queda guardada en este dispositivo para la próxima vez. */
+const CLAVE_SOLO_CON_SALDO = 'faktia.cuentas.soloConSaldo';
 
 const DIAS_PROXIMOS = 15;
 const MAX_PENDIENTES = 10;
@@ -71,7 +75,11 @@ export function CuentaCorrientePage() {
   const { pedir } = useApi();
   const navigate = useNavigate();
   const [busqueda, setBusqueda] = useState('');
-  const [verSoloConSaldo, setSoloConSaldo] = useState(true);
+  const [verSoloConSaldo, setVerSoloConSaldo] = useState(() => leer(CLAVE_SOLO_CON_SALDO) !== 'no');
+  const setSoloConSaldo = (solo: boolean) => {
+    setVerSoloConSaldo(solo);
+    guardar(CLAVE_SOLO_CON_SALDO, solo ? 'si' : 'no');
+  };
   const busquedaDiferida = useDeferredValue(busqueda.trim());
 
   const resumen = useQuery({
@@ -221,7 +229,7 @@ export function CuentaCorrientePage() {
               </thead>
               <tbody>
                 {visibles.map((c) => (
-                  <tr key={c.clienteId} onClick={() => abrir(c.clienteId)} title="Click para ver la cuenta" className="cursor-pointer transition-colors hover:bg-fk-niebla/50">
+                  <tr key={c.clienteId} onClick={() => abrir(c.clienteId)} data-tooltip="Click para ver la cuenta" className="cursor-pointer transition-colors hover:bg-fk-niebla/50">
                     <td>
                       <Link
                         to={`/cuenta-corriente/${c.clienteId}`}
@@ -269,7 +277,7 @@ export function CuentaCorrientePage() {
 
 function FilaPendiente({ p, vencido, onAbrir }: { p: PendienteCc; vencido: boolean; onAbrir: (clienteId: string) => void }) {
   return (
-    <tr onClick={() => onAbrir(p.clienteId)} title="Click para ver la cuenta" className="cursor-pointer transition-colors hover:bg-fk-niebla/50">
+    <tr onClick={() => onAbrir(p.clienteId)} data-tooltip="Click para ver la cuenta" className="cursor-pointer transition-colors hover:bg-fk-niebla/50">
       <td className="font-medium text-fk-fiordo">{p.razonSocial}</td>
       <td>
         {p.concepto} <span className="tabular-nums">{p.numero ?? ''}</span>

@@ -24,6 +24,7 @@ import { abrirGuia } from '@/guias/estado';
 import { AyudaTarjeta } from './AyudaTarjeta';
 import { ApiError } from '@/lib/api';
 import { EVENTO_CAMBIO, marcarErrores } from '@/lib/erroresDeCampo';
+import { useCierreConAviso } from '@/lib/cambios';
 import { useErrorDeCampo } from '@/lib/useErrorDeCampo';
 import { useCargadorEsquina, useRegistroCargador } from '@/lib/cargador';
 import { normalizarBusqueda, type Estado, type Tono } from '@/lib/formato';
@@ -74,7 +75,7 @@ export function BotonIcono({
   return (
     <button
       type="button"
-      title={etiqueta}
+      data-tooltip={etiqueta}
       aria-label={etiqueta}
       {...props}
       disabled={props.disabled || cargando}
@@ -155,7 +156,7 @@ export function EntradaPassword(props: Omit<InputHTMLAttributes<HTMLInputElement
         disabled={props.disabled}
         aria-label={texto}
         aria-pressed={ver}
-        title={texto}
+        data-tooltip={texto}
         className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-fk text-fk-gris-texto hover:text-fk-fiordo disabled:opacity-50"
       >
         {ver ? <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.75} /> : <Eye className="h-[18px] w-[18px]" strokeWidth={1.75} />}
@@ -377,7 +378,6 @@ export function SelectorBuscable({
         aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => (abierto ? cerrar() : abrir())}
-        title={elegida?.label}
         className={`${claseInput} flex min-w-0 items-center justify-between gap-2 text-left ${className}`}
       >
         <span className={`min-w-0 truncate ${elegida ? '' : 'text-fk-placeholder'}`}>{elegida?.label ?? placeholder}</span>
@@ -530,7 +530,7 @@ export function FiltrosMovil({
         onClick={() => setAbierto(true)}
         aria-haspopup="dialog"
         aria-label={total > 0 ? `Filtrar (${total} aplicados)` : 'Filtrar'}
-        title="Filtrar"
+        data-tooltip="Filtrar"
         className={`${claseBoton(total > 0 ? 'secundario' : 'terciario')} shrink-0 px-3 sm:hidden`}
       >
         <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} aria-hidden />
@@ -745,7 +745,7 @@ export function MenuAcciones({ opciones, etiqueta = 'Más opciones' }: { opcione
       <button
         type="button"
         aria-label={etiqueta}
-        title={etiqueta}
+        data-tooltip={etiqueta}
         aria-haspopup="menu"
         aria-expanded={abierto}
         onClick={() => setAbierto((a) => !a)}
@@ -793,14 +793,14 @@ export function FiltrosAplicados({ filtros, onLimpiar }: { filtros: FiltroAplica
           key={f.id}
           className="inline-flex max-w-full items-center gap-1 rounded-fk-badge border border-fk-terracota-texto/30 bg-fk-terracota-texto/[0.06] py-1 pr-1 pl-3 text-xs text-fk-grafito"
         >
-          <span className="truncate" title={f.titulo}>
+          <span className="truncate">
             <span className="text-fk-gris-texto">{f.titulo}:</span> <span className="font-medium">{f.valor}</span>
           </span>
           <button
             type="button"
             onClick={f.quitar}
             aria-label={`Quitar filtro: ${f.titulo} ${f.valor}`}
-            title="Quitar filtro"
+            data-tooltip="Quitar filtro"
             className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-fk-gris-texto transition-colors hover:bg-fk-terracota-texto hover:text-fk-blanco"
           >
             <X className="h-3 w-3" strokeWidth={2.5} aria-hidden />
@@ -833,11 +833,11 @@ export function Migas({ items }: { items: Array<{ texto: ReactNode; a?: string }
           return (
             <li key={i} className={`flex max-w-full min-w-0 items-center gap-2 ${largo ? '' : 'sm:shrink-0'}`}>
               {m.a && !ultima ? (
-                <Link to={m.a} title={largo ? completo : undefined} className="truncate font-medium underline-offset-2 hover:text-fk-fiordo hover:underline">
+                <Link to={m.a} data-tooltip={largo ? completo : undefined} className="truncate font-medium underline-offset-2 hover:text-fk-fiordo hover:underline">
                   {m.texto}
                 </Link>
               ) : (
-                <span aria-current={ultima ? 'page' : undefined} title={largo ? completo : undefined} className={`truncate ${ultima ? 'text-base font-semibold text-fk-fiordo tabular-nums' : ''}`}>
+                <span aria-current={ultima ? 'page' : undefined} data-tooltip={largo ? completo : undefined} className={`truncate ${ultima ? 'text-base font-semibold text-fk-fiordo tabular-nums' : ''}`}>
                   {m.texto}
                 </span>
               )}
@@ -973,7 +973,7 @@ export function TituloOrdenable({ titulo, orden }: { titulo: string; orden: Orde
       <button
         type="button"
         onClick={orden.onClick}
-        title={texto}
+        data-tooltip={texto}
         aria-label={texto}
         className="group inline-flex items-center gap-1 uppercase hover:text-fk-fiordo"
       >
@@ -988,7 +988,7 @@ export function TituloOrdenable({ titulo, orden }: { titulo: string; orden: Orde
         <button
           type="button"
           onClick={orden.onClear}
-          title={`Quitar orden: ${titulo.toLowerCase()}`}
+          data-tooltip={`Quitar orden: ${titulo.toLowerCase()}`}
           aria-label={`Quitar orden: ${titulo.toLowerCase()}`}
           className="rounded p-0.5 text-fk-gris-texto transition-colors hover:bg-fk-niebla hover:text-fk-terracota-texto"
         >
@@ -1094,8 +1094,8 @@ export function ContenedorTabla({ children, movil = 'tarjetas' }: { children: Re
               !celda.querySelector('input, select, textarea');
             if (largo) {
               const partes = Array.from(celda.childNodes, (n) => (n.textContent ?? '').trim()).filter(Boolean);
-              marcar(celda, 'title', partes.join(' · '));
-            } else if (celda.getAttribute('data-largo') === 'si') celda.removeAttribute('title');
+              marcar(celda, 'data-tooltip', partes.join(' · '));
+            } else if (celda.getAttribute('data-largo') === 'si') celda.removeAttribute('data-tooltip');
             marcar(celda, 'data-largo', largo ? 'si' : 'no');
             if ((lugar === 'estado' || lugar === 'meta' || lugar === 'detalle') && !vacio) pie = true;
             columna += ancho;
@@ -1161,14 +1161,14 @@ export function EtiquetaPrueba({
   const titulo = 'Emitido en el ambiente de pruebas de ARCA (homologación): sin validez fiscal.';
   if (soloIcono) {
     return (
-      <span title={titulo} aria-label="Ambiente de pruebas" role="img" className={`inline-flex shrink-0 items-center text-fk-pendiente-texto ${className}`}>
+      <span data-tooltip={titulo} aria-label="Ambiente de pruebas" role="img" className={`inline-flex shrink-0 items-center text-fk-pendiente-texto ${className}`}>
         <FlaskConical className="h-4 w-4" strokeWidth={2} aria-hidden />
       </span>
     );
   }
   return (
     <span
-      title={titulo}
+      data-tooltip={titulo}
       className={`inline-flex items-center gap-1 whitespace-nowrap rounded-fk-badge border border-fk-pendiente-texto/30 bg-fk-pendiente-fondo px-2 py-0.5 text-xs font-semibold text-fk-pendiente-texto ${className}`}
     >
       <FlaskConical className="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden />
@@ -1225,14 +1225,14 @@ export function Aviso({ children, tono = 'ambar' }: { children: ReactNode; tono?
 }
 
 /** Adentro de un Modal, AccionesModal queda fija abajo; afuera (ej.: la ficha del cliente) es una fila común. */
-const EnModal = createContext(false);
+const EnModal = createContext<((cerrar: () => void) => void) | null>(null);
 
 /**
  * Botones del pie de un modal (Cancelar, Guardar…): siempre a la vista aunque el contenido se desplace.
  * Va como último hijo del formulario o del contenido del modal.
  */
 export function AccionesModal({ children, className = 'justify-end' }: { children: ReactNode; className?: string }) {
-  const enModal = useContext(EnModal);
+  const enModal = useContext(EnModal) !== null;
   return (
     <div
       data-acciones-modal={enModal || undefined}
@@ -1248,23 +1248,34 @@ export function AccionesModal({ children, className = 'justify-end' }: { childre
   );
 }
 
+/** El "Cancelar" de un formulario. En un modal, si hay algo cargado, pregunta antes de cerrarlo. */
+export function BotonCancelar({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+  const cerrarModal = useContext(EnModal);
+  return (
+    <Boton variante="terciario" disabled={disabled} onClick={() => (cerrarModal ? cerrarModal(onClick) : onClick())}>
+      Cancelar
+    </Boton>
+  );
+}
+
 const ANCHOS_MODAL = { normal: 'sm:max-w-lg', grande: 'sm:max-w-3xl' } as const;
 
-export function Modal({
-  abierto,
-  titulo,
-  onCerrar,
-  children,
-  ancho = 'normal',
-}: {
-  abierto: boolean;
+type PropsModal = {
   titulo: string;
   onCerrar: () => void;
   children: ReactNode;
   /** `grande` para contenido en dos columnas (ej.: compartir). */
   ancho?: keyof typeof ANCHOS_MODAL;
-}) {
-  if (!abierto) return null;
+};
+
+export function Modal({ abierto, ...props }: PropsModal & { abierto: boolean }) {
+  return abierto ? <ModalAbierto {...props} /> : null;
+}
+
+function ModalAbierto({ titulo, onCerrar, children, ancho = 'normal' }: PropsModal) {
+  // Si hay algo cargado sin guardar, cerrar pregunta antes.
+  const cerrarConAviso = useCierreConAviso();
+  const cerrar = () => void cerrarConAviso(onCerrar);
   const guia = guiaDeModal(titulo);
   // El portal saca el modal del DOM del formulario de la página, pero los eventos de React
   // siguen subiendo por el árbol de componentes: sin cortar el submit, enviar un formulario
@@ -1275,7 +1286,7 @@ export function Modal({
       // En escritorio un clic afuera nunca cierra el modal (se pierde lo cargado sin querer): se cierra con
       // la ✕, Cancelar o su acción. En celular, tocar afuera de la hoja inferior sí la cierra.
       onMouseDown={() => {
-        if (!window.matchMedia('(min-width: 640px)').matches) onCerrar();
+        if (!window.matchMedia('(min-width: 640px)').matches) cerrar();
       }}
       onSubmit={(e) => e.stopPropagation()}
     >
@@ -1299,14 +1310,14 @@ export function Modal({
               }}
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-grafito"
               aria-label="¿Cómo se usa?"
-              title="¿Cómo se usa?"
+              data-tooltip="¿Cómo se usa?"
             >
               <CircleHelp className="h-5 w-5" strokeWidth={1.75} aria-hidden />
             </button>
           )}
           <button
             type="button"
-            onClick={onCerrar}
+            onClick={cerrar}
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-grafito"
             aria-label="Cerrar"
           >
@@ -1316,7 +1327,7 @@ export function Modal({
         {/* Abajo deja libre la zona de la barra de gestos del celular. Con AccionesModal, el pie trae su propio espacio y
             el scroll-padding evita que tape el campo en el que se está escribiendo. */}
         <div className="min-h-0 overflow-y-auto px-4 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] has-data-acciones-modal:scroll-pb-24 has-data-acciones-modal:pb-0 sm:px-6 sm:py-6 sm:has-data-acciones-modal:pb-0">
-          <EnModal.Provider value>{children}</EnModal.Provider>
+          <EnModal.Provider value={cerrarConAviso}>{children}</EnModal.Provider>
         </div>
       </div>
     </div>,

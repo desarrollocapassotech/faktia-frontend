@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { AccionesModal, AlertaError, Boton, Campo, Entrada, EntradaNumero, Modal, Selector, SelectorBuscable } from '@/components/ui';
+import { AccionesModal, AlertaError, Boton, BotonCancelar, Campo, Entrada, EntradaNumero, Modal, Selector, SelectorBuscable } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { useEmpresa } from '@/lib/modulos';
 import type { Moneda, ProyectoResumen } from '@/lib/tipos';
@@ -117,9 +117,7 @@ function NuevoProyectoModal({
         </div>
         <AlertaError error={crear.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCerrar} />
           <Boton type="submit" cargando={crear.isPending}>
             Crear {etiquetaMin}
           </Boton>

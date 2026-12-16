@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Undo2 } from 'lucide-react';
-import { AccionesModal, AlertaError, Boton, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
+import { AccionesModal, AlertaError, Boton, BotonCancelar, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, fecha, hoy } from '@/lib/formato';
 import type { Moneda, MovimientoCc, TipoMovimientoCc } from '@/lib/tipos';
@@ -101,50 +101,53 @@ export function MovimientoModal({
     guardar.mutate();
   }
 
+  // Fecha, moneda e importe (y vencimiento, si suma deuda) comparten un renglón.
+  const anchoDato = tipo === 'DEBE' ? 'sm:col-span-6 md:col-span-3' : 'sm:col-span-4';
+
   return (
-    <Modal abierto titulo={editando ? 'Editar movimiento' : 'Movimiento manual'} onCerrar={() => !guardar.isPending && onCerrar()}>
+    <Modal abierto titulo={editando ? 'Editar movimiento' : 'Movimiento manual'} onCerrar={() => !guardar.isPending && onCerrar()} ancho="grande">
       <form onSubmit={enviar} className="space-y-4">
-        {!editando && (
-          <Campo etiqueta="Tipo" ayuda={tipo === 'DEBE' ? 'Suma a lo que el cliente debe.' : 'Resta de lo que el cliente debe.'}>
-            <Selector value={tipo} onChange={(e) => cambiarTipo(e.target.value as TipoMovimientoCc)}>
-              <option value="DEBE">Debe (cargo al cliente)</option>
-              <option value="HABER">Haber (cobro o crédito)</option>
-            </Selector>
+        <div className="grid gap-4 sm:grid-cols-12">
+          {!editando && (
+            <Campo etiqueta="Tipo" className="sm:col-span-6" ayuda={tipo === 'DEBE' ? 'Suma a lo que el cliente debe.' : 'Resta de lo que el cliente debe.'}>
+              <Selector value={tipo} onChange={(e) => cambiarTipo(e.target.value as TipoMovimientoCc)}>
+                <option value="DEBE">Debe (cargo al cliente)</option>
+                <option value="HABER">Haber (cobro o crédito)</option>
+              </Selector>
+            </Campo>
+          )}
+          <Campo etiqueta="Concepto" className={editando ? 'sm:col-span-12' : 'sm:col-span-6'}>
+            <Entrada list="conceptos-cc" value={concepto} onChange={(e) => setConcepto(e.target.value)} maxLength={120} required />
+            <datalist id="conceptos-cc">
+              {CONCEPTOS[tipo].map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
           </Campo>
-        )}
-        <Campo etiqueta="Concepto">
-          <Entrada list="conceptos-cc" value={concepto} onChange={(e) => setConcepto(e.target.value)} maxLength={120} required />
-          <datalist id="conceptos-cc">
-            {CONCEPTOS[tipo].map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-        </Campo>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Campo etiqueta="Fecha">
+          <Campo etiqueta="Fecha" className={anchoDato}>
             <Entrada type="date" value={fechaMov} onChange={(e) => setFechaMov(e.target.value)} required />
           </Campo>
           {tipo === 'DEBE' && (
-            <Campo etiqueta="Vencimiento">
+            <Campo etiqueta="Vencimiento" className={anchoDato}>
               <Entrada type="date" value={vencimiento} min={fechaMov} onChange={(e) => setVencimiento(e.target.value)} />
             </Campo>
           )}
-          <Campo etiqueta="Moneda">
+          <Campo etiqueta="Moneda" className={anchoDato}>
             <Selector value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda)} disabled={editando}>
               <option value="ARS">Pesos</option>
               <option value="USD">Dólares</option>
             </Selector>
           </Campo>
-          <Campo etiqueta="Importe">
+          <Campo etiqueta="Importe" className={anchoDato}>
             <EntradaNumero value={importe} onValueChange={setImporte} sinNegativos required mayorACero />
           </Campo>
-          <Campo etiqueta="Número de comprobante" className="sm:col-span-2">
+          <Campo etiqueta="Número de comprobante" className="sm:col-span-6">
             <Entrada value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={40} placeholder="Opcional" />
           </Campo>
+          <Campo etiqueta="Observaciones" className="sm:col-span-6">
+            <Entrada value={observaciones} onChange={(e) => setObservaciones(e.target.value)} maxLength={500} placeholder="Opcional" />
+          </Campo>
         </div>
-        <Campo etiqueta="Observaciones">
-          <Entrada value={observaciones} onChange={(e) => setObservaciones(e.target.value)} maxLength={500} placeholder="Opcional" />
-        </Campo>
 
         {!editando && tipo === 'HABER' && candidatos.length > 0 && (
           <fieldset className="space-y-2">
@@ -174,9 +177,7 @@ export function MovimientoModal({
 
         <AlertaError error={guardar.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar} disabled={guardar.isPending}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCerrar} disabled={guardar.isPending} />
           <Boton type="submit" variante="secundario" cargando={guardar.isPending}>
             Guardar
           </Boton>
@@ -265,9 +266,7 @@ export function ImputarModal({ movimiento, movimientos, onCerrar }: { movimiento
         )}
         <AlertaError error={imputar.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar} disabled={imputar.isPending}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCerrar} disabled={imputar.isPending} />
           <Boton
             type="submit"
             variante="secundario"
@@ -358,9 +357,7 @@ export function VencimientoModal({ movimiento, onCerrar }: { movimiento: Movimie
         </Campo>
         <AlertaError error={guardar.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar} disabled={guardar.isPending}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCerrar} disabled={guardar.isPending} />
           <Boton type="submit" variante="secundario" cargando={guardar.isPending}>
             Guardar
           </Boton>
@@ -392,9 +389,7 @@ export function EliminarMovimientoModal({ movimiento, onCerrar }: { movimiento: 
         )}
         <AlertaError error={eliminar.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar} disabled={eliminar.isPending}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCerrar} disabled={eliminar.isPending} />
           <Boton variante="destructivo" cargando={eliminar.isPending} onClick={async () => (await confirmar({ titulo: '¿Eliminar el movimiento?', mensaje: 'Se borra de la cuenta corriente y no se puede recuperar.', accion: 'Eliminar', peligro: true })) && eliminar.mutate()}>
             Eliminar
           </Boton>

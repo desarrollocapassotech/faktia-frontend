@@ -202,7 +202,7 @@ function FormularioEmisor({ emisor }: { emisor: Emisor }) {
                   inputMode="numeric"
                   placeholder="30-12345678-9"
                   pattern="\d{2}-?\d{8}-?\d"
-                  title="11 dígitos, con o sin guiones."
+                  data-tooltip="11 dígitos, con o sin guiones."
                   maxLength={13}
                   className="tabular-nums"
                   aria-invalid={padron.isError}

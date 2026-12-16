@@ -7,7 +7,7 @@ import {
   AccionesModal,
   AlertaError,
   Aviso,
-  Boton,
+  Boton, BotonCancelar,
   Campo,
   EncabezadoPagina,
   Entrada,
@@ -559,9 +559,7 @@ function EditarItemModal({ item, onCerrar, onGuardado }: { item: ItemFacturable;
         </div>
         <AlertaError error={guardar.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCerrar} />
           <Boton type="submit" cargando={guardar.isPending}>
             Guardar
           </Boton>
@@ -598,6 +596,8 @@ function AsignarClienteModal({ item, onCerrar, onGuardado }: { item: ItemFactura
       onCerrar();
     },
   });
+
+  useCambiosSinGuardar(clienteId, asignar);
 
   const alta = item.clienteAlta;
   const condicion = CONDICIONES.includes(alta?.condicionIva as CondicionIva) ? (alta?.condicionIva as CondicionIva) : undefined;
@@ -645,9 +645,7 @@ function AsignarClienteModal({ item, onCerrar, onGuardado }: { item: ItemFactura
             Crear cliente nuevo
           </Boton>
           <div className="flex gap-2">
-            <Boton variante="terciario" onClick={onCerrar}>
-              Cancelar
-            </Boton>
+            <BotonCancelar onClick={onCerrar} />
             <Boton onClick={() => asignar.mutate(clienteId)} disabled={!clienteId} cargando={asignar.isPending}>
               Asignar
             </Boton>

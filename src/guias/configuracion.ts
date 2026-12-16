@@ -20,10 +20,17 @@ export const GUIAS_CONFIGURACION: GuiaPantalla[] = [
   ]),
   seccion('preferencias', 'Preferencias', [
     { titulo: 'A tu gusto', texto: 'Acá acomodás Faktia a tu forma de trabajar.' },
-    { titulo: 'Cómo les decís', texto: 'Si a tus trabajos les decís "obras", escribilo acá y cambia en todos lados.', en: tarjeta('Nombre de los proyectos') },
-    { titulo: 'Que te avisemos', texto: 'Te mandamos un correo electrónico a la mañana si algo venció o está por vencer.', en: tarjeta('Avisos de vencimientos') },
+    { titulo: 'Cómo les decís', texto: 'Si a tus trabajos les decís "obras", escribilo acá y cambia en todos lados.', en: campo('Cómo le decís a cada trabajo') },
+    { titulo: 'Cuánto valen tus presupuestos', texto: 'Cuántos días le das al cliente para contestarte.', en: campo('Validez de los presupuestos') },
+    { titulo: 'Guardar', texto: 'Los cambios valen recién cuando tocás acá.', en: boton('Guardar') },
+  ]),
+  seccion('notificaciones', 'Notificaciones', [
+    { titulo: 'Que te avisemos', texto: 'Te mandamos un correo electrónico cuando un cobro está por vencer o ya venció.', en: tarjeta('Vencimientos') },
+    { titulo: 'Con cuánto tiempo', texto: 'Cuántos días antes querés que te empecemos a avisar.', en: campo('Días de anticipación') },
+    { titulo: 'A quién le llegan', texto: 'Escribí cada correo electrónico que quiera recibirlos. Pueden ser de gente que no usa Faktia.', en: nombrado('Quién los recibe') },
     { titulo: 'Probarlo', texto: 'Tocá acá y te llega uno de ejemplo.', en: boton('Mandarme una prueba') },
-    { titulo: 'Cuánto valen tus presupuestos', texto: 'Cuántos días le das al cliente para contestarte.', en: tarjeta('Presupuestos') },
+    { titulo: 'Guardar', texto: 'Los cambios valen recién cuando tocás acá.', en: boton('Guardar') },
+    { titulo: 'Lo que hay para avisar', texto: 'Lo que está por vencer y lo que ya venció.', en: tarjeta('Para avisar') },
   ]),
   seccion('certificados', 'Certificados ARCA', [
     { titulo: 'El permiso de ARCA', texto: 'Para facturar de verdad, ARCA te da un permiso que se llama certificado. Dura 2 años.' },

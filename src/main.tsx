@@ -10,6 +10,7 @@ import { toast } from './lib/toasts';
 import { AvisoCambios } from './components/AvisoCambios';
 import { ErrorInesperado } from './components/ErrorInesperado';
 import { Toasts } from './components/Toasts';
+import { Tooltip } from './components/Tooltip';
 import { Confirmacion } from './components/Confirmacion';
 import { CargadorEsquina } from './components/ui';
 import './index.css';
@@ -68,6 +69,7 @@ createRoot(document.getElementById('root')!).render(
       <Toasts />
       <Confirmacion />
       <CargadorEsquina />
+      <Tooltip />
     </QueryClientProvider>
   </StrictMode>,
 );

@@ -432,7 +432,7 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
           <Boton
             variante="terciario"
             disabled={hayIncompletos}
-            title={hayIncompletos ? 'Completá los renglones antes de agregar otro' : undefined}
+            data-tooltip={hayIncompletos ? 'Completá los renglones antes de agregar otro' : undefined}
             onClick={() => setRenglones((rs) => [...rs, vacio()])}
           >
             <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />

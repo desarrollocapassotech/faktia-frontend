@@ -218,7 +218,7 @@ export function FormularioRecibo({ tipo, clienteInicial, volverACuenta }: { tipo
       <Tarjeta>
         <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-12">
           <Campo etiqueta="Número" className="lg:col-span-2">
-            <Entrada value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={30} placeholder={PRIMER_NUMERO} title="El siguiente al último recibo de este tipo" />
+            <Entrada value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={30} placeholder={PRIMER_NUMERO} data-tooltip="El siguiente al último recibo de este tipo" />
           </Campo>
           <Campo etiqueta="Fecha" className="lg:col-span-2">
             <Entrada type="date" value={fechaRecibo} onChange={(e) => setFechaRecibo(e.target.value)} required />
@@ -305,7 +305,7 @@ export function FormularioRecibo({ tipo, clienteInicial, volverACuenta }: { tipo
             variante="terciario"
             onClick={() => setItems((its) => [...its, conceptoVacio()])}
             disabled={items.length >= 200 || hayIncompletos}
-            title={hayIncompletos ? 'Completá la descripción y el importe de los conceptos antes de agregar otro' : undefined}
+            data-tooltip={hayIncompletos ? 'Completá la descripción y el importe de los conceptos antes de agregar otro' : undefined}
           >
             <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
             Agregar concepto

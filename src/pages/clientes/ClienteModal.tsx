@@ -1,17 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { AccionesModal, AlertaError, Aviso, Boton, Campo, Entrada, Modal, Selector } from '@/components/ui';
+import { AccionesModal, AlertaError, Aviso, Boton, BotonCancelar, Campo, Entrada, Modal, Selector } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { CONDICIONES_IVA, TIPOS_DOCUMENTO } from '@/lib/formato';
+import { cuitCompleto, useBuscarPadron } from '@/lib/padron';
 import type { Cliente, CondicionIva, Moneda, TipoDocumento } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
-
-interface DatosPadron {
-  cuit: string;
-  razonSocial: string;
-  domicilio: string | null;
-  condicionIva: CondicionIva | null;
-}
 
 function formInicial(c?: Cliente | null) {
   return {
@@ -91,18 +85,14 @@ export function FormularioCliente({
     if (campo === 'numeroDocumento' && padron.isError) padron.reset();
   }
 
-  const padron = useMutation({
-    meta: { exito: 'Datos cargados desde el padrón de ARCA.', error: 'No se pudo consultar el padrón.' },
-    mutationFn: () => pedir<DatosPadron>(`/clientes/padron/${encodeURIComponent(form.numeroDocumento.replace(/[-.\s]/g, ''))}`),
-    onSuccess: (d) => {
-      setForm((f) => ({
-        ...f,
-        razonSocial: d.razonSocial || f.razonSocial,
-        domicilio: d.domicilio ?? f.domicilio,
-        condicionIva: d.condicionIva ?? f.condicionIva,
-      }));
-      setAvisoPadron(d.condicionIva ? null : 'ARCA no informó la condición frente al IVA: revisala a mano.');
-    },
+  const padron = useBuscarPadron((d) => {
+    setForm((f) => ({
+      ...f,
+      razonSocial: d.razonSocial || f.razonSocial,
+      domicilio: d.domicilio ?? f.domicilio,
+      condicionIva: d.condicionIva ?? f.condicionIva,
+    }));
+    setAvisoPadron(d.condicionIva ? null : 'ARCA no informó la condición frente al IVA: revisala a mano.');
   });
 
   const guardar = useMutation({
@@ -164,8 +154,8 @@ export function FormularioCliente({
                   <Boton
                     variante="terciario"
                     cargando={padron.isPending}
-                    disabled={form.numeroDocumento.replace(/\D/g, '').length !== 11}
-                    onClick={() => padron.mutate()}
+                    disabled={!cuitCompleto(form.numeroDocumento)}
+                    onClick={() => padron.mutate(form.numeroDocumento)}
                     className="shrink-0"
                   >
                     Buscar en padrón
@@ -222,9 +212,7 @@ export function FormularioCliente({
         )}
         <AlertaError error={guardar.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCancelar}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCancelar} />
           <Boton type="submit" cargando={guardar.isPending}>
             Guardar
           </Boton>

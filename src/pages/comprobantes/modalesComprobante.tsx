@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AccionesModal, AlertaError, Aviso, Boton, Campo, Entrada, Modal } from '@/components/ui';
+import { AccionesModal, AlertaError, Aviso, Boton, BotonCancelar, Campo, Entrada, Modal } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { ApiError } from '@/lib/api';
 import { dinero, letraDe, numeroComprobante, tipoLargo } from '@/lib/formato';
@@ -143,9 +143,7 @@ export function NotaModal({
         </Campo>
         <AlertaError error={crear.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCerrar} />
           <Boton type="submit" cargando={crear.isPending}>
             Crear borrador
           </Boton>

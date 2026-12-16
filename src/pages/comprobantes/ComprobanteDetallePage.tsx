@@ -159,7 +159,7 @@ function EmitirBoton({
 
   return (
     <>
-      <Boton onClick={() => setAbierto(true)} disabled={deshabilitado} title={deshabilitado ? 'Guardá los cambios antes de emitir' : undefined}>
+      <Boton onClick={() => setAbierto(true)} disabled={deshabilitado} data-tooltip={deshabilitado ? 'Guardá los cambios antes de emitir' : undefined}>
         {c.estado === 'RECHAZADO' ? 'Reintentar emisión' : 'Emitir'}
       </Boton>
       {abierto && <EmitirModal comprobante={c} onCerrar={() => setAbierto(false)} onActualizado={onActualizado} />}

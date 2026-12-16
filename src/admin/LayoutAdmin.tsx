@@ -71,7 +71,7 @@ export function LayoutAdmin() {
             <button
               type="button"
               onClick={async () => (await confirmarSalida()) && salir()}
-              title="Salir del panel"
+              data-tooltip="Salir del panel"
               aria-label="Salir del panel"
               className="inline-flex h-10 w-10 items-center justify-center rounded-fk text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-fiordo"
             >

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
-import { AccionesModal, AlertaError, Boton, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
+import { AccionesModal, AlertaError, Boton, BotonCancelar, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { confirmar } from '@/lib/confirmar';
 import type { Material, Moneda } from '@/lib/tipos';
@@ -118,9 +118,7 @@ export function MaterialModal({
             <span />
           )}
           <div className="flex gap-2">
-            <Boton variante="terciario" onClick={onCerrar}>
-              Cancelar
-            </Boton>
+            <BotonCancelar onClick={onCerrar} />
             <Boton type="submit" cargando={guardar.isPending}>
               Guardar
             </Boton>

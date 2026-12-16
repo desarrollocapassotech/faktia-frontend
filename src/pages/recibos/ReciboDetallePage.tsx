@@ -3,7 +3,7 @@ import { FileText } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { EsqueletoDatos, EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
-import { AccionesModal, AlertaError, Aviso, Boton, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Modal, Tarjeta } from '@/components/ui';
+import { AccionesModal, AlertaError, Aviso, Boton, BotonCancelar, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EtiquetaEstado, Modal, Tarjeta } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, ESTADOS, fecha, fechaHora } from '@/lib/formato';
 import type { Recibo } from '@/lib/tipos';
@@ -181,9 +181,7 @@ function AnularReciboModal({ id, onCerrar }: { id: string; onCerrar: () => void 
         </Campo>
         <AlertaError error={anular.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCerrar} />
           <Boton type="submit" variante="destructivo" cargando={anular.isPending}>
             Anular recibo
           </Boton>

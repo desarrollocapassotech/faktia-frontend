@@ -187,9 +187,10 @@ export const GUIAS_MODALES: GuiaModal[] = [
   },
   {
     id: 'modal-proveedor',
-    modal: /^(Nuevo|Editar) proveedor$/,
+    modal: /^Nuevo proveedor$/,
     pasos: () => [
       { titulo: 'Un proveedor', texto: 'Los datos del negocio donde comprás.' },
+      { titulo: 'Completar solo', texto: 'Si tenés el CUIT, escribilo y tocá acá: buscamos el nombre por vos.', en: boton('Buscar en padrón') },
       { titulo: 'El nombre', texto: 'Con esto ya alcanza. El resto es por si lo querés tener a mano.', en: campo('Nombre o razón social') },
       guardar,
     ],

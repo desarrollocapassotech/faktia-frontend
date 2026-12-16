@@ -32,7 +32,7 @@ export function AyudaTarjeta({ id, lugar = 'esquina' }: { id: string; lugar?: ke
         abrir();
       }}
       aria-label="Ayuda de esta tarjeta"
-      title="Ayuda de esta tarjeta"
+      data-tooltip="Ayuda de esta tarjeta"
       className={`inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-fk text-fk-gris-texto opacity-45 transition-opacity hover:opacity-100 focus-visible:opacity-100 ${LUGARES[lugar]}`}
     >
       <CircleHelp className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />

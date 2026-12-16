@@ -128,7 +128,7 @@ function Asistente({ emisor }: { emisor: Emisor & { cuit: string; razonSocial: s
                   disabled={!alcanzable(i)}
                   aria-current={esActual ? 'step' : undefined}
                   aria-label={`Paso ${i + 1}: ${p.titulo}${listo ? ' (listo)' : ''}`}
-                  title={p.titulo}
+                  data-tooltip={p.titulo}
                   className="flex w-full flex-col items-center gap-1.5 disabled:cursor-not-allowed"
                 >
                   <span
@@ -247,7 +247,7 @@ function BotonArca({ cuit }: { cuit: string }) {
       href={URL_ARCA}
       target="_blank"
       rel="noreferrer"
-      title={`Entrá con la clave fiscal del CUIT ${formatearCuit(cuit)}`}
+      data-tooltip={`Entrá con la clave fiscal del CUIT ${formatearCuit(cuit)}`}
       className="inline-flex min-h-10 items-center gap-2 rounded-fk border border-fk-fiordo px-4 text-sm font-semibold text-fk-fiordo hover:bg-fk-niebla"
     >
       Abrir ARCA

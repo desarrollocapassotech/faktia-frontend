@@ -21,7 +21,7 @@ export function BotonGuia({ className = '', soloIcono }: { className?: string; s
     if (guia && raiz) abrirGuia({ guia, raiz, sola: false });
   }
   return (
-    <button type="button" onClick={abrir} aria-label={ETIQUETA_BOTON} title="Ver la guía de esta pantalla" className={className}>
+    <button type="button" onClick={abrir} aria-label={ETIQUETA_BOTON} data-tooltip="Ver la guía de esta pantalla" className={className}>
       <CircleHelp className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
       {!soloIcono && <span className="whitespace-nowrap">{ETIQUETA_BOTON}</span>}
     </button>
@@ -278,7 +278,7 @@ function Recorrido({ abierta, usuarioId }: { abierta: GuiaAbierta; usuarioId: st
               type="button"
               onClick={cerrarGuia}
               aria-label="Cerrar la guía"
-              title="Cerrar la guía"
+              data-tooltip="Cerrar la guía"
               className="inline-flex h-10 w-10 items-center justify-center rounded-fk text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-grafito"
             >
               <X className="h-5 w-5" strokeWidth={1.75} aria-hidden />

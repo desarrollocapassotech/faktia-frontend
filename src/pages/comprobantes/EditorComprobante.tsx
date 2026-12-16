@@ -421,7 +421,7 @@ export function EditorComprobante({
             variante="terciario"
             onClick={() => cambiar('lineas', [...form.lineas, lineaVacia(form.concepto)])}
             disabled={form.lineas.length >= 200 || hayLineasIncompletas}
-            title={hayLineasIncompletas ? 'Completá descripción, cantidad y precio de las líneas antes de agregar otra' : undefined}
+            data-tooltip={hayLineasIncompletas ? 'Completá descripción, cantidad y precio de las líneas antes de agregar otra' : undefined}
           >
             <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
             Agregar línea

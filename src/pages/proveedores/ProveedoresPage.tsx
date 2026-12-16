@@ -1,20 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { EsqueletoTabla } from '@/components/Esqueletos';
 import { AlertaError, Boton, BotonIcono, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, FiltroInactivos, Tarjeta, Vacio } from '@/components/ui';
 import { hayInactivos, hayParaFiltrar } from '@/lib/filtros';
 import { normalizarBusqueda } from '@/lib/formato';
 import type { Proveedor } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
-import { ProveedorModal } from './ProveedorModal';
 
 /** Proveedores de la empresa. Es parte del módulo de materiales, con su propia sección en el menú. */
 export function ProveedoresPage() {
   const { pedir } = useApi();
+  const navigate = useNavigate();
   const [busqueda, setBusqueda] = useState('');
   const [verInactivos, setVerInactivos] = useState(false);
-  const [editando, setEditando] = useState<Proveedor | 'nuevo' | null>(null);
   // El backend devuelve la lista entera: se filtra acá.
   const { data, error } = useQuery({ queryKey: ['proveedores', 'todos'], queryFn: () => pedir<Proveedor[]>('/proveedores?inactivos=true') });
   const conBusqueda = hayParaFiltrar(data?.length);
@@ -35,7 +35,7 @@ export function ProveedoresPage() {
               <Entrada type="search" placeholder="Buscar por nombre o contacto" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="max-w-sm max-sm:min-w-0 max-sm:flex-1" />
             )}
             {conInactivos && <FiltroInactivos activo={verInactivos} onCambiar={setVerInactivos} />}
-            <Boton className="ml-auto" onClick={() => setEditando('nuevo')}>
+            <Boton className="ml-auto" onClick={() => navigate('/proveedores/nuevo')}>
               <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
               Nuevo proveedor
             </Boton>
@@ -49,7 +49,7 @@ export function ProveedoresPage() {
           !sinProveedores ? (
             <Vacio>{q ? 'No hay proveedores que coincidan con la búsqueda.' : 'No hay proveedores activos.'}</Vacio>
           ) : (
-            <Vacio accion={<Boton onClick={() => setEditando('nuevo')}>Nuevo proveedor</Boton>}>Todavía no cargaste proveedores.</Vacio>
+            <Vacio accion={<Boton onClick={() => navigate('/proveedores/nuevo')}>Nuevo proveedor</Boton>}>Todavía no cargaste proveedores.</Vacio>
           )
         ) : (
           <ContenedorTabla>
@@ -65,16 +65,18 @@ export function ProveedoresPage() {
               </thead>
               <tbody>
                 {visibles.map((p) => (
-                  <tr key={p.id} onClick={() => setEditando(p)} title="Click para ver o cambiar sus datos" className="cursor-pointer transition-colors hover:bg-fk-niebla/50">
-                    <td className="font-medium">
-                      {p.nombre}
+                  <tr key={p.id} onClick={() => navigate(`/proveedores/${p.id}/editar`)} data-tooltip="Click para ver o cambiar sus datos" className="cursor-pointer transition-colors hover:bg-fk-niebla/50">
+                    <td>
+                      <Link to={`/proveedores/${p.id}/editar`} onClick={(e) => e.stopPropagation()} className="font-medium text-fk-fiordo underline-offset-2 hover:underline">
+                        {p.nombre}
+                      </Link>
                       {!p.activo && <Etiqueta className="ml-2">Inactivo</Etiqueta>}
                     </td>
                     <td>{p.contacto || '—'}</td>
                     <td className="tabular-nums">{p.telefono || '—'}</td>
                     <td>{p.email || '—'}</td>
                     <td className="py-1 text-right" onClick={(e) => e.stopPropagation()}>
-                      <BotonIcono etiqueta="Editar proveedor" icono={Pencil} onClick={() => setEditando(p)} />
+                      <BotonIcono etiqueta="Editar proveedor" icono={Pencil} onClick={() => navigate(`/proveedores/${p.id}/editar`)} />
                     </td>
                   </tr>
                 ))}
@@ -83,7 +85,6 @@ export function ProveedoresPage() {
           </ContenedorTabla>
         )}
       </Tarjeta>
-      {editando && <ProveedorModal proveedor={editando === 'nuevo' ? null : editando} onCerrar={() => setEditando(null)} />}
     </div>
   );
 }

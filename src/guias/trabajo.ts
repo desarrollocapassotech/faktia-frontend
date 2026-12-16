@@ -153,6 +153,25 @@ export const GUIAS_TRABAJO: GuiaPantalla[] = [
     ],
   },
   {
+    id: 'proveedor-nuevo',
+    ruta: '/proveedores/nuevo',
+    pasos: () => [
+      { titulo: 'Cargar un proveedor', texto: 'Los datos del negocio donde comprás.' },
+      { titulo: 'Completar solo', texto: 'Si tenés el CUIT, escribilo y tocá acá: buscamos el nombre por vos.', en: boton('Buscar en padrón') },
+      { titulo: 'El nombre', texto: 'Con esto ya alcanza. El resto es por si lo querés tener a mano.', en: campo('Nombre o razón social') },
+      { titulo: 'Guardar', texto: 'Cuando esté, tocá acá.', en: css('button[type="submit"]') },
+    ],
+  },
+  {
+    id: 'proveedor-editar',
+    ruta: '/proveedores/:id/editar',
+    pasos: () => [
+      { titulo: 'Cambiar los datos', texto: 'Corregí lo que haga falta.' },
+      { titulo: 'Si ya no le comprás', texto: 'Destildá esto: deja de aparecer para elegir, pero no se pierde nada.', en: campo('Activo') },
+      { titulo: 'Guardar', texto: 'Los cambios valen recién cuando tocás acá.', en: css('button[type="submit"]') },
+    ],
+  },
+  {
     id: 'materiales-listados',
     ruta: '/materiales',
     pasos: () => [

@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { EditorTexto, TextoFormato } from '@/components/EditorTexto';
 import { EsqueletoLista } from '@/components/Esqueletos';
-import { AccionesModal, AlertaError, Boton, BotonIcono, Entrada, Modal, Vacio } from '@/components/ui';
+import { AccionesModal, AlertaError, Boton, BotonCancelar, BotonIcono, Entrada, Modal, Vacio } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { confirmar } from '@/lib/confirmar';
 import { comoHtml, normalizarBusqueda, textoEnLinea, textoSinFormato } from '@/lib/formato';
@@ -168,9 +168,7 @@ export function ObservacionModal({ observacion, onCerrar }: { observacion: Obser
         </label>
         <AlertaError error={guardar.error} />
         <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar}>
-            Cancelar
-          </Boton>
+          <BotonCancelar onClick={onCerrar} />
           <Boton type="submit" cargando={guardar.isPending}>
             Guardar
           </Boton>
