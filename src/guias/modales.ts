@@ -144,6 +144,28 @@ export const GUIAS_MODALES: GuiaModal[] = [
     ],
   },
   {
+    id: 'modal-compra',
+    modal: /^(Cargar|Editar) compra$/,
+    pasos: () => [
+      { titulo: 'Anotar una compra', texto: 'Suma a lo que le debés a este proveedor.' },
+      { titulo: 'Cuánto', texto: 'El total de la compra.', en: campo('Importe') },
+      { titulo: 'Hasta cuándo podés pagar', texto: 'Si no tiene fecha, dejalo vacío.', en: campo('Vencimiento') },
+      { titulo: 'Qué es', texto: 'Por ejemplo: "Caños" o "Saldo anterior".', en: campo('Concepto') },
+      { titulo: 'El número', texto: 'El de la factura o el remito, si lo tenés.', en: campo('Número de comprobante') },
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-pago-proveedor',
+    modal: /^(Registrar|Editar) pago$/,
+    pasos: () => [
+      { titulo: 'Anotar un pago', texto: 'Resta de lo que le debés. Se descuenta primero de la compra más vieja.' },
+      { titulo: 'Cuánto', texto: 'La plata que le diste.', en: campo('Importe') },
+      { titulo: 'Cuándo', texto: 'El día que le pagaste.', en: campo('Fecha') },
+      guardar,
+    ],
+  },
+  {
     id: 'modal-imputar',
     modal: /^(Imputar cobro|Aplicar un cobro)$/,
     pasos: () => [

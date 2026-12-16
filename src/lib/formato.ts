@@ -109,6 +109,12 @@ export const ESTADOS_CC: Record<TipoMovimientoCc, Record<EstadoMovimientoCc, Est
 
 export const VENCIDO: Estado = { texto: 'Vencido', tono: 'error' };
 
+/** Una compra a un proveedor que no está vencida. */
+export const ESTADOS_COMPRA = {
+  pagada: { texto: 'Pagada', tono: 'ok' },
+  pendiente: { texto: 'Pendiente', tono: 'pendiente' },
+} satisfies Record<string, Estado>;
+
 /** Saldos por moneda en una línea: "$ 1.200,00 · US$ 50,00"; sin saldos, "$ 0,00". */
 export function saldosTexto(saldos: Array<{ moneda: Moneda; saldo?: string; total?: string }>): string {
   if (saldos.length === 0) return dinero(0);

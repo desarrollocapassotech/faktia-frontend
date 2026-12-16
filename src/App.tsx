@@ -19,6 +19,7 @@ import { AccesoPage } from './pages/AccesoPage';
 import { ConfiguracionPage } from './pages/configuracion/ConfiguracionPage';
 import { CuentaClientePage } from './pages/cuenta-corriente/CuentaClientePage';
 import { CuentaCorrientePage } from './pages/cuenta-corriente/CuentaCorrientePage';
+import { CuentaProveedorPage } from './pages/cuenta-corriente/CuentaProveedorPage';
 import { ImportacionDetallePage } from './pages/importaciones/ImportacionDetallePage';
 import { RUTA_CREACION_MASIVA, RUTA_RECIBO, rutaImportacion } from './lib/rutas';
 import { LoginPage } from './pages/LoginPage';
@@ -106,6 +107,7 @@ export default function App() {
         <Route path="materiales/listados/nuevo" element={<ListadoPage />} />
         <Route path="materiales/listados/:id" element={<ListadoPage />} />
         <Route path="cuenta-corriente" element={<CuentaCorrientePage />} />
+        <Route path="cuenta-corriente/proveedores/:proveedorId" element={<CuentaProveedorPage />} />
         <Route path="cuenta-corriente/:clienteId" element={<CuentaClientePage />} />
         <Route path="configuracion" element={<ConfiguracionPage />} />
         <Route path="perfil" element={<PerfilPage />} />

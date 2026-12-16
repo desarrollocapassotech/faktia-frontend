@@ -418,6 +418,62 @@ export interface ResumenCc {
   proximos: PendienteCc[];
 }
 
+/** Compra con saldo pendiente en el resumen de proveedores. */
+export interface PendienteProveedor {
+  id: string;
+  proveedorId: string;
+  proveedor: string;
+  concepto: string;
+  numero: string | null;
+  moneda: Moneda;
+  pendiente: string;
+  fechaVencimiento: string;
+}
+
+/** Las cuentas de los proveedores: saldo positivo = se le debe. */
+export interface CuentasProveedores {
+  cuentas: Array<{
+    proveedorId: string;
+    nombre: string;
+    cuit: string | null;
+    activo: boolean;
+    saldos: Array<{ moneda: Moneda; saldo: string }>;
+    proximoVencimiento: string | null;
+    vencido: boolean;
+  }>;
+  resumen: {
+    diasProximos: number;
+    porPagar: TotalCc[];
+    vencido: TotalCc[];
+    proximo: TotalCc[];
+    vencidos: PendienteProveedor[];
+    proximos: PendienteProveedor[];
+  };
+}
+
+export interface MovimientoProveedor {
+  id: string;
+  tipo: 'COMPRA' | 'PAGO';
+  concepto: string;
+  numero: string | null;
+  moneda: Moneda;
+  importe: string;
+  fecha: string;
+  fechaVencimiento: string | null;
+  observaciones: string | null;
+  /** Lo que falta pagar de una compra. */
+  pendiente: string;
+  /** Saldo de la cuenta después de este movimiento, en su moneda. */
+  saldo: string;
+  vencido: boolean;
+}
+
+export interface CuentaProveedor {
+  proveedor: { id: string; nombre: string; cuit: string | null; telefono: string | null; activo: boolean };
+  saldos: Array<{ moneda: Moneda; saldo: string }>;
+  movimientos: MovimientoProveedor[];
+}
+
 /** El otro lado de una imputación: el cobro (en un DEBE) o la factura (en un HABER). */
 export interface ImputacionCc {
   id: string;

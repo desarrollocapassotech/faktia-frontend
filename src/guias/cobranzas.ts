@@ -1,4 +1,4 @@
-import { boton, campo, css, nombrado, primero, tabla, tarjeta } from './localizar';
+import { boton, campo, css, nombrado, pestanaElegida, primero, tabla, tarjeta } from './localizar';
 import type { GuiaPantalla, PasoGuia } from './tipos';
 
 const camposCliente: PasoGuia[] = [
@@ -53,15 +53,40 @@ export const GUIAS_COBRANZAS: GuiaPantalla[] = [
     ],
   },
   {
+    id: 'cuenta-proveedores',
+    ruta: '/cuenta-corriente',
+    cuando: () => pestanaElegida('Proveedores'),
+    pasos: () => [
+      { titulo: 'A quién le debés', texto: 'Acá ves cuánta plata les debés a tus proveedores y cuándo hay que pagarles.' },
+      { titulo: 'Por pagar', texto: 'Es todo lo que debés, sumado.', en: tarjeta('Por pagar') },
+      { titulo: 'Vencido', texto: 'Es lo que ya tendrías que haber pagado.', en: tarjeta('Vencido') },
+      { titulo: 'Lo que viene', texto: 'Es lo que tenés que pagar en estos días.', en: tarjeta('Vence en') },
+      { titulo: 'Qué pagar primero', texto: 'Acá están las compras atrasadas y las que están por vencer.', en: tarjeta('Vencidos y por vencer') },
+      { titulo: 'La cuenta de cada uno', texto: 'Tocá un proveedor para anotar lo que le compraste o lo que le pagaste.', en: tarjeta('Cuentas') },
+    ],
+  },
+  {
     id: 'cuenta-corriente',
     ruta: '/cuenta-corriente',
-    pasos: () => [
+    pasos: (e) => [
       { titulo: 'Quién te debe', texto: 'Acá ves cuánta plata te deben, quién y desde cuándo.' },
+      ...(e.tiene('materiales') ? [{ titulo: 'Clientes o proveedores', texto: 'Elegí si querés ver lo que te deben o lo que debés vos.', en: css('[role="tablist"]') }] : []),
       { titulo: 'Por cobrar', texto: 'Es todo lo que te deben, sumado.', en: tarjeta('Por cobrar') },
       { titulo: 'Vencido', texto: 'Es lo que ya te tendrían que haber pagado.', en: tarjeta('Vencido') },
       { titulo: 'Lo que viene', texto: 'Es lo que te tienen que pagar en estos días.', en: tarjeta('Vence en') },
       { titulo: 'A quién reclamarle', texto: 'Acá están los atrasados y los que están por vencer.', en: tarjeta('Vencidos y por vencer') },
       { titulo: 'La cuenta de cada uno', texto: 'Tocá un cliente para ver qué te debe y qué te pagó.', en: tarjeta('Cuentas') },
+    ],
+  },
+  {
+    id: 'cuenta-proveedor',
+    ruta: '/cuenta-corriente/proveedores/:proveedorId',
+    pasos: () => [
+      { titulo: 'La cuenta de un proveedor', texto: 'Es como un cuaderno: de un lado lo que le compraste, del otro lo que le pagaste.' },
+      { titulo: 'Cuánto le debés', texto: 'Este es el total de hoy.', en: tarjeta('Saldo en') },
+      { titulo: 'Cuando le comprás', texto: 'Tocá acá para anotar la compra. También sirve para lo que ya le debías.', en: boton('Cargar compra') },
+      { titulo: 'Cuando le pagás', texto: 'Tocá acá. El pago se descuenta solo de la compra más vieja.', en: boton('Registrar pago') },
+      { titulo: 'El detalle', texto: 'Acá está todo lo anotado, con lo que falta pagar de cada compra.', en: tarjeta('Movimientos') },
     ],
   },
   {

@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { Pencil, Plus } from 'lucide-react';
+import { Pencil, Plus, Wallet } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EsqueletoTabla } from '@/components/Esqueletos';
 import { AlertaError, Boton, BotonIcono, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, FiltroInactivos, Tarjeta, Vacio } from '@/components/ui';
 import { hayInactivos, hayParaFiltrar } from '@/lib/filtros';
 import { normalizarBusqueda } from '@/lib/formato';
+import { useEmpresa } from '@/lib/modulos';
 import type { Proveedor } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 
@@ -13,6 +14,7 @@ import { useApi } from '@/lib/useApi';
 export function ProveedoresPage() {
   const { pedir } = useApi();
   const navigate = useNavigate();
+  const { tiene } = useEmpresa();
   const [busqueda, setBusqueda] = useState('');
   const [verInactivos, setVerInactivos] = useState(false);
   // El backend devuelve la lista entera: se filtra acá.
@@ -75,8 +77,11 @@ export function ProveedoresPage() {
                     <td>{p.contacto || '—'}</td>
                     <td className="tabular-nums">{p.telefono || '—'}</td>
                     <td>{p.email || '—'}</td>
-                    <td className="py-1 text-right" onClick={(e) => e.stopPropagation()}>
-                      <BotonIcono etiqueta="Editar proveedor" icono={Pencil} onClick={() => navigate(`/proveedores/${p.id}/editar`)} />
+                    <td className="py-1" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex justify-end gap-1">
+                        {tiene('cuenta-corriente') && <BotonIcono etiqueta="Cuenta corriente" icono={Wallet} onClick={() => navigate(`/cuenta-corriente/proveedores/${p.id}`)} />}
+                        <BotonIcono etiqueta="Editar proveedor" icono={Pencil} onClick={() => navigate(`/proveedores/${p.id}/editar`)} />
+                      </div>
                     </td>
                   </tr>
                 ))}
