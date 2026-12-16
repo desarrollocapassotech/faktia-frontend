@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { AccionesModal, AlertaError, Aviso, Boton, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, ESTADOS_PROYECTO, hoy, MODOS_IVA, MODOS_IVA_AYUDA } from '@/lib/formato';
+import { useEmpresa } from '@/lib/modulos';
 import type { EstadoProyecto, HitoProyecto, ModoIvaProyecto, Moneda, ProyectoDetalle } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { EditorPlan } from './EditorPlan';
@@ -36,26 +37,33 @@ function Pie({ onCerrar, cargando, texto, deshabilitado }: { onCerrar: () => voi
 /**
  * Entrega del cliente. Con recibo (lo normal) genera el recibo de cobro con el estado de la obra;
  * sin recibo sirve para cargar pagos viejos con su fecha original. Si paga en otra moneda, se usa el
- * tipo de cambio editado, el fijo de la obra o la cotización oficial de ARCA.
+ * tipo de cambio editado, el fijo de la obra o el dólar oficial. Si la empresa no tiene
+ * recibos habilitados no se ofrece: el pago queda anotado solo.
  */
 export function EntregaModal({ proyecto, onCerrar, onRecibo }: { proyecto: ProyectoDetalle; onCerrar: () => void; onRecibo: (id: string) => void }) {
   const { pedir } = useApi();
   const alGuardar = useAlGuardar(proyecto.id, onCerrar);
   const [fecha, setFecha] = useState(hoy());
   const [moneda, setMoneda] = useState<Moneda>(proyecto.moneda);
-  const [importe, setImporte] = useState('');
+  const [importeEscrito, setImporte] = useState('');
+  /** Paga todo lo que falta: el importe sale del saldo de la obra, en la moneda en que paga. */
+  const [esTotal, setEsTotal] = useState(false);
   const [tipoCambio, setTipoCambio] = useState('');
   const [medioPago, setMedioPago] = useState('Transferencia');
   const [observaciones, setObservaciones] = useState('');
-  const [conRecibo, setConRecibo] = useState(true);
+  const tieneRecibos = useEmpresa().tiene('recibos');
+  const [conRecibo, setConRecibo] = useState(tieneRecibos);
   const otraMoneda = moneda !== proyecto.moneda;
   const sugerido = useQuery({
     queryKey: ['cotizacion', proyecto.id],
-    queryFn: () => pedir<{ tipoCambio: string; fuente: 'PROYECTO' | 'ARCA' }>(`/proyectos/cotizacion-dolar?proyectoId=${proyecto.id}`),
+    queryFn: () => pedir<{ tipoCambio: string; fuente: 'PROYECTO' | 'OFICIAL' | 'ARCA' }>(`/proyectos/cotizacion-dolar?proyectoId=${proyecto.id}`),
     enabled: otraMoneda,
     retry: false,
   });
   const tc = Number(tipoCambio || sugerido.data?.tipoCambio || 0);
+  const saldo = Number(proyecto.saldos.saldo);
+  const saldoEnMoneda = !otraMoneda ? saldo : tc > 0 ? (moneda === 'ARS' ? saldo * tc : saldo / tc) : null;
+  const importe = !esTotal ? importeEscrito : saldoEnMoneda === null ? '' : saldoEnMoneda.toFixed(2);
   const equivalente = otraMoneda && tc > 0 && Number(importe) > 0 ? (moneda === 'ARS' ? Number(importe) / tc : Number(importe) * tc) : null;
 
   const guardar = useMutation({
@@ -65,10 +73,12 @@ export function EntregaModal({ proyecto, onCerrar, onRecibo }: { proyecto: Proye
         fecha,
         moneda,
         importe: Number(importe).toFixed(2),
-        ...(otraMoneda && tipoCambio ? { tipoCambio } : {}),
+        // El que se ve en pantalla: si la cotización cambió mientras tanto, el pago no cambia solo.
+        ...(otraMoneda ? { tipoCambio: tipoCambio || sugerido.data?.tipoCambio } : {}),
         medioPago: medioPago.trim() || undefined,
         observaciones: observaciones.trim() || undefined,
         conRecibo,
+        ...(tieneRecibos ? {} : { concepto: 'Entrega' }),
       }),
     onSuccess: (r) => {
       alGuardar();
@@ -103,22 +113,46 @@ export function EntregaModal({ proyecto, onCerrar, onRecibo }: { proyecto: Proye
               <option value="USD">Dólares</option>
             </Selector>
           </Campo>
-          <Campo etiqueta="Importe">
-            <EntradaNumero value={importe} onValueChange={setImporte} sinNegativos required autoFocus />
-          </Campo>
+          <div className="grid content-start gap-2">
+            <Campo etiqueta="Importe">
+              <EntradaNumero
+                value={importe}
+                onValueChange={(v) => {
+                  setImporte(v);
+                  setEsTotal(false);
+                }}
+                sinNegativos
+                required
+                autoFocus
+              />
+            </Campo>
+            {saldo > 0 && (
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={esTotal}
+                  onChange={(e) => {
+                    setEsTotal(e.target.checked);
+                    setImporte('');
+                  }}
+                />
+                <span>Importe total</span>
+              </label>
+            )}
+          </div>
           {otraMoneda && (
             <Campo
               etiqueta="Tipo de cambio"
               className="sm:col-span-2"
               ayuda={
                 sugerido.data
-                  ? `${sugerido.data.fuente === 'PROYECTO' ? 'Fijo de la obra' : 'Cotización oficial de ARCA'}: ${dinero(sugerido.data.tipoCambio)}. Podés cambiarlo.`
+                  ? `${sugerido.data.fuente === 'PROYECTO' ? 'Fijo de la obra' : sugerido.data.fuente === 'ARCA' ? 'Cotización oficial de ARCA' : 'Dólar oficial, venta'}: ${dinero(sugerido.data.tipoCambio)}. Podés cambiarlo.`
                   : sugerido.isError
-                    ? 'No se pudo traer la cotización de ARCA: cargalo a mano.'
+                    ? 'No se pudo traer la cotización: cargalo a mano.'
                     : 'Buscando la cotización…'
               }
             >
-              <EntradaNumero value={tipoCambio} onValueChange={setTipoCambio} placeholder={sugerido.data?.tipoCambio} maxDecimales={4} sinNegativos />
+              <EntradaNumero value={tipoCambio} onValueChange={setTipoCambio} placeholder={sugerido.data && dinero(sugerido.data.tipoCambio)} maxDecimales={4} sinNegativos />
             </Campo>
           )}
         </div>
@@ -126,13 +160,15 @@ export function EntregaModal({ proyecto, onCerrar, onRecibo }: { proyecto: Proye
         <Campo etiqueta="Observaciones">
           <Entrada value={observaciones} onChange={(e) => setObservaciones(e.target.value)} maxLength={1000} />
         </Campo>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1" checked={conRecibo} onChange={(e) => setConRecibo(e.target.checked)} />
-          <span>
-            Generar el recibo
-            <span className="block text-xs text-fk-gris-texto">Destildalo para entregas viejas sin recibo.</span>
-          </span>
-        </label>
+        {tieneRecibos && (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" className="mt-1" checked={conRecibo} onChange={(e) => setConRecibo(e.target.checked)} />
+            <span>
+              Generar el recibo
+              <span className="block text-xs text-fk-gris-texto">Destildalo para entregas viejas sin recibo.</span>
+            </span>
+          </label>
+        )}
         <AlertaError error={guardar.error} />
         <Pie
           onCerrar={onCerrar}

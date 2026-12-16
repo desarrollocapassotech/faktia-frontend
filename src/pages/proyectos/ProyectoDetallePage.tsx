@@ -338,12 +338,12 @@ export function ProyectoDetallePage() {
                     <tr key={e.id} className={e.anulado ? 'text-fk-gris-texto line-through' : ''}>
                       <td className="tabular-nums">{fecha(e.fecha)}</td>
                       <td>
-                        {e.reciboId ? (
+                        {e.reciboId && tiene('recibos') ? (
                           <Link to={`/comprobantes/recibos/${e.reciboId}`} className="font-medium text-fk-fiordo hover:underline">
                             Recibo {e.numero}
                           </Link>
                         ) : (
-                          e.concepto
+                          e.reciboId ? `Recibo ${e.numero ?? ''}` : e.concepto
                         )}
                         {e.anulado && (
                           <Etiqueta tono="info" tachado className="ml-2">
@@ -358,7 +358,7 @@ export function ProyectoDetallePage() {
                       </td>
                       <td className="fk-num">{$(e.importe)}</td>
                       <td className="text-right">
-                        {e.reciboId && <BotonIcono etiqueta="Ver PDF del recibo" icono={FileText} onClick={() => void verRecibo(e.reciboId!)} />}
+                        {e.reciboId && tiene('recibos') && <BotonIcono etiqueta="Ver PDF del recibo" icono={FileText} onClick={() => void verRecibo(e.reciboId!)} />}
                       </td>
                     </tr>
                   ))}

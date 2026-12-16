@@ -63,7 +63,7 @@ export const GUIAS_TRABAJO: GuiaPantalla[] = [
   {
     id: 'proyecto',
     ruta: '/proyectos/:id',
-    pasos: () => [
+    pasos: (e) => [
       { titulo: 'La plata de este trabajo', texto: 'Acá ves lo que acordaste, lo que te pagaron y lo que falta.' },
       { titulo: 'Acordado', texto: 'Es el precio total del trabajo.', en: tarjeta('Acordado') },
       { titulo: 'Cobrado', texto: 'Es lo que ya te pagaron.', en: tarjeta('Cobrado') },
@@ -72,7 +72,7 @@ export const GUIAS_TRABAJO: GuiaPantalla[] = [
       { titulo: 'El plan de pagos', texto: 'Son las partes en que te van a pagar. Se van marcando solas a medida que cobrás.', en: tarjeta('Plan de pagos') },
       { titulo: 'Certificar', texto: 'Cuando avanzaste con una parte del trabajo, marcalo acá. Desde ahí ya la podés cobrar.', en: boton('Certificar') },
       { titulo: 'Trabajos de más', texto: 'Si el cliente pidió algo que no estaba en el precio, tocá Adicional. Se suma a lo que te debe.', en: tarjeta('Adicionales y facturas') },
-      { titulo: 'Los pagos', texto: 'Acá queda cada pago, con su fecha y su recibo.', en: tarjeta('Entregas') },
+      { titulo: 'Los pagos', texto: e.tiene('recibos') ? 'Acá queda cada pago, con su fecha y su recibo.' : 'Acá queda cada pago, con su fecha.', en: tarjeta('Entregas') },
       { titulo: 'Más opciones', texto: 'En los tres puntitos está lo que se usa poco, como cambiar los datos.', en: boton('Más opciones') },
     ],
   },

@@ -16,6 +16,7 @@ export const GUIAS_MODALES: GuiaModal[] = [
       { titulo: 'Cómo te pagó', texto: 'Efectivo, transferencia, cheque.', en: campo('Medio de pago') },
       { titulo: 'En qué moneda', texto: 'Pesos o dólares, según lo que te dio.', en: campo('Moneda') },
       { titulo: 'Cuánto', texto: 'La plata que recibiste.', en: campo('Importe') },
+      { titulo: 'Si pagó todo', texto: 'Marcá esto y se completa solo con lo que falta cobrar.', en: campo('Importe total') },
       { titulo: 'A cuánto tomaron el dólar', texto: 'Te pagó en otra moneda: poné el valor del dólar que usaron.', en: campo('Tipo de cambio') },
       { titulo: 'El recibo', texto: 'Dejalo marcado para que se haga solo. Sacalo si es un pago viejo.', en: campo('Generar el recibo') },
       { titulo: 'Listo', texto: 'Tocá acá y queda anotado.', en: enviar },

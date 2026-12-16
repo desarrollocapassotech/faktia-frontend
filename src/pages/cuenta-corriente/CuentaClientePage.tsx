@@ -19,6 +19,7 @@ import {
 } from '@/components/ui';
 import { grupoOpciones } from '@/lib/filtros';
 import { dinero, documentoCliente, ESTADOS_CC, fecha, VENCIDO } from '@/lib/formato';
+import { useEmpresa } from '@/lib/modulos';
 import type { CuentaClienteCc, Moneda, MovimientoCc } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { Indicador } from './CuentaCorrientePage';
@@ -49,6 +50,8 @@ export function CuentaClientePage() {
   const { clienteId = '' } = useParams();
   const { pedir } = useApi();
   const navigate = useNavigate();
+  // Registrar cobro hace un recibo: sin ese módulo, los pagos se anotan con un movimiento manual.
+  const conRecibos = useEmpresa().tiene('recibos');
   const [filtro, setFiltro] = useState<Filtro>('todos');
   const [moneda, setMoneda] = useState<Moneda | ''>('');
   const [modal, setModal] = useState<ModalCuenta>(null);
@@ -95,14 +98,16 @@ export function CuentaClientePage() {
         junto={!cliente.activo && <Etiqueta>Inactivo</Etiqueta>}
         acciones={
           <>
-            <Boton variante="terciario" onClick={() => setModal({ tipo: 'nuevo' })}>
+            <Boton variante={conRecibos ? 'terciario' : undefined} onClick={() => setModal({ tipo: 'nuevo' })}>
               <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
               Movimiento manual
             </Boton>
-            <Boton onClick={() => navigate(`/comprobantes/nuevo?tipo=recibo&modo=cobro&cliente=${encodeURIComponent(cliente.id)}&volver=cuenta`)}>
-              <HandCoins className="h-4 w-4" strokeWidth={2} aria-hidden />
-              Registrar cobro
-            </Boton>
+            {conRecibos && (
+              <Boton onClick={() => navigate(`/comprobantes/nuevo?tipo=recibo&modo=cobro&cliente=${encodeURIComponent(cliente.id)}&volver=cuenta`)}>
+                <HandCoins className="h-4 w-4" strokeWidth={2} aria-hidden />
+                Registrar cobro
+              </Boton>
+            )}
           </>
         }
       />
@@ -253,7 +258,8 @@ function FilaMovimiento({
   m: MovimientoCc;
   onAccion: (tipo: 'editar' | 'imputar' | 'imputaciones' | 'vencimiento' | 'eliminar') => void;
 }) {
-  const ruta = rutaOrigen(m);
+  const { tiene } = useEmpresa();
+  const ruta = m.reciboId && !tiene('recibos') ? null : rutaOrigen(m);
   const esDebe = m.tipo === 'DEBE';
   const pendiente = Number(m.pendiente);
   const saldo = Number(m.saldo);
