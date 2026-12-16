@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Undo2 } from 'lucide-react';
 import { AccionesModal, AlertaError, Boton, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, fecha, hoy } from '@/lib/formato';
 import type { Moneda, MovimientoCc, TipoMovimientoCc } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -87,6 +88,7 @@ export function MovimientoModal({
       onCerrar();
     },
   });
+  useCambiosSinGuardar([tipo, concepto, numero, fechaMov, vencimiento, moneda, importe, observaciones, imputarA], guardar);
 
   function cambiarTipo(t: TipoMovimientoCc) {
     setTipo(t);
@@ -214,6 +216,7 @@ export function ImputarModal({ movimiento, movimientos, onCerrar }: { movimiento
       onCerrar();
     },
   });
+  useCambiosSinGuardar([elegido, importe], imputar);
 
   return (
     <Modal abierto titulo={esHaber ? 'Imputar cobro' : 'Aplicar un cobro'} onCerrar={() => !imputar.isPending && onCerrar()}>
@@ -342,6 +345,7 @@ export function VencimientoModal({ movimiento, onCerrar }: { movimiento: Movimie
       onCerrar();
     },
   });
+  useCambiosSinGuardar(vencimiento, guardar);
   return (
     <Modal abierto titulo={`Vencimiento de ${nombreMovimiento(movimiento)}`} onCerrar={() => !guardar.isPending && onCerrar()}>
       <form

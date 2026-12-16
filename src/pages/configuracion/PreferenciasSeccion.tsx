@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { EsqueletoLista, EsqueletoSeccion } from '@/components/Esqueletos';
 import { AlertaError, Aviso, Boton, Campo, Entrada, EntradaNumero, Tarjeta } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, fecha } from '@/lib/formato';
 import type { HistorialAvisos, PreferenciasEmpresa, VistaPreviaAviso } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -40,6 +41,7 @@ function FormularioEtiquetas({ preferencias }: { preferencias: PreferenciasEmpre
       await refrescarPerfil();
     },
   });
+  useCambiosSinGuardar([singular, plural], guardar);
 
   function enviar(e: FormEvent) {
     e.preventDefault();
@@ -107,6 +109,7 @@ function Avisos({ preferencias }: { preferencias: PreferenciasEmpresa }) {
       setGuardado(true);
     },
   });
+  useCambiosSinGuardar([activos, dias], guardar);
   const probar = useMutation({ meta: { error: 'No se pudo enviar el correo de prueba.' }, mutationFn: () => pedir<{ enviado: boolean; destinatarios?: string[] }>('/avisos/probar', 'POST'),
     onSuccess: (r) => (r.enviado ? toast.exito('Correo de prueba enviado.', r.destinatarios?.join(', ')) : toast.error('No se envió el correo de prueba.')),
   });
@@ -206,6 +209,7 @@ function ValidezPresupuestos({ dias: inicial }: { dias: number }) {
     mutationFn: () => pedir<PreferenciasEmpresa>('/configuracion/preferencias', 'PATCH', { diasValidezPresupuesto: Number(dias) || 15 }),
     onSuccess: (p) => queryClient.setQueryData(['preferencias'], p),
   });
+  useCambiosSinGuardar(dias, guardar);
   return (
     <Tarjeta titulo="Presupuestos">
       <form

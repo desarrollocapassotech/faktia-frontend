@@ -4,6 +4,7 @@ import { Building2, LogOut, Menu, X } from 'lucide-react';
 import { BotonGuia, Guias } from '@/components/Guias';
 import { Cargando, ID_BARRA_MIGAS } from '@/components/ui';
 import { useAdmin } from './contexto';
+import { confirmarSalida } from '@/lib/cambios';
 
 const NAV = [{ a: '/admin/empresas', texto: 'Empresas', icono: Building2 }];
 
@@ -69,7 +70,7 @@ export function LayoutAdmin() {
             <span className="hidden truncate text-sm text-fk-gris-texto sm:inline">{administrador?.nombre ?? administrador?.email}</span>
             <button
               type="button"
-              onClick={salir}
+              onClick={async () => (await confirmarSalida()) && salir()}
               title="Salir del panel"
               aria-label="Salir del panel"
               className="inline-flex h-10 w-10 items-center justify-center rounded-fk text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-fiordo"

@@ -22,7 +22,7 @@ export function Confirmacion() {
         {pedido.mensaje && <p className="text-sm text-fk-grafito">{pedido.mensaje}</p>}
         <AccionesModal>
           <Boton variante="terciario" onClick={() => responderConfirmacion(false)}>
-            Cancelar
+            {pedido.cancelar ?? 'Cancelar'}
           </Boton>
           <Boton autoFocus variante={pedido.peligro ? 'destructivo' : 'secundario'} onClick={() => responderConfirmacion(true)}>
             {pedido.accion}

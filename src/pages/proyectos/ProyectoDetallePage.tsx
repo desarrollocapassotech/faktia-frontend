@@ -15,6 +15,7 @@ import {
   Tarjeta,
   Vacio,
 } from '@/components/ui';
+import { SIN_AVISO } from '@/lib/cambios';
 import { dinero, ESTADOS_HITO, ESTADOS_PROYECTO, estadoHito, fecha, MODOS_IVA } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { HitoProyecto, ProyectoDetalle } from '@/lib/tipos';
@@ -43,7 +44,7 @@ export function ProyectoDetallePage() {
   const [modal, setModalEstado] = useState<ModalAbierto>(params.get('entrega') ? { tipo: 'entrega' } : null);
   const setModal = (m: ModalAbierto) => {
     setModalEstado(m);
-    if (!m && params.get('entrega')) setParams({}, { replace: true });
+    if (!m && params.get('entrega')) setParams({}, { replace: true, state: SIN_AVISO });
   };
   const [errorPdf, setErrorPdf] = useState<unknown>(null);
   const { data: p, error } = useQuery({

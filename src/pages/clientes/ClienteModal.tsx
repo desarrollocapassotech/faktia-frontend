@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { AccionesModal, AlertaError, Aviso, Boton, Campo, Entrada, Modal, Selector } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { CONDICIONES_IVA, TIPOS_DOCUMENTO } from '@/lib/formato';
 import type { Cliente, CondicionIva, Moneda, TipoDocumento } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -127,6 +128,7 @@ export function FormularioCliente({
       onGuardado(c);
     },
   });
+  useCambiosSinGuardar(form, guardar);
 
   function enviar(e: FormEvent) {
     e.preventDefault();

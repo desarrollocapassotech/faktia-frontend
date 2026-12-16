@@ -4,6 +4,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { EditorTexto, TextoFormato } from '@/components/EditorTexto';
 import { EsqueletoLista } from '@/components/Esqueletos';
 import { AccionesModal, AlertaError, Boton, BotonIcono, Modal, Vacio } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { confirmar } from '@/lib/confirmar';
 import { comoHtml, textoSinFormato } from '@/lib/formato';
 import type { ObservacionCatalogo } from '@/lib/tipos';
@@ -89,6 +90,7 @@ export function ObservacionModal({ observacion, onCerrar }: { observacion: Obser
       onCerrar();
     },
   });
+  useCambiosSinGuardar([texto, valorSugerido, porDefecto], guardar);
   return (
     <Modal abierto titulo={observacion ? 'Editar observación' : 'Nueva observación'} onCerrar={onCerrar} ancho="grande">
       <form

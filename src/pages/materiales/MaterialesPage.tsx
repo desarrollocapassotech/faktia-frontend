@@ -5,6 +5,7 @@ import { ClipboardList, Package, Pencil, Plus, Trash2, Truck } from 'lucide-reac
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoTabla } from '@/components/Esqueletos';
 import { AccionesModal, AlertaError, Boton, BotonIcono, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EntradaNumero, Etiqueta, Modal, Selector, Tarjeta, Vacio, FiltrosMovil } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, fecha, fechaHora, saldosTexto, UNIDADES_MATERIAL } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { ListadoResumen, Material, Moneda, Proveedor } from '@/lib/tipos';
@@ -214,6 +215,7 @@ function MaterialModal({ material, onCerrar }: { material: Material | null; onCe
       onCerrar();
     },
   });
+  useCambiosSinGuardar(f, guardar);
   const eliminar = useMutation({
     meta: { exito: 'Material eliminado.', error: 'No se pudo eliminar el material.' },
     mutationFn: () => pedir(`/materiales/${material!.id}`, 'DELETE'),
@@ -385,6 +387,7 @@ function ProveedorModal({ proveedor, onCerrar }: { proveedor: Proveedor | null; 
     onCerrar();
   };
   const guardar = useMutation({ meta: { exito: proveedor ? 'Proveedor actualizado.' : 'Proveedor creado.', error: 'No se pudo guardar el proveedor.' }, mutationFn: () => (proveedor ? pedir(`/proveedores/${proveedor.id}`, 'PATCH', f) : pedir('/proveedores', 'POST', f)), onSuccess: refrescar });
+  useCambiosSinGuardar(f, guardar);
   const eliminar = useMutation({ meta: { exito: 'Proveedor eliminado.', error: 'No se pudo eliminar el proveedor.' }, mutationFn: () => pedir(`/proveedores/${proveedor!.id}`, 'DELETE'), onSuccess: refrescar });
   return (
     <Modal abierto titulo={proveedor ? 'Editar proveedor' : 'Nuevo proveedor'} onCerrar={onCerrar}>

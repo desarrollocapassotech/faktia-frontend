@@ -11,6 +11,8 @@ export type PedidoConfirmacion = {
   mensaje?: string;
   /** Texto del botón que confirma: el verbo de la acción ("Duplicar", "Enviar"). */
   accion: string;
+  /** Texto del botón para quedarse. Por defecto, "Cancelar". */
+  cancelar?: string;
   /** Acción destructiva o que no se puede deshacer: el botón va en rojo. */
   peligro?: boolean;
 };

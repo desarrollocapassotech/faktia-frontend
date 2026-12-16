@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { EsqueletoSeccion } from '@/components/Esqueletos';
 import { AccionesModal, BarraAcciones, AlertaError, Aviso, Boton, BotonIcono, Campo, claseInput, Entrada, EntradaNumero, Modal, Selector, Tarjeta } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { ALICUOTAS, CONCEPTOS, conLetra, dinero, hoy, soloFecha, sugerirLetra, UNIDADES } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { Cliente, Comprobante, Concepto, Emisor, Linea, Moneda, ProyectoResumen, PuntoVenta, Unidad } from '@/lib/tipos';
@@ -231,6 +232,7 @@ export function EditorComprobante({
     },
     onSuccess: onGuardado,
   });
+  useCambiosSinGuardar(form, guardar);
 
   function cambiar<K extends keyof Form>(campo: K, valor: Form[K]) {
     setForm((f) => ({ ...f, [campo]: valor }));
@@ -586,6 +588,7 @@ function NuevaObraModal({ clienteId, moneda, onCerrar, onCreada }: { clienteId: 
       onCreada(p.id);
     },
   });
+  useCambiosSinGuardar([nombre, montoAcordado], crear);
   return (
     <Modal abierto titulo={`Nueva ${etiquetaMin}`} onCerrar={onCerrar}>
       <div className="space-y-4">

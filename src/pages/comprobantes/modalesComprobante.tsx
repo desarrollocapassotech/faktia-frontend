@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AccionesModal, AlertaError, Aviso, Boton, Campo, Entrada, Modal } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { ApiError } from '@/lib/api';
 import { dinero, letraDe, numeroComprobante, tipoLargo } from '@/lib/formato';
 import type { Comprobante, TipoComprobante } from '@/lib/tipos';
@@ -119,6 +120,7 @@ export function NotaModal({
       navigate(`/comprobantes/${n.id}`);
     },
   });
+  useCambiosSinGuardar(motivo, crear);
 
   function enviar(e: FormEvent) {
     e.preventDefault();

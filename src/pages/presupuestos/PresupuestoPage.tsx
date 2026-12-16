@@ -23,6 +23,7 @@ import {
   SelectorBuscable,
   Tarjeta,
 } from '@/components/ui';
+import { confirmarSalida, SIN_AVISO, useCambiosSinGuardar } from '@/lib/cambios';
 import { useAnimarMovimiento } from '@/lib/animarMovimiento';
 import { comoHtml, dinero, escaparHtml, ESTADOS_PRESUPUESTO, hoy, IVA_PRESUPUESTO, textoEnLinea, textoObservacion, textoSinFormato } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
@@ -34,7 +35,7 @@ import { hitosParaEnviar, sumaHitos, type HitoEditable } from '@/pages/proyectos
 import { toast } from '@/lib/toasts';
 import { ItemsModal } from './ItemsCatalogo';
 import { ObservacionesModal } from './ObservacionesCatalogo';
-import { itemsDePresupuesto, nuevoItem, resultadoMedidas, totalRenglon, type ItemForm } from './renglon';
+import { alElegirUnidad, cantidadTexto, itemsDePresupuesto, nuevoItem, resultadoMedidas, separarCantidad, totalRenglon, UNIDADES_ITEM, type ItemForm, type UnidadItem } from './renglon';
 
 const ALICUOTAS = ['21', '10.5', '27', '5', '2.5', '0'];
 
@@ -194,7 +195,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
     items: items
       .filter((i) => !sinDescripcion(i))
       .map((i) => ({
-        cantidad: i.cantidad.trim() || undefined,
+        cantidad: cantidadTexto(i) || undefined,
         descripcion: i.descripcion,
         // El total del renglón lo calcula el backend; solo va el de un presupuesto viejo sin importe unitario.
         ...(!conImportes ? {} : i.unitario !== '' ? { importeUnitario: Number(i.unitario).toFixed(2) } : { importe: i.totalFijo ?? null }),
@@ -213,6 +214,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
     mutationFn: () => (presupuesto ? pedir<Presupuesto>(`/presupuestos/${presupuesto.id}`, 'PUT', body()) : pedir<Presupuesto>('/presupuestos', 'POST', body())),
     onSuccess: alGuardar,
   });
+  useCambiosSinGuardar(body(), guardar);
   // Al cambiar el cliente se borra el error del último guardado (ej.: "Elegí un cliente.").
   const elegirCliente = (id: string) => {
     setClienteId(id);
@@ -233,7 +235,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
     onSuccess: (p) => {
       void queryClient.invalidateQueries({ queryKey: ['presupuestos'] });
       void queryClient.invalidateQueries({ queryKey: ['presupuesto', presupuesto!.id] });
-      navigate(`/presupuestos/${p.id}`);
+      navigate(`/presupuestos/${p.id}`, { state: SIN_AVISO });
     },
   });
   const eliminar = useMutation({
@@ -241,15 +243,18 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
     mutationFn: () => pedir(`/presupuestos/${presupuesto!.id}`, 'DELETE'),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['presupuestos'] });
-      navigate('/presupuestos', { replace: true });
+      navigate('/presupuestos', { replace: true, state: SIN_AVISO });
     },
   });
 
   // Acciones importantes: siempre con confirmación (pages/presupuestos/confirmaciones.ts).
   async function cambiarEstado(nuevo: Exclude<EstadoPresupuesto, 'VENCIDO'>) {
+    // Las dos parten de lo guardado: los cambios que no se guardaron se pierden.
+    if (!(await confirmarSalida())) return;
     if (presupuesto && (await confirmarCambioEstado(presupuesto.numero, nuevo))) estado.mutate(nuevo);
   }
   async function duplicarPresupuesto(reemplaza: boolean) {
+    if (!(await confirmarSalida())) return;
     if (presupuesto && (await confirmarDuplicado(presupuesto.numero, reemplaza))) duplicar.mutate(reemplaza);
   }
 
@@ -461,7 +466,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                     </div>
                   )}
                 </header>
-                <div className={`grid grid-cols-2 gap-3 p-3 xl:items-start [&>*]:min-w-0 ${totalUnico ? 'xl:grid-cols-[minmax(0,1fr)_7.5rem]' : 'xl:grid-cols-[minmax(0,1fr)_7.5rem_9rem_9rem]'}`}>
+                <div className={`grid grid-cols-2 gap-3 p-3 xl:items-start [&>*]:min-w-0 ${totalUnico ? 'xl:grid-cols-[minmax(0,1fr)_6.5rem_10rem]' : 'xl:grid-cols-[minmax(0,1fr)_6.5rem_10rem_8rem_8.5rem]'}`}>
                   <div className="max-xl:col-span-2">
                     {editable ? (
                       <EditorTexto
@@ -480,12 +485,54 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                       </div>
                     )}
                   </div>
-                  <Campo etiqueta="Cantidad" ayuda={resultadoMedidas(it.cantidad)}>
-                    <Entrada value={it.cantidad} onChange={(x) => cambiarItem(it.clave, () => ({ cantidad: x.target.value }))} maxLength={40} placeholder="1" />
+                  <Campo etiqueta="Unidad">
+                    <Selector value={it.unidad} onChange={(x) => cambiarItem(it.clave, (y) => alElegirUnidad(y, x.target.value as UnidadItem))}>
+                      {UNIDADES_ITEM.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.texto}
+                        </option>
+                      ))}
+                    </Selector>
                   </Campo>
+                  {it.unidad === 'm' ? (
+                    <div className="grid content-start gap-x-2 gap-y-1 [grid-template-columns:1fr_1fr] [&>*]:min-w-0">
+                      <Campo etiqueta="Ancho">
+                        <EntradaNumero value={it.cantidad} onValueChange={(v) => cambiarItem(it.clave, () => ({ cantidad: v }))} maxDecimales={4} sinNegativos />
+                      </Campo>
+                      <Campo etiqueta="Largo">
+                        <EntradaNumero value={it.largo} onValueChange={(v) => cambiarItem(it.clave, () => ({ largo: v }))} maxDecimales={4} sinNegativos />
+                      </Campo>
+                      {resultadoMedidas(it) && <span className="col-span-2 text-xs text-fk-gris-texto">{resultadoMedidas(it)}</span>}
+                    </div>
+                  ) : (
+                    <div className={it.unidad === 'otro' ? 'grid content-start gap-x-2 [grid-template-columns:3fr_2fr] [&>*]:min-w-0' : ''}>
+                      {it.unidad === 'otro' && (
+                        <Campo etiqueta="¿Cuál?">
+                          <Entrada value={it.otra} onChange={(x) => cambiarItem(it.clave, () => ({ otra: x.target.value }))} maxLength={15} placeholder="juegos" />
+                        </Campo>
+                      )}
+                      <Campo etiqueta="Cantidad" ayuda={resultadoMedidas(it)}>
+                        <Entrada
+                          value={it.cantidad}
+                          onChange={(x) => cambiarItem(it.clave, () => ({ cantidad: x.target.value }))}
+                          // Si escribió acá la unidad o las medidas ("120 m²", "10 x 12"), pasan a sus campos.
+                          onBlur={() =>
+                            cambiarItem(it.clave, (y) => {
+                              const separada = separarCantidad(y.cantidad);
+                              // "2 x 25" con kg ya elegido son kilos, no metros.
+                              const sinUnidad = !y.unidad || /[^\d\s.,x×*]/i.test(y.cantidad);
+                              return separada?.unidad && sinUnidad ? separada : {};
+                            })
+                          }
+                          maxLength={24}
+                          placeholder="1"
+                        />
+                      </Campo>
+                    </div>
+                  )}
                   {!totalUnico && (
                     <>
-                      <Campo etiqueta="Importe unitario">
+                      <Campo etiqueta="Importe unitario" className="max-xl:col-span-2">
                         <EntradaNumero value={it.unitario} onValueChange={(v) => cambiarItem(it.clave, () => ({ unitario: v }))} sinNegativos />
                       </Campo>
                       {/* Calculado: cantidad × importe unitario. No es un campo. */}
@@ -711,6 +758,7 @@ function CrearObraModal({ presupuesto, onCerrar }: { presupuesto: Presupuesto; o
       navigate(`/proyectos/${r.proyectoId}`);
     },
   });
+  useCambiosSinGuardar([nombre, hitosParaEnviar(hitos)], crear);
   return (
     <Modal abierto titulo={`Crear ${etiquetaMin}`} onCerrar={onCerrar}>
       <div className="space-y-4">

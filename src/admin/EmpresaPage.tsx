@@ -19,6 +19,7 @@ import {
   Tarjeta,
   Vacio,
 } from '@/components/ui';
+import { confirmarSalida, useCambiosSinGuardar } from '@/lib/cambios';
 import { confirmar } from '@/lib/confirmar';
 import { CONDICIONES_IVA, cuit, ESTADOS_EMPRESA, ESTADOS_USUARIO, fecha, fechaHora } from '@/lib/formato';
 import { NOMBRES_MODULO, type Modulo } from '@/lib/modulos';
@@ -96,7 +97,7 @@ export function EmpresaPage() {
             type="button"
             role="tab"
             aria-selected={pestana === p.id}
-            onClick={() => setPestana(p.id)}
+            onClick={async () => (await confirmarSalida()) && setPestana(p.id)}
             className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm whitespace-nowrap ${
               pestana === p.id ? 'border-fk-fiordo font-semibold text-fk-fiordo' : 'border-transparent font-medium text-fk-gris-texto hover:text-fk-grafito'
             }`}
@@ -139,6 +140,7 @@ function Datos({ empresa: e }: { empresa: EmpresaDetalle }) {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'empresas'] });
     },
   });
+  useCambiosSinGuardar([nombre, etiqueta, etiquetaPlural, modulos], guardar);
   const quitados = e.modulos.filter((m) => !modulos.includes(m));
 
   async function enviar(ev: FormEvent) {
@@ -325,6 +327,7 @@ function AltaUsuarioModal({ empresaId, onCerrar, onCreado }: { empresaId: string
     meta: { exito: 'Usuario creado.', error: 'No se pudo crear el usuario.' },
     onSuccess: (r) => onCreado(r.usuario?.email ?? email.trim(), r.password),
   });
+  useCambiosSinGuardar([email, nombre], crear);
   return (
     <Modal abierto titulo="Agregar usuario" onCerrar={onCerrar}>
       <form

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/auth/auth-context';
 import { AlertaError, Aviso, Boton, Campo, EncabezadoPagina, Entrada, EntradaPassword, Tarjeta } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 
 export function PerfilPage() {
   return (
@@ -26,6 +27,7 @@ function DatosPersonales() {
     mutationFn: () => actualizarNombre(nombre.trim()),
     onSuccess: () => setGuardado(true),
   });
+  useCambiosSinGuardar(nombre, guardar);
 
   function enviar(e: FormEvent) {
     e.preventDefault();
@@ -97,6 +99,7 @@ function CambiarPassword() {
       setListo(true);
     },
   });
+  useCambiosSinGuardar([actual, nueva, repetida], cambiar);
 
   function enviar(e: FormEvent) {
     e.preventDefault();

@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, ExternalLink, FileKey2, KeyRound, Rocket, ShieldCheck, Store, Upload } from 'lucide-react';
 import { AlertaError, Aviso, Ayuda, Boton, Campo, Entrada, Tarjeta } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { descargarTexto, generarPedidoCertificado } from '@/lib/csr';
 import { cuit as formatearCuit } from '@/lib/formato';
 import { guardar, leer } from '@/lib/storage';
@@ -539,6 +540,7 @@ export function SubirCertificado({
       onCargado?.();
     },
   });
+  useCambiosSinGuardar([cert?.nombre, clave?.nombre], cargar);
 
   function elegir(setter: (a: Archivo) => void) {
     return (a: Archivo) => {

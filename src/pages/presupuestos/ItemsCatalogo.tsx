@@ -4,6 +4,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { EditorTexto, TextoFormato } from '@/components/EditorTexto';
 import { EsqueletoLista } from '@/components/Esqueletos';
 import { AccionesModal, AlertaError, Boton, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector, Vacio } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { confirmar } from '@/lib/confirmar';
 import { dinero, normalizarBusqueda, textoEnLinea, textoSinFormato } from '@/lib/formato';
 import type { ItemBiblioteca, Moneda } from '@/lib/tipos';
@@ -98,6 +99,7 @@ export function ItemModal({ item, onCerrar }: { item: ItemBiblioteca | null; onC
       onCerrar();
     },
   });
+  useCambiosSinGuardar([descripcion, importeUnitario, moneda], guardar);
   return (
     <Modal abierto titulo={item ? 'Editar ítem' : 'Nuevo ítem'} onCerrar={onCerrar} ancho="grande">
       <form

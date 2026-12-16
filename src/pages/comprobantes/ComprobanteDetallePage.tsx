@@ -21,6 +21,7 @@ import { EditorComprobante } from './EditorComprobante';
 import { EmitirModal, NotaModal, type ClaseNota } from './modalesComprobante';
 import { toast } from '@/lib/toasts';
 import { confirmar } from '@/lib/confirmar';
+import { SIN_AVISO } from '@/lib/cambios';
 
 const EDITABLES = ['BORRADOR', 'RECHAZADO'];
 
@@ -176,7 +177,7 @@ function EliminarBorrador({ comprobante: c }: { comprobante: Comprobante }) {
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: ['comprobante', c.id] });
       void queryClient.invalidateQueries({ queryKey: ['comprobantes'] });
-      navigate('/comprobantes', { replace: true });
+      navigate('/comprobantes', { replace: true, state: SIN_AVISO });
     },
   });
   // Un comprobante que pasó por ARCA queda como registro; solo se borran los que nunca se intentaron emitir.

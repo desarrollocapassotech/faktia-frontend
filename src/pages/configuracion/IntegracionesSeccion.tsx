@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { EsqueletoCampos, EsqueletoLista, EsqueletoSeccion, EsqueletoTarjeta } from '@/components/Esqueletos';
 import { AccionesModal, AlertaError, Aviso, Boton, Campo, Entrada, Etiqueta, Modal, Selector, Tarjeta, Vacio } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { fechaHora, ORIGENES, SCOPES } from '@/lib/formato';
 import type { Integracion, OrigenItem, Scope } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -136,6 +137,7 @@ function NuevaIntegracion({ onCreada }: { onCreada: (nombre: string, clave: stri
       onCreada(r.integracion.nombre, r.clave);
     },
   });
+  useCambiosSinGuardar([nombre, origen, scopes], crear);
 
   function alternar(s: Scope) {
     setScopes((actual) => (actual.includes(s) ? actual.filter((x) => x !== s) : [...actual, s]));

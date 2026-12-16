@@ -21,6 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/auth/auth-context';
+import { confirmarSalida } from '@/lib/cambios';
 import { useEmpresa, type Modulo } from '@/lib/modulos';
 import type { Certificado } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -180,7 +181,8 @@ export function AppLayout() {
   const [tooltip, setTooltip] = useState<{ texto: string; top: number; left: number } | null>(null);
   const menuDesktopRef = useRef<HTMLDivElement>(null);
 
-  function salir() {
+  async function salir() {
+    if (!(await confirmarSalida())) return;
     queryClient.clear(); // no dejar datos de la empresa en memoria para la próxima sesión
     logout();
   }
@@ -284,7 +286,7 @@ export function AppLayout() {
         <img src="/brand/faktia-horizontal-negativo.svg" alt="Faktia" className="h-7 w-auto" />
         <div className="flex-1" />
         <BotonGuia soloIcono className={claseBotonIcono} />
-        <button type="button" onClick={salir} aria-label="Cerrar sesión" title="Cerrar sesión" className={claseBotonIcono}>
+        <button type="button" onClick={() => void salir()} aria-label="Cerrar sesión" title="Cerrar sesión" className={claseBotonIcono}>
           <LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} />
         </button>
       </header>
@@ -398,7 +400,7 @@ export function AppLayout() {
               </Link>
               <button
                 type="button"
-                onClick={salir}
+                onClick={() => void salir()}
                 aria-label="Cerrar sesión"
                 title="Cerrar sesión"
                 className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk text-fk-gris-texto transition-colors hover:bg-fk-niebla hover:text-fk-fiordo"

@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, Copy, FileText, Plus, RefreshCw, Trash2 } from 'luc
 import { EsqueletoCampos, EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta, EsqueletoTexto } from '@/components/Esqueletos';
 import { BarraAcciones, AlertaError, Aviso, Boton, BotonIcono, Campo, ContenedorTabla, EncabezadoPagina, Entrada, EntradaNumero, Selector, SelectorBuscable, Tarjeta } from '@/components/ui';
 import { claseInput } from '@/components/ui';
+import { SIN_AVISO, useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, hoy, PRECIOS_LISTADO } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { ListadoMateriales, Material, Moneda, PreciosListado, PresupuestoResumen, ProyectoResumen, Proveedor } from '@/lib/tipos';
@@ -147,6 +148,7 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
     mutationFn: () => (listado ? pedir<ListadoMateriales>(`/listados-materiales/${listado.id}`, 'PUT', body()) : pedir<ListadoMateriales>('/listados-materiales', 'POST', body())),
     onSuccess: alGuardar,
   });
+  useCambiosSinGuardar(body(), guardar);
   const actualizarPrecios = useMutation({
     meta: { exito: 'Precios actualizados.', error: 'No se pudieron actualizar los precios.' },
     mutationFn: () => pedir<ListadoMateriales>(`/listados-materiales/${listado!.id}/actualizar-precios`, 'POST'),
@@ -165,7 +167,7 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
     mutationFn: () => pedir(`/listados-materiales/${listado!.id}`, 'DELETE'),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['listados'] });
-      navigate('/materiales', { replace: true });
+      navigate('/materiales', { replace: true, state: SIN_AVISO });
     },
   });
 

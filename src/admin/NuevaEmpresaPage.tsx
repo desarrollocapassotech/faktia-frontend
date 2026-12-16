@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertaError, BarraAcciones, Boton, Campo, EncabezadoPagina, Entrada, Tarjeta } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { MODULOS, type Modulo } from '@/lib/modulos';
 import { useApiAdmin } from './contexto';
 import { PasswordTemporalModal } from './PasswordTemporal';
@@ -51,6 +52,7 @@ export function NuevaEmpresaPage() {
       setCreada({ empresaId: r.empresa.id, email: r.usuario.email, password: r.password });
     },
   });
+  useCambiosSinGuardar([nombre, slug, modulos, etiqueta, etiquetaPlural, email, nombreUsuario], crear);
 
   function enviar(e: FormEvent) {
     e.preventDefault();

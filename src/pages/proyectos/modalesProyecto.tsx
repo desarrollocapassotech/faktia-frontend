@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { AccionesModal, AlertaError, Aviso, Boton, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, ESTADOS_PROYECTO, hoy, MODOS_IVA, MODOS_IVA_AYUDA } from '@/lib/formato';
 import type { EstadoProyecto, HitoProyecto, ModoIvaProyecto, Moneda, ProyectoDetalle } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -74,6 +75,7 @@ export function EntregaModal({ proyecto, onCerrar, onRecibo }: { proyecto: Proye
       if (r.reciboId) onRecibo(r.reciboId);
     },
   });
+  useCambiosSinGuardar([fecha, moneda, importe, tipoCambio, medioPago, observaciones, conRecibo], guardar);
 
   function enviar(e: FormEvent) {
     e.preventDefault();
@@ -165,6 +167,7 @@ export function CertificacionModal({ proyecto, hito, onCerrar }: { proyecto: Pro
       }),
     onSuccess: alGuardar,
   });
+  useCambiosSinGuardar([fecha, descripcion, importe, vencimiento], guardar);
 
   return (
     <Modal abierto titulo="Certificar avance" onCerrar={onCerrar}>
@@ -246,6 +249,7 @@ export function AdicionalModal({ proyecto, onCerrar }: { proyecto: ProyectoDetal
       }),
     onSuccess: alGuardar,
   });
+  useCambiosSinGuardar([fecha, concepto, importe, vencimiento], guardar);
   return (
     <Modal abierto titulo="Agregar adicional" onCerrar={onCerrar}>
       <form
@@ -309,6 +313,7 @@ export function PlanModal({ proyecto, onCerrar }: { proyecto: ProyectoDetalle; o
       }),
     onSuccess: alGuardar,
   });
+  useCambiosSinGuardar([montoAcordado, hitosParaEnviar(hitos)], guardar);
   return (
     <Modal abierto titulo="Monto acordado y plan de pagos" onCerrar={onCerrar}>
       <form
@@ -353,6 +358,7 @@ export function DatosProyectoModal({ proyecto, onCerrar }: { proyecto: ProyectoD
       }),
     onSuccess: alGuardar,
   });
+  useCambiosSinGuardar([nombre, ubicacion, estado, modoIva, tipoCambioFijo, observaciones], guardar);
   return (
     <Modal abierto titulo="Editar datos" onCerrar={onCerrar}>
       <form

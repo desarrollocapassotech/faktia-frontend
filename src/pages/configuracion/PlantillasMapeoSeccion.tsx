@@ -3,6 +3,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Pencil } from 'lucide-react';
 import { EsqueletoSeccion } from '@/components/Esqueletos';
 import { AlertaError, Aviso, Boton, BotonIcono, Campo, claseArchivo, Entrada, Etiqueta, Selector, Tarjeta, Vacio } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { ALICUOTAS, UNIDADES } from '@/lib/formato';
 import type { CampoMapeo, ColumnaMapeo, Moneda, PlantillaMapeo, PlantillaMapeoConfig, Unidad } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -123,6 +124,7 @@ function EditorPlantilla({ plantilla, onCerrar }: { plantilla: PlantillaMapeo | 
       onCerrar();
     },
   });
+  useCambiosSinGuardar([nombre, formato, hoja, delimitador, encoding, filaEncabezado, columnas, defaults, referencia, activa], guardar);
 
   function elegirArchivo(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0] ?? null;

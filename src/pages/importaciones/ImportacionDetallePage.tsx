@@ -19,6 +19,7 @@ import {
   Vacio,
   FiltrosMovil,
 } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { grupoOpciones } from '@/lib/filtros';
 import { ALICUOTAS, cantidad, cuit, dinero, ESTADOS_IMPORTACION, ESTADOS_ITEM, fecha, fechaHora, hoy, ORIGENES, soloFecha, UNIDADES, unidadTexto } from '@/lib/formato';
 import { RUTA_CREACION_MASIVA } from '@/lib/rutas';
@@ -483,6 +484,7 @@ function EditarItemModal({ item, onCerrar, onGuardado }: { item: ItemFacturable;
       onCerrar();
     },
   });
+  useCambiosSinGuardar(form, guardar);
 
   function enviar(e: FormEvent) {
     e.preventDefault();

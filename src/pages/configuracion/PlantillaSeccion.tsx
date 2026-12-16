@@ -3,6 +3,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoSeccion } from '@/components/Esqueletos';
 import { AlertaError, Aviso, Boton, Campo, Entrada, Tarjeta, claseInput } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import type { PlantillaPdf } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { confirmar } from '@/lib/confirmar';
@@ -42,6 +43,7 @@ function FormularioPlantilla({ plantilla }: { plantilla: PlantillaPdf }) {
       setGuardado(true);
     },
   });
+  useCambiosSinGuardar(form, guardar);
 
   function cambiar<K extends keyof typeof form>(campo: K, valor: (typeof form)[K]) {
     setForm((f) => ({ ...f, [campo]: valor }));

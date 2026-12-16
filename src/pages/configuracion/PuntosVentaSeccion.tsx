@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Power, PowerOff } from 'lucide-react';
 import { EsqueletoCampos, EsqueletoSeccion, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
 import { AlertaError, Aviso, Boton, BotonIcono, Campo, ContenedorTabla, Entrada, Etiqueta, Selector, Tarjeta, Vacio } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { ambienteTexto } from '@/lib/formato';
 import type { Ambiente, Emisor, PuntoVenta } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -125,6 +126,7 @@ function NuevoPuntoVenta({ ambiente, sugerirUno }: { ambiente: Ambiente; sugerir
       void queryClient.invalidateQueries({ queryKey: ['puntos-venta'] });
     },
   });
+  useCambiosSinGuardar([numero, amb, descripcion], crear);
 
   function enviar(e: FormEvent) {
     e.preventDefault();

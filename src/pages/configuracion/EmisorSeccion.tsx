@@ -4,6 +4,7 @@ import { CircleCheck } from 'lucide-react';
 import { useAuth } from '@/auth/auth-context';
 import { EsqueletoSeccion } from '@/components/Esqueletos';
 import { AlertaError, Aviso, Ayuda, Boton, Campo, Entrada, Selector, Tarjeta } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { CONDICIONES_IVA, cuit, soloFecha } from '@/lib/formato';
 import type { CampoArca, CondicionIva, Emisor } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -146,6 +147,7 @@ function FormularioEmisor({ emisor }: { emisor: Emisor }) {
       setGuardado(true);
     },
   });
+  useCambiosSinGuardar(form, guardar);
 
   function cambiar<K extends keyof typeof form>(campo: K, valor: (typeof form)[K]) {
     setForm((f) => ({ ...f, [campo]: valor }));

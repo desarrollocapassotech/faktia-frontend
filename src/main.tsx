@@ -1,12 +1,14 @@
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import App from './App';
 import { AuthProvider } from './auth/AuthProvider';
 import { ApiError } from './lib/api';
 import { migrarClavesViejas } from './lib/storage';
 import { toast } from './lib/toasts';
+import { AvisoCambios } from './components/AvisoCambios';
+import { ErrorInesperado } from './components/ErrorInesperado';
 import { Toasts } from './components/Toasts';
 import { Confirmacion } from './components/Confirmacion';
 import { CargadorEsquina } from './components/ui';
@@ -42,17 +44,30 @@ const queryClient = new QueryClient({
   },
 });
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <BrowserRouter>
-      <QueryClientProvider client={queryClient}>
+// Las rutas están en App.tsx; el router va así (y no con <BrowserRouter>) para poder frenar la salida de una
+// pantalla con cambios sin guardar (AvisoCambios).
+const router = createBrowserRouter([
+  {
+    path: '*',
+    errorElement: <ErrorInesperado />,
+    element: (
+      <>
         <AuthProvider>
           <App />
         </AuthProvider>
-        <Toasts />
-        <Confirmacion />
-        <CargadorEsquina />
-      </QueryClientProvider>
-    </BrowserRouter>
+        <AvisoCambios />
+      </>
+    ),
+  },
+]);
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+      <Toasts />
+      <Confirmacion />
+      <CargadorEsquina />
+    </QueryClientProvider>
   </StrictMode>,
 );

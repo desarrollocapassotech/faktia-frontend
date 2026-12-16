@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { History, KeyRound, Pause, Play, RotateCw, Send, Trash2 } from 'lucide-react';
 import { EsqueletoCampos, EsqueletoLista, EsqueletoSeccion, EsqueletoTarjeta } from '@/components/Esqueletos';
 import { AccionesModal, AlertaError, Aviso, Boton, BotonIcono, Campo, Entrada, Etiqueta, Modal, Tarjeta, Vacio } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { API_URL } from '@/lib/api';
 import { fechaHora, type Tono } from '@/lib/formato';
 import { useApi } from '@/lib/useApi';
@@ -208,6 +209,7 @@ function NuevoWebhook({ onCreado }: { onCreado: (secreto: string) => void }) {
       onCreado(r.secreto);
     },
   });
+  useCambiosSinGuardar([url, eventos], crear);
 
   function enviar(e: FormEvent) {
     e.preventDefault();

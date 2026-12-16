@@ -14,6 +14,7 @@ import {
   Tarjeta,
   Vacio,
 } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { ESTADOS_IMPORTACION, fechaHora, ORIGENES } from '@/lib/formato';
 import { rutaImportacion } from '@/lib/rutas';
 import type { Importacion, Paginado, PlantillaMapeo } from '@/lib/tipos';
@@ -113,6 +114,7 @@ function ImportarExcel() {
     mutationFn: (f: File) => subir<Importacion>('/importaciones/excel', 'archivo', f, { method: 'POST', campos: { plantillaMapeoId: elegida } }),
     onSuccess: (imp) => navigate(rutaImportacion(imp.id)),
   });
+  useCambiosSinGuardar(archivo?.name, importar);
 
   function elegirArchivo(e: ChangeEvent<HTMLInputElement>) {
     setArchivo(e.target.files?.[0] ?? null);

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
 import { EsqueletoCampos, EsqueletoSeccion, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
 import { AccionesModal, AlertaError, Boton, BotonIcono, Campo, ContenedorTabla, Entrada, EntradaNumero, Selector, Tarjeta, Vacio } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { ALICUOTAS, dinero, fecha, hoy, ORIGENES, UNIDADES, unidadTexto } from '@/lib/formato';
 import type { Cliente, Moneda, OrigenItem, Tarifa, Unidad } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -152,6 +153,7 @@ export function FormularioTarifa({ inicial, onCreada }: { inicial?: TarifaInicia
       onCreada?.(t);
     },
   });
+  useCambiosSinGuardar(form, crear);
 
   function enviar(e: FormEvent) {
     e.preventDefault();

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
 import { BarraAcciones, AlertaError, Boton, Campo, EncabezadoPagina, Entrada, EntradaNumero, Selector, SelectorBuscable, Tarjeta } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { MODOS_IVA, MODOS_IVA_AYUDA, hoy } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { Cliente, ModoIvaProyecto, Moneda, ProyectoDetalle } from '@/lib/tipos';
@@ -56,6 +57,7 @@ export function NuevoProyectoPage() {
       navigate(`/proyectos/${p.id}`, { replace: true });
     },
   });
+  useCambiosSinGuardar([clienteId, nombre, ubicacion, moneda, modoIva, tipoCambioFijo, fechaInicio, montoAcordado, hitosParaEnviar(hitos), observaciones], crear);
 
   function enviar(e: FormEvent) {
     e.preventDefault();

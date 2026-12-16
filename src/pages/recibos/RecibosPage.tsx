@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { EsqueletoLista } from '@/components/Esqueletos';
 import { BarraAcciones, AlertaError, Boton, BotonIcono, Campo, claseInput, Entrada, EntradaNumero, Selector, SelectorBuscable, Tarjeta } from '@/components/ui';
+import { useCambiosSinGuardar } from '@/lib/cambios';
 import { cuit, dinero, fecha, hoy, numeroComprobante, tipoLargo } from '@/lib/formato';
 import type { Cliente, ComprobanteResumen, Moneda, Paginado } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -91,6 +92,7 @@ export function FormularioRecibo({ tipo, clienteInicial, volverACuenta }: { tipo
   const [observaciones, setObservaciones] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [generando, setGenerando] = useState(false);
+  useCambiosSinGuardar([numeroEditado, fechaRecibo, moneda, clienteId, contraparte, items, aplicados, periodo, medioPago, observaciones], { isPending: generando });
 
   const clientes = useQuery({
     queryKey: ['clientes', { q: '', inactivos: false }],
