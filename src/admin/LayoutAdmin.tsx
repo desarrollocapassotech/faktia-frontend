@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Building2, LogOut, Menu, MessagesSquare, X } from 'lucide-react';
 import { BotonGuia, Guias } from '@/components/Guias';
+import { EntornoBadge } from '@/components/EntornoBadge';
 import { Cargando, ID_BARRA_MIGAS } from '@/components/ui';
 import { useAdmin } from './contexto';
 import { confirmarSalida } from '@/lib/cambios';
@@ -53,6 +54,8 @@ export function LayoutAdmin() {
         </button>
         <img src="/brand/faktia-horizontal-negativo.svg" alt="Faktia" className="h-6 w-auto" />
         <span className="text-xs font-semibold tracking-[0.12em] text-fk-blanco-roto/80 uppercase">Administración</span>
+        <div className="flex-1" />
+        <EntornoBadge />
       </header>
       {menuAbierto && <div className="fk-sobre-oscuro sticky top-14 z-30 bg-fk-fiordo px-3 pb-4 lg:hidden">{nav}</div>}
 
@@ -69,6 +72,7 @@ export function LayoutAdmin() {
           <div className="mx-auto flex min-h-12 w-full max-w-[var(--fk-ancho-contenido)] items-center gap-3 px-4 py-2 md:px-8 lg:min-h-16 lg:px-10">
             <div id={ID_BARRA_MIGAS} className="min-w-0 empty:hidden" />
             <div className="flex-1" />
+            <EntornoBadge className="hidden lg:block" />
             <BotonGuia className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-fk px-3 text-sm font-medium text-fk-gris-texto transition-colors hover:bg-fk-niebla hover:text-fk-fiordo" />
             <span className="hidden truncate text-sm text-fk-gris-texto sm:inline">{administrador?.nombre ?? administrador?.email}</span>
             <button

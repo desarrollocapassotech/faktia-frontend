@@ -28,6 +28,7 @@ import type { Certificado } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { useEstadoAsistente } from '@/lib/asistente';
 import { BotonGuia, Guias } from './Guias';
+import { EntornoBadge } from './EntornoBadge';
 import { AccionesModal, Aviso, Boton, Etiqueta, ID_BARRA_MIGAS, Modal } from '@/components/ui';
 
 /** `modulos`: el ítem se ve si la empresa tiene alguno de esos módulos habilitado. */
@@ -275,6 +276,8 @@ export function AppLayout() {
         </button>
         <img src="/brand/faktia-horizontal-negativo.svg" alt="Faktia" className="h-7 w-auto" />
         <div className="flex-1" />
+        {/* QA o Local: no es producción. */}
+        <EntornoBadge />
         <BotonGuia soloIcono className={claseBotonIcono} />
         <button type="button" onClick={() => void salir()} aria-label="Cerrar sesión" data-tooltip="Cerrar sesión" className={claseBotonIcono}>
           <LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} />
@@ -372,6 +375,7 @@ export function AppLayout() {
             <div className="flex-1" />
             {enPruebas && <AdvertenciaPendiente />}
             <div className="hidden shrink-0 items-center gap-1 lg:flex">
+              <EntornoBadge className="mr-2" />
               <BotonGuia className="inline-flex min-h-10 items-center gap-2 rounded-fk px-3 text-sm font-medium text-fk-gris-texto transition-colors hover:bg-fk-niebla hover:text-fk-fiordo" />
               <Link
                 to="/perfil"
