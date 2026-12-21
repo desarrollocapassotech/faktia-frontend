@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CircleCheck, FilePlus, HandCoins, Package, Receipt, ScrollText } from 'lucide-react';
+import { Banknote, CircleCheck, FilePlus, HandCoins, Package, Receipt, ScrollText } from 'lucide-react';
 import { EsqueletoTarjeta } from '@/components/Esqueletos';
 import { EncabezadoPagina } from '@/components/ui';
 import { useEmpresa } from '@/lib/modulos';
@@ -23,6 +23,7 @@ export function InicioPage() {
   const cerrar = () => setModal(null);
 
   const atajos: Atajo[] = [
+    ...(tiene('caja') ? [{ id: 'caja', titulo: 'Caja del día', icono: Banknote, ir: () => navigate('/caja') }] : []),
     ...(tiene('presupuestos') ? [{ id: 'presupuesto', titulo: 'Nuevo presupuesto', icono: FilePlus, ir: () => navigate('/presupuestos/nuevo') }] : []),
     ...(tiene('proyectos') ? [{ id: 'finalizar', titulo: `Finalizar ${etiquetaMin}`, icono: CircleCheck, ir: () => setModal('finalizar') }] : []),
     ...(tiene('proyectos') || (tiene('cuenta-corriente') && tiene('materiales')) ? [{ id: 'pago', titulo: 'Registrar pago', icono: HandCoins, ir: () => setModal('pago') }] : []),

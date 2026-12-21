@@ -11,19 +11,22 @@ export type Modulo =
   | 'materiales'
   | 'importaciones'
   | 'integraciones'
-  | 'webhooks';
+  | 'webhooks'
+  | 'caja';
 
 /**
  * Qué módulos tiene la empresa y cómo llama a sus proyectos ("Obra" / "Obras"). Mientras el perfil
  * no trae la lista (sesiones viejas), se asume todo habilitado: el backend igual rechaza lo que no.
  */
 export function useEmpresa() {
-  const { tenant } = useAuth();
+  const { tenant, usuario } = useAuth();
   const modulos = tenant?.modulos;
   const tiene = (m: Modulo) => !modulos || modulos.includes(m);
   const etiqueta = tenant?.etiquetaProyecto || 'Proyecto';
   const etiquetaPlural = tenant?.etiquetaProyectoPlural || 'Proyectos';
-  return { tiene, etiqueta, etiquetaPlural, etiquetaMin: etiqueta.toLowerCase(), etiquetaPluralMin: etiquetaPlural.toLowerCase() };
+  // El empleado (mostrador) solo usa la caja del día: el resto del menú y las pantallas no son para él.
+  const esEmpleado = usuario?.perfil === 'EMPLEADO';
+  return { tiene, esEmpleado, etiqueta, etiquetaPlural, etiquetaMin: etiqueta.toLowerCase(), etiquetaPluralMin: etiquetaPlural.toLowerCase() };
 }
 
 /** Nombre de cada módulo en pantalla, en el orden oficial del backend (shared/modulos). */
@@ -38,6 +41,7 @@ export const NOMBRES_MODULO: Record<Modulo, string> = {
   importaciones: 'Importaciones',
   integraciones: 'Integraciones y API',
   webhooks: 'Webhooks',
+  caja: 'Caja por turno',
 };
 
 /** Qué habilita cada módulo (para el panel de administración). */
@@ -52,6 +56,7 @@ export const DESCRIPCIONES_MODULO: Record<Modulo, string> = {
   importaciones: 'Facturación masiva desde Excel o CSV, con tarifas.',
   integraciones: 'API keys y API pública para sistemas externos.',
   webhooks: 'Avisos a sistemas externos cuando se emite un comprobante.',
+  caja: 'Ingresos y egresos por turno, cheques, resumen y usuarios de mostrador.',
 };
 
 export const MODULOS: Modulo[] = Object.keys(NOMBRES_MODULO) as Modulo[];

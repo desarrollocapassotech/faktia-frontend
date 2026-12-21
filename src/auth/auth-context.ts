@@ -6,6 +6,8 @@ export interface Usuario {
   nombre: string | null;
   /** false en los usuarios que creó una integración: entran por token de acceso y todavía no tienen contraseña. */
   tienePassword?: boolean;
+  /** EMPLEADO (mostrador): solo ve la caja del día. Sin perfil (sesiones viejas), administrador. */
+  perfil?: 'ADMINISTRADOR' | 'EMPLEADO';
 }
 
 export interface TenantSesion {

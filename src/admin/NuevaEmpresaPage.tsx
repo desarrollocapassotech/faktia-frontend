@@ -28,7 +28,7 @@ export function NuevaEmpresaPage() {
   const [nombre, setNombre] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTocado, setSlugTocado] = useState(false);
-  const [modulos, setModulos] = useState<Modulo[]>([...MODULOS]);
+  const [modulos, setModulos] = useState<Modulo[]>(MODULOS.filter((m) => m !== 'caja')); // la caja se prende solo para comercios con mostrador
   const [etiqueta, setEtiqueta] = useState('Proyecto');
   const [etiquetaPlural, setEtiquetaPlural] = useState('Proyectos');
   const [email, setEmail] = useState('');
