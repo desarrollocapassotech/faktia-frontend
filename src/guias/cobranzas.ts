@@ -110,6 +110,8 @@ export const GUIAS_COBRANZAS: GuiaPantalla[] = [
       { titulo: 'Hacer uno nuevo', texto: 'Tocá acá para empezar.', en: boton('Nuevo comprobante') },
       { titulo: 'Buscar por número', texto: 'Escribí el número que aparece en el papel.', en: campo('Número') },
       { titulo: 'Ver solo algunos', texto: 'Elegí un cliente, un tipo o unas fechas, y ves solo esos.', en: primero(campo('Cliente'), boton('Filtrar')) },
+      { titulo: 'Lo que vale ante ARCA', texto: 'En Estado, elegí Válidos ante ARCA y ves solo las facturas y notas autorizadas, sin recibos ni pruebas.', en: campo('Estado') },
+      { titulo: 'Para tu contador', texto: 'Baja un Excel con las facturas y notas válidas ante ARCA, con tu CUIT y el CAE. Usa los filtros que tengas puestos.', en: boton('Excel para el contador') },
       { titulo: 'La lista', texto: 'Tocá un renglón para abrirlo. Adentro tenés el PDF.', en: tabla },
     ],
   },

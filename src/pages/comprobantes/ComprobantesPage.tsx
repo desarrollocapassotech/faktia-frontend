@@ -316,7 +316,7 @@ export function ComprobantesPage() {
                 variante="secundario"
                 onClick={() => void bajarExcel()}
                 cargando={bajandoExcel}
-                title="Los comprobantes válidos ante ARCA (emitidos y anulados), con el CUIT emisor y el CAE, según los filtros de la lista"
+                data-tooltip="Las facturas y notas válidas ante ARCA, con el CUIT emisor y el CAE, según los filtros de la lista"
               >
                 <FileSpreadsheet className="h-4 w-4" strokeWidth={2} aria-hidden />
                 Excel para el contador
