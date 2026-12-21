@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Eye, FileMinus, FilePlus, FileText, Plus, RotateCw, type LucideIcon } from 'lucide-react';
+import { Eye, FileMinus, FilePlus, FileSpreadsheet, FileText, Plus, RotateCw, type LucideIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EsqueletoTabla, EsqueletoTexto, ZonaCargando } from '@/components/Esqueletos';
@@ -26,7 +26,7 @@ import {
 import { hayParaFiltrar } from '@/lib/filtros';
 import { dinero, esFactura, ESTADOS, fecha, numeroComprobante, tipoLargo } from '@/lib/formato';
 import { useOrdenColumna } from '@/lib/orden';
-import type { Cliente, Comprobante, ComprobanteResumen, FilaComprobantes, Paginado } from '@/lib/tipos';
+import type { Cliente, Comprobante, ComprobanteResumen, EstadoComprobante, FilaComprobantes, Paginado } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { EmitirModal, NotaModal, type ClaseNota } from './modalesComprobante';
 
@@ -44,6 +44,16 @@ const CLASES_FILTRO: Array<{ value: ClaseFiltro; label: string }> = [
   { value: 'NOTA_DEBITO', label: 'Nota de débito' },
   { value: 'RECIBO', label: 'Recibo' },
 ];
+
+/**
+ * Filtro por estado. ARCA: los válidos ante ARCA (con CAE en producción, emitidos o anulados; sin
+ * recibos ni pruebas). Una factura anulada sigue autorizada: la compensa su nota de crédito.
+ */
+type EstadoFiltro = EstadoComprobante | 'ARCA';
+const ESTADO_ARCA = { value: 'ARCA' as const, label: 'Válidos ante ARCA' };
+const ESTADOS_FILTRO: Array<{ value: EstadoComprobante; label: string }> = (
+  ['EMITIDO', 'ANULADO', 'BORRADOR', 'RECHAZADO', 'PENDIENTE_VERIFICACION', 'EMITIENDO'] as const
+).map((e) => ({ value: e, label: ESTADOS[e].texto }));
 
 const TIPOS_RECIBO = { RECIBO_COBRO: 'Recibo de cobro', RECIBO_PAGO: 'Recibo de pago' } as const;
 
@@ -86,7 +96,7 @@ type AccionFila = {
 type Accion ={ tipo: 'emitir'; id: string } | { tipo: 'nota'; clase: ClaseNota; comprobante: ComprobanteResumen };
 
 export function ComprobantesPage() {
-  const { pedir, verEnPestana } = useApi();
+  const { pedir, verEnPestana, descargar } = useApi();
   const navigate = useNavigate();
   const [pagina, setPagina] = useState(1);
   const [clase, setClase] = useState<ClaseFiltro | ''>('');
@@ -94,6 +104,7 @@ export function ComprobantesPage() {
   const [fechaDesde, setFechaDesde] = useState('');
   const [fechaHasta, setFechaHasta] = useState('');
   const [clienteId, setClienteId] = useState('');
+  const [estado, setEstado] = useState<EstadoFiltro | ''>('');
   const { orden, ordenColumna } = useOrdenColumna<OrdenComprobantes>(() => setPagina(1), {
     numero: 'numero',
     fecha: 'fecha',
@@ -167,6 +178,11 @@ export function ComprobantesPage() {
   const completos = todos.data && todos.data.items.length >= todos.data.total ? todos.data.items : null;
   const opcionesClase = completos ? CLASES_FILTRO.filter((c) => filtraAlgo(completos, (f) => claseDe(f) === c.value)) : CLASES_FILTRO;
 
+  const esFiscal = (f: FilaComprobantes) => f.clase === 'comprobante' && f.ambiente === 'PRODUCCION' && Boolean(f.cae) && (f.estado === 'EMITIDO' || f.estado === 'ANULADO');
+  const opcionesEstado = completos
+    ? [...(filtraAlgo(completos, esFiscal) ? [ESTADO_ARCA] : []), ...ESTADOS_FILTRO.filter((e) => filtraAlgo(completos, (f) => f.estado === e.value))]
+    : [ESTADO_ARCA, ...ESTADOS_FILTRO];
+
   const opcionesClientes = useMemo(
     () =>
       (clientes.data ?? [])
@@ -176,7 +192,7 @@ export function ComprobantesPage() {
     [clientes.data, completos],
   );
 
-  // Mismo orden que los campos: tipo, número, cliente, desde, hasta.
+  // Mismo orden que los campos: tipo, estado, número, cliente, desde, hasta.
   const filtrosAplicados: FiltroAplicado[] = [];
   if (clase) {
     filtrosAplicados.push({
@@ -184,6 +200,14 @@ export function ComprobantesPage() {
       titulo: 'Tipo',
       valor: CLASES_FILTRO.find((c) => c.value === clase)?.label ?? clase,
       quitar: () => (setClase(''), setPagina(1)),
+    });
+  }
+  if (estado) {
+    filtrosAplicados.push({
+      id: 'estado',
+      titulo: 'Estado',
+      valor: estado === 'ARCA' ? ESTADO_ARCA.label : ESTADOS[estado].texto,
+      quitar: () => (setEstado(''), setPagina(1)),
     });
   }
   if (numeroBuscado) {
@@ -216,6 +240,7 @@ export function ComprobantesPage() {
 
   function limpiarFiltros() {
     setClase('');
+    setEstado('');
     setNumero('');
     setNumeroBuscado('');
     setFechaDesde('');
@@ -224,6 +249,33 @@ export function ComprobantesPage() {
     setPagina(1);
   }
   const [errorAccion, setErrorAccion] = useState<unknown>(null);
+
+  /** Filtros del listado como query string (sin orden ni página): los usan el listado y el Excel. */
+  function paramsFiltros(): URLSearchParams {
+    const params = new URLSearchParams();
+    if (clase) params.set('clase', clase);
+    if (estado === 'ARCA') params.set('fiscales', 'true');
+    else if (estado) params.set('estado', estado);
+    if (numeroBuscado) params.set('numero', numeroBuscado);
+    if (fechaDesde) params.set('fechaDesde', fechaDesde);
+    if (fechaHasta) params.set('fechaHasta', fechaHasta);
+    if (clienteId) params.set('clienteId', clienteId);
+    return params;
+  }
+
+  const [bajandoExcel, setBajandoExcel] = useState(false);
+  /** Excel para el contador: solo lo autorizado por ARCA (emitidos y anulados), con los filtros de la lista. */
+  async function bajarExcel() {
+    setErrorAccion(null);
+    setBajandoExcel(true);
+    try {
+      await descargar(`/comprobantes/exportar?${paramsFiltros().toString()}`, 'comprobantes-arca.xlsx');
+    } catch (err) {
+      setErrorAccion(err);
+    } finally {
+      setBajandoExcel(false);
+    }
+  }
 
   async function verPdf(f: FilaComprobantes) {
     setErrorAccion(null);
@@ -235,14 +287,12 @@ export function ComprobantesPage() {
   }
 
   const { data, error, isFetching } = useQuery({
-    queryKey: ['comprobantes', { pagina, clase, numeroBuscado, fechaDesde, fechaHasta, clienteId, orden }],
+    queryKey: ['comprobantes', { pagina, clase, estado, numeroBuscado, fechaDesde, fechaHasta, clienteId, orden }],
     queryFn: () => {
-      const params = new URLSearchParams({ pagina: String(pagina), porPagina: String(POR_PAGINA), incluirRecibos: 'true' });
-      if (clase) params.set('clase', clase);
-      if (numeroBuscado) params.set('numero', numeroBuscado);
-      if (fechaDesde) params.set('fechaDesde', fechaDesde);
-      if (fechaHasta) params.set('fechaHasta', fechaHasta);
-      if (clienteId) params.set('clienteId', clienteId);
+      const params = paramsFiltros();
+      params.set('pagina', String(pagina));
+      params.set('porPagina', String(POR_PAGINA));
+      params.set('incluirRecibos', 'true');
       if (orden) {
         params.set('ordenarPor', orden.por);
         params.set('dir', orden.dir);
@@ -261,10 +311,21 @@ export function ComprobantesPage() {
         tituloEnBarra
         acciones={
           !sinComprobantes && (
-            <Boton onClick={() => navigate('/comprobantes/nuevo')}>
-              <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-              Nuevo comprobante
-            </Boton>
+            <div className="flex flex-wrap gap-2">
+              <Boton
+                variante="secundario"
+                onClick={() => void bajarExcel()}
+                cargando={bajandoExcel}
+                title="Los comprobantes válidos ante ARCA (emitidos y anulados), con el CUIT emisor y el CAE, según los filtros de la lista"
+              >
+                <FileSpreadsheet className="h-4 w-4" strokeWidth={2} aria-hidden />
+                Excel para el contador
+              </Boton>
+              <Boton onClick={() => navigate('/comprobantes/nuevo')}>
+                <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+                Nuevo comprobante
+              </Boton>
+            </div>
           )
         }
       />
@@ -272,9 +333,10 @@ export function ComprobantesPage() {
         {conFiltros && (
           <div className="mb-5 flex flex-wrap items-end gap-3">
             <FiltrosPlegables
-              activos={(clase ? 1 : 0) + (clienteId ? 1 : 0) + (fechaDesde ? 1 : 0) + (fechaHasta ? 1 : 0)}
+              activos={(clase ? 1 : 0) + (estado ? 1 : 0) + (clienteId ? 1 : 0) + (fechaDesde ? 1 : 0) + (fechaHasta ? 1 : 0)}
               onLimpiar={() => {
                 setClase('');
+                setEstado('');
                 setClienteId('');
                 setFechaDesde('');
                 setFechaHasta('');
@@ -306,6 +368,24 @@ export function ComprobantesPage() {
                     {opcionesClase.map((c) => (
                       <option key={c.value} value={c.value}>
                         {c.label}
+                      </option>
+                    ))}
+                  </Selector>
+                </Campo>
+              )}
+              {opcionesEstado.length > 0 && (
+                <Campo etiqueta="Estado" className="w-48">
+                  <Selector
+                    value={estado}
+                    onChange={(e) => {
+                      setEstado(e.target.value as EstadoFiltro | '');
+                      setPagina(1);
+                    }}
+                  >
+                    <option value="">Todos</option>
+                    {opcionesEstado.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
                       </option>
                     ))}
                   </Selector>
