@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  Banknote,
   FileText,
   HardHat,
   House,
@@ -38,6 +39,8 @@ function itemsNav(etiquetaPlural: string, conAsistente: boolean): ItemNav[] {
   return [
     // Lo de todos los días primero; lo administrativo después. Con asistente, la primera pantalla es el chat.
     conAsistente ? { a: '/', texto: 'Asistente', icono: Sparkles, fin: true } : { a: '/', texto: 'Inicio', icono: House, fin: true },
+    // Comercios con mostrador: la caja del día es lo primero.
+    { a: '/caja', texto: 'Caja', icono: Banknote, modulos: ['caja'] },
     // Primero el presupuesto: de ahí sale cada trabajo.
     { a: '/presupuestos', texto: 'Presupuestos', icono: FileText, modulos: ['presupuestos'] },
     { a: '/proyectos', texto: etiquetaPlural, icono: HardHat, modulos: ['proyectos'] },
@@ -45,7 +48,7 @@ function itemsNav(etiquetaPlural: string, conAsistente: boolean): ItemNav[] {
     { a: '/cuenta-corriente', texto: 'Cuenta corriente', icono: Wallet, modulos: ['cuenta-corriente'] },
     { a: '/comprobantes', texto: 'Comprobantes', icono: Receipt, modulos: ['comprobantes', 'recibos'] },
     { a: '/clientes', texto: 'Clientes', icono: Users },
-    { a: '/proveedores', texto: 'Proveedores', icono: Truck, modulos: ['materiales'] },
+    { a: '/proveedores', texto: 'Proveedores', icono: Truck, modulos: ['materiales', 'caja'] },
     // Secundario: va pegado al fondo del menú.
     { a: '/configuracion', texto: 'Configuración', icono: Settings, secundario: true },
   ];
@@ -82,7 +85,9 @@ function AvisoConfiguracionPendiente() {
   const location = useLocation();
   const yaEstaAhi = location.pathname.startsWith('/primeros-pasos') || location.search.includes('tab=certificados');
   // Solo para quien factura con ARCA: sin el módulo de comprobantes, el certificado no hace falta.
-  const factura = useEmpresa().tiene('comprobantes');
+  // El empleado de mostrador no configura nada: el aviso es para la oficina.
+  const { tiene, esEmpleado } = useEmpresa();
+  const factura = tiene('comprobantes') && !esEmpleado;
   const abierto = factura && recienIngresado && tenant?.ambienteArca !== 'PRODUCCION' && !yaEstaAhi;
 
   // Si el ingreso llevó directo a esa pantalla, el aviso ya no hace falta (ni más tarde, al salir de ahí).
@@ -216,15 +221,19 @@ export function AppLayout() {
   const nombreEmpresa = tenant?.nombre ?? 'Mi perfil';
   const enPerfil = location.pathname.startsWith('/perfil');
   const empresa = useEmpresa();
-  const asistente = useEstadoAsistente();
-  const NAV = itemsNav(empresa.etiquetaPlural, asistente.data?.disponible === true).filter((i) => !i.modulos || i.modulos.some((m) => empresa.tiene(m)));
+  const asistente = useEstadoAsistente(!empresa.esEmpleado);
+  // El empleado de mostrador solo tiene la caja del día (y su perfil).
+  const NAV = empresa.esEmpleado
+    ? itemsNav(empresa.etiquetaPlural, false).filter((i) => i.a === '/caja')
+    : itemsNav(empresa.etiquetaPlural, asistente.data?.disponible === true).filter((i) => !i.modulos || i.modulos.some((m) => empresa.tiene(m)));
+  const permitidaEmpleado = location.pathname === '/caja' || location.pathname.startsWith('/perfil');
   // El ambiente de pruebas de ARCA solo importa si la empresa factura.
   // Y solo donde se factura o se configura: en obras, presupuestos o cuenta corriente es ruido.
   const pantallaFiscal = ['/comprobantes', '/configuracion', '/primeros-pasos'].some((r) => location.pathname.startsWith(r));
   const enPruebas = tenant?.ambienteArca === 'HOMOLOGACION' && empresa.tiene('comprobantes') && pantallaFiscal;
   // Empresa recién registrada: en Configuración y en Primeros pasos ya está el formulario, ahí el aviso sobra.
   const enConfiguracion = location.pathname.startsWith('/configuracion') || location.pathname.startsWith('/primeros-pasos');
-  const faltanDatosFiscales = tenant?.datosFiscalesCompletos === false && !enConfiguracion;
+  const faltanDatosFiscales = tenant?.datosFiscalesCompletos === false && !enConfiguracion && !empresa.esEmpleado;
 
   function renderNav(enRiel: boolean) {
     return (
@@ -413,7 +422,7 @@ export function AppLayout() {
               </Aviso>
             </div>
           )}
-          <Outlet />
+          {empresa.esEmpleado && !permitidaEmpleado ? <Navigate to="/caja" replace /> : <Outlet />}
         </main>
       </div>
 

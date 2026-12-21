@@ -37,6 +37,12 @@ const REGLAS: Array<[RegExp, string[]]> = [
   [/contrasena/, ['Contraseña nueva', 'Contraseña']],
   [/email|correo/, ['Correo electrónico', 'Para']],
   [/cuit|dni|pasaporte|documento/, ['CUIT', 'Documento', 'Número']],
+  // Caja: datos del cheque y el proveedor de un pago.
+  [/banco/, ['Banco']],
+  [/numero del cheque/, ['Número del cheque']],
+  [/fecha de pago/, ['Fecha de pago']],
+  [/cartera/, ['Cheque de la cartera']],
+  [/proveedor/, ['Proveedor']],
   [/vigencia "hasta"|vigentehasta/, ['Vigente hasta']],
   [/vigentedesde/, ['Vigente desde']],
   [/periodo\.hasta|fechaserviciohasta/, ['Período hasta']],

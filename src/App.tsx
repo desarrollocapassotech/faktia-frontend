@@ -28,6 +28,9 @@ import { LoginPage } from './pages/LoginPage';
 import { PerfilPage } from './pages/PerfilPage';
 import { NuevoProyectoPage } from './pages/proyectos/NuevoProyectoPage';
 import { BibliotecaPage } from './pages/presupuestos/BibliotecaPage';
+import { CajaPage } from './pages/caja/CajaPage';
+import { ChequesPage } from './pages/caja/ChequesPage';
+import { ResumenCajaPage } from './pages/caja/ResumenCajaPage';
 import { ListadoPage } from './pages/materiales/ListadoPage';
 import { MaterialesPage } from './pages/materiales/MaterialesPage';
 import { ProveedorPage } from './pages/proveedores/ProveedorPage';
@@ -116,6 +119,9 @@ export default function App() {
         <Route path="cuenta-corriente" element={<CuentaCorrientePage />} />
         <Route path="cuenta-corriente/proveedores/:proveedorId" element={<CuentaProveedorPage />} />
         <Route path="cuenta-corriente/:clienteId" element={<CuentaClientePage />} />
+        <Route path="caja" element={<CajaPage />} />
+        <Route path="caja/resumen" element={<ResumenCajaPage />} />
+        <Route path="caja/cheques" element={<ChequesPage />} />
         <Route path="configuracion" element={<ConfiguracionPage />} />
         <Route path="perfil" element={<PerfilPage />} />
       </Route>

@@ -33,6 +33,8 @@ export interface UsuarioAdmin {
   email: string;
   nombre: string | null;
   activo: boolean;
+  /** EMPLEADO: solo la caja del día (mostrador). */
+  perfil: 'ADMINISTRADOR' | 'EMPLEADO';
   tienePassword: boolean;
   creadoPor: string;
   ultimoAcceso: string | null;

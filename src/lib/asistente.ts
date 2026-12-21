@@ -8,7 +8,7 @@ export const CLAVE_ESTADO = ['asistente', 'estado'];
 export type Atajo = { id: string; titulo: string; icono: LucideIcon; ir: () => void };
 
 /** Si el asistente está configurado en el servidor. Sin él, el Inicio muestra los botones grandes. */
-export function useEstadoAsistente() {
+export function useEstadoAsistente(habilitado = true) {
   const { pedir } = useApi();
-  return useQuery({ queryKey: CLAVE_ESTADO, queryFn: () => pedir<{ disponible: boolean; restantes: number }>('/asistente'), retry: false });
+  return useQuery({ queryKey: CLAVE_ESTADO, queryFn: () => pedir<{ disponible: boolean; restantes: number }>('/asistente'), retry: false, enabled: habilitado });
 }

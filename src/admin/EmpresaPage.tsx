@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { Blocks, History, KeyRound, LogOut, Plus, UserCheck, UserX, Users } from 'lucide-react';
+import { Blocks, History, KeyRound, LogOut, Plus, Store, UserCheck, UserCog, UserX, Users } from 'lucide-react';
 import { EsqueletoPagina } from '@/components/Esqueletos';
 import {
   AccionesModal,
@@ -16,6 +16,7 @@ import {
   Etiqueta,
   EtiquetaEstado,
   Modal,
+  Selector,
   Tarjeta,
   Vacio,
 } from '@/components/ui';
@@ -208,13 +209,16 @@ function UsuariosEmpresa({ empresa }: { empresa: EmpresaDetalle }) {
   const refrescar = () => void queryClient.invalidateQueries({ queryKey: ['admin', 'empresa', empresa.id] });
 
   const actualizar = useMutation({
-    mutationFn: ({ u, activo }: { u: UsuarioAdmin; activo: boolean }) => pedir<UsuarioAdmin>(`/empresas/${empresa.id}/usuarios/${u.id}`, 'PATCH', { activo }),
+    mutationFn: ({ u, cambios }: { u: UsuarioAdmin; cambios: { activo?: boolean; perfil?: UsuarioAdmin['perfil'] } }) =>
+      pedir<UsuarioAdmin>(`/empresas/${empresa.id}/usuarios/${u.id}`, 'PATCH', cambios),
     meta: { error: 'No se pudo cambiar el usuario.' },
-    onSuccess: (u) => {
+    onSuccess: (u, { cambios }) => {
       refrescar();
-      toast.exito(u.activo ? 'Usuario activado.' : 'Usuario desactivado.');
+      if (cambios.perfil) toast.exito(u.perfil === 'EMPLEADO' ? 'Ahora es empleado de mostrador.' : 'Ahora es administrador.');
+      else toast.exito(u.activo ? 'Usuario activado.' : 'Usuario desactivado.');
     },
   });
+  const usaCaja = empresa.modulos.includes('caja');
   const restablecer = useMutation({
     mutationFn: (u: UsuarioAdmin) => pedir<ConPassword>(`/empresas/${empresa.id}/usuarios/${u.id}/restablecer-password`, 'POST'),
     meta: { exito: 'Contraseña nueva generada.', error: 'No se pudo generar la contraseña.' },
@@ -235,7 +239,16 @@ function UsuariosEmpresa({ empresa }: { empresa: EmpresaDetalle }) {
         ? { titulo: `¿Desactivar a ${u.email}?`, mensaje: 'No va a poder entrar y se cierran sus sesiones abiertas. Se puede volver a activar.', accion: 'Desactivar', peligro: true }
         : { titulo: `¿Activar a ${u.email}?`, mensaje: 'Va a poder entrar con su contraseña.', accion: 'Activar' },
     );
-    if (ok) actualizar.mutate({ u, activo: !u.activo });
+    if (ok) actualizar.mutate({ u, cambios: { activo: !u.activo } });
+  }
+  async function cambiarPerfil(u: UsuarioAdmin) {
+    const aEmpleado = u.perfil !== 'EMPLEADO';
+    const ok = await confirmar(
+      aEmpleado
+        ? { titulo: `¿Pasar a ${u.email} a empleado?`, mensaje: 'Solo va a ver la caja del día y lo que cargue él. No entra a facturación, clientes ni configuración.', accion: 'Pasar a empleado' }
+        : { titulo: `¿Pasar a ${u.email} a administrador?`, mensaje: 'Va a ver y cambiar todo lo de la empresa.', accion: 'Pasar a administrador', peligro: true },
+    );
+    if (ok) actualizar.mutate({ u, cambios: { perfil: aEmpleado ? 'EMPLEADO' : 'ADMINISTRADOR' } });
   }
   async function pedirPassword(u: UsuarioAdmin) {
     const ok = await confirmar({
@@ -283,6 +296,11 @@ function UsuariosEmpresa({ empresa }: { empresa: EmpresaDetalle }) {
                   <td>
                     <span className="font-medium break-all">{u.email}</span>
                     {u.nombre && <span className="block text-xs text-fk-gris-texto">{u.nombre}</span>}
+                    {u.perfil === 'EMPLEADO' && (
+                      <Etiqueta tono="info" className="mt-1 flex w-fit">
+                        Empleado de mostrador
+                      </Etiqueta>
+                    )}
                   </td>
                   <td>
                     <EtiquetaEstado estado={ESTADOS_USUARIO[u.activo ? 'activo' : 'inactivo']} />
@@ -293,6 +311,13 @@ function UsuariosEmpresa({ empresa }: { empresa: EmpresaDetalle }) {
                     <div className="flex gap-1">
                       <BotonIcono etiqueta="Generar contraseña nueva" icono={KeyRound} onClick={() => void pedirPassword(u)} disabled={!u.activo} />
                       <BotonIcono etiqueta="Cerrar sus sesiones" icono={LogOut} onClick={() => void cerrarSesiones(u)} disabled={!u.activo} />
+                      {(usaCaja || u.perfil === 'EMPLEADO') && (
+                        <BotonIcono
+                          etiqueta={u.perfil === 'EMPLEADO' ? 'Pasar a administrador' : 'Pasar a empleado de mostrador'}
+                          icono={u.perfil === 'EMPLEADO' ? UserCog : Store}
+                          onClick={() => void cambiarPerfil(u)}
+                        />
+                      )}
                       <BotonIcono etiqueta={u.activo ? 'Desactivar' : 'Activar'} icono={u.activo ? UserX : UserCheck} peligro={u.activo} onClick={() => void cambiarActivo(u)} />
                     </div>
                   </td>
@@ -305,6 +330,7 @@ function UsuariosEmpresa({ empresa }: { empresa: EmpresaDetalle }) {
       {alta && (
         <AltaUsuarioModal
           empresaId={empresa.id}
+          conPerfiles={usaCaja}
           onCerrar={() => setAlta(false)}
           onCreado={(email, pass) => {
             setAlta(false);
@@ -318,16 +344,28 @@ function UsuariosEmpresa({ empresa }: { empresa: EmpresaDetalle }) {
   );
 }
 
-function AltaUsuarioModal({ empresaId, onCerrar, onCreado }: { empresaId: string; onCerrar: () => void; onCreado: (email: string, password: string) => void }) {
+function AltaUsuarioModal({
+  empresaId,
+  conPerfiles,
+  onCerrar,
+  onCreado,
+}: {
+  empresaId: string;
+  /** Con la caja habilitada se elige si es de la oficina o del mostrador. */
+  conPerfiles: boolean;
+  onCerrar: () => void;
+  onCreado: (email: string, password: string) => void;
+}) {
   const { pedir } = useApiAdmin();
   const [email, setEmail] = useState('');
   const [nombre, setNombre] = useState('');
+  const [perfil, setPerfil] = useState<UsuarioAdmin['perfil']>('ADMINISTRADOR');
   const crear = useMutation({
-    mutationFn: () => pedir<ConPassword>(`/empresas/${empresaId}/usuarios`, 'POST', { email: email.trim(), nombre: nombre.trim() || undefined }),
+    mutationFn: () => pedir<ConPassword>(`/empresas/${empresaId}/usuarios`, 'POST', { email: email.trim(), nombre: nombre.trim() || undefined, perfil }),
     meta: { exito: 'Usuario creado.', error: 'No se pudo crear el usuario.' },
     onSuccess: (r) => onCreado(r.usuario?.email ?? email.trim(), r.password),
   });
-  useCambiosSinGuardar([email, nombre], crear);
+  useCambiosSinGuardar([email, nombre, perfil], crear);
   return (
     <Modal abierto titulo="Agregar usuario" onCerrar={onCerrar}>
       <form
@@ -343,6 +381,14 @@ function AltaUsuarioModal({ empresaId, onCerrar, onCreado }: { empresaId: string
         <Campo etiqueta="Nombre" ayuda="Opcional.">
           <Entrada value={nombre} onChange={(ev) => setNombre(ev.target.value)} maxLength={120} />
         </Campo>
+        {conPerfiles && (
+          <Campo etiqueta="Perfil" ayuda={perfil === 'EMPLEADO' ? 'Solo ve la caja del día y lo que carga él.' : undefined}>
+            <Selector value={perfil} onChange={(ev) => setPerfil(ev.target.value as UsuarioAdmin['perfil'])}>
+              <option value="ADMINISTRADOR">Administrador (oficina)</option>
+              <option value="EMPLEADO">Empleado (mostrador)</option>
+            </Selector>
+          </Campo>
+        )}
         <p className="text-sm text-fk-gris-texto">Se genera una contraseña temporal que se muestra una sola vez.</p>
         <AlertaError error={crear.error} />
         <AccionesModal>
