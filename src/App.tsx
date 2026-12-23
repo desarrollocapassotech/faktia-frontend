@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Route, Routes, useParams } from 'react-router-dom';
 import { RequireAuth } from './auth/RequireAuth';
 import { ConsultasAsistentePage } from './admin/ConsultasAsistentePage';
+import { UsoAsistentePage } from './admin/UsoAsistentePage';
 import { EmpresaPage } from './admin/EmpresaPage';
 import { OlvidePasswordPage, RestablecerPasswordPage } from './pages/RecuperarPasswordPage';
 import { EmpresasPage } from './admin/EmpresasPage';
@@ -71,6 +72,7 @@ export default function App() {
           <Route path="empresas/nueva" element={<NuevaEmpresaPage />} />
           <Route path="empresas/:id" element={<EmpresaPage />} />
           <Route path="consultas" element={<ConsultasAsistentePage />} />
+          <Route path="uso" element={<UsoAsistentePage />} />
           <Route path="*" element={<Navigate to="empresas" replace />} />
         </Route>
       </Route>

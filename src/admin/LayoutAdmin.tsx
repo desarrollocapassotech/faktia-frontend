@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Building2, LogOut, Menu, MessagesSquare, X } from 'lucide-react';
+import { Building2, ChartColumn, LogOut, Menu, MessagesSquare, X } from 'lucide-react';
 import { BotonGuia, Guias } from '@/components/Guias';
 import { EntornoBadge } from '@/components/EntornoBadge';
 import { Cargando, ID_BARRA_MIGAS } from '@/components/ui';
@@ -10,6 +10,7 @@ import { confirmarSalida } from '@/lib/cambios';
 const NAV = [
   { a: '/admin/empresas', texto: 'Empresas', icono: Building2 },
   { a: '/admin/consultas', texto: 'Consultas', icono: MessagesSquare },
+  { a: '/admin/uso', texto: 'Uso del asistente', icono: ChartColumn },
 ];
 
 const claseItem = 'relative flex min-h-11 items-center gap-3 rounded-fk px-3 text-[15px] transition-colors';

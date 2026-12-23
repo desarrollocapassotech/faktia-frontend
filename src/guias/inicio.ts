@@ -63,6 +63,21 @@ export const GUIAS_ADMIN: GuiaPantalla[] = [
     ],
   },
   {
+    id: 'admin-uso',
+    ruta: '/admin/uso',
+    pasos: () => [
+      { titulo: 'Uso del asistente', texto: 'Cuánto se usó el asistente este mes, quién lo usa y para qué.' },
+      {
+        titulo: 'El gasto en Claude',
+        texto: 'Claude contesta mejor pero cuesta. Cuando lo gastado llega al tope del mes, contesta Gemini, que es gratis, hasta el mes que viene.',
+        en: tarjeta('Gasto en Claude este mes'),
+      },
+      { titulo: 'Día por día', texto: 'Cuántas preguntas hubo cada día y quién las contestó.', en: tarjeta('Día por día') },
+      { titulo: 'Por empresa', texto: 'Quién lo usa más y cuánto costó lo de cada una.', en: tarjeta('Por empresa') },
+      { titulo: 'Qué preguntan', texto: 'Los temas más consultados: sirve para ver qué les cuesta.', en: tarjeta('Qué preguntan') },
+    ],
+  },
+  {
     id: 'admin-empresa-nueva',
     ruta: '/admin/empresas/nueva',
     pasos: () => [
