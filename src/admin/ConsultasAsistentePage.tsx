@@ -14,6 +14,9 @@ interface Consulta {
   herramienta: string | null;
   tema: string | null;
   error: boolean;
+  /** Quién contestó (null en las consultas de antes de guardarlo) y cuánto costó, en dólares. */
+  proveedor: 'claude' | 'gemini' | null;
+  costoUsd: string | null;
   createdAt: string;
 }
 
@@ -70,6 +73,11 @@ export function ConsultasAsistentePage() {
                   <span className="font-semibold text-fk-fiordo">{c.empresa}</span>
                   <span className="tabular-nums">{fechaHora(c.createdAt)}</span>
                   {c.error ? <Etiqueta tono="error">Falló</Etiqueta> : c.herramienta && <Etiqueta>{c.herramienta.replaceAll('_', ' ')}</Etiqueta>}
+                  {c.proveedor && (
+                    <span className="text-xs">
+                      {c.proveedor === 'claude' ? `Claude · US$ ${Number(c.costoUsd ?? 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}` : 'Gemini · gratis'}
+                    </span>
+                  )}
                 </div>
                 <p className="font-medium break-words text-fk-grafito">{c.pregunta}</p>
                 <p className={`text-sm break-words whitespace-pre-wrap ${c.error ? 'text-fk-error-texto' : 'text-fk-gris-texto'}`}>{c.respuesta}</p>
