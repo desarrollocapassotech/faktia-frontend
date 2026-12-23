@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownLeft, ArrowUpRight, ChartColumn, Moon, Pencil, Sun, Trash2, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChartColumn, Moon, Pencil, Sun, SunMoon, Trash2, Wallet } from 'lucide-react';
 import { EsqueletoIndicadores, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
 import { claseBoton } from '@/components/estilos';
-import { AlertaError, Boton, BotonIcono, Campo, ContenedorTabla, EncabezadoPagina, Entrada, Tarjeta, Vacio } from '@/components/ui';
+import { AlertaError, Boton, BotonIcono, ContenedorTabla, EncabezadoPagina, Entrada, Tarjeta, Vacio } from '@/components/ui';
 import { confirmar } from '@/lib/confirmar';
 import { dinero, fecha, hoy } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
@@ -18,6 +18,9 @@ const OPCIONES_TURNO = [
   { id: 'MANANA' as const, texto: 'Mañana', icono: Sun },
   { id: 'TARDE' as const, texto: 'Tarde', icono: Moon },
 ];
+/** La oficina mira el día entero o un turno. */
+type Vista = Turno | 'DIA';
+const OPCIONES_VISTA = [{ id: 'DIA' as const, texto: 'Todo el día', icono: SunMoon }, ...OPCIONES_TURNO];
 
 /**
  * La caja del día: lo que entra y sale en cada turno. El mostrador (perfil empleado) carga y ve solo
@@ -28,13 +31,20 @@ export function CajaPage() {
   const queryClient = useQueryClient();
   const { esEmpleado } = useEmpresa();
   const [dia, setDia] = useState(hoy());
-  const [turno, setTurno] = useState<Turno>(turnoActual());
+  const [vistaElegida, setVista] = useState<Vista>('DIA');
   const [modal, setModal] = useState<{ tipo: TipoMovimiento; movimiento?: MovimientoCaja } | null>(null);
 
   const { data, error } = useQuery({
     queryKey: ['caja', 'dia', esEmpleado ? 'hoy' : dia],
     queryFn: () => pedir<DiaCaja>(esEmpleado ? '/caja/dia' : `/caja/dia?fecha=${dia}`),
+    // El mostrador no elige el turno: se refresca cada minuto para pasar solo a la tarde.
+    refetchInterval: esEmpleado ? 60_000 : false,
   });
+  // El empleado siempre está en el turno de la hora; la oficina mira el día entero o elige un turno.
+  const vista: Vista = esEmpleado ? (data?.turnoActual ?? turnoActual()) : vistaElegida;
+  const diaEntero = vista === 'DIA';
+  // Lo que se carga mirando el día entero arranca en el turno de la hora (se puede cambiar en el modal).
+  const turno: Turno = vista === 'DIA' ? turnoActual() : vista;
   const eliminar = useMutation({
     meta: { exito: 'Movimiento borrado.', error: 'No se pudo borrar el movimiento.' },
     mutationFn: (id: string) => pedir(`/caja/movimientos/${id}`, 'DELETE'),
@@ -51,15 +61,28 @@ export function CajaPage() {
     if (ok) eliminar.mutate(m.id);
   }
 
-  const totales = data?.turnos[turno];
-  const movimientos = data?.movimientos.filter((m) => m.turno === turno) ?? [];
+  // El mostrador no recibe totales: ve solo la lista de lo que cargó.
+  const totales = diaEntero ? data?.total : data?.turnos?.[turno];
+  const movimientos = data?.movimientos.filter((m) => diaEntero || m.turno === turno) ?? [];
   const esHoy = data ? data.fecha === data.hoy : true;
   const nombreTurno = TEXTO_TURNO[turno].toLowerCase();
+  const enQue = diaEntero ? 'en el día' : `a la ${nombreTurno}`;
 
   return (
     <div className="space-y-6">
       <EncabezadoPagina
         titulo={esHoy ? 'Caja del día' : `Caja del ${fecha(dia)}`}
+        junto={
+          esEmpleado ? (
+            <TurnoAutomatico turno={turno} />
+          ) : (
+            // La oficina elige turno y día ahí mismo, al lado del título.
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+              <ElegirUno etiqueta="Turno" opciones={OPCIONES_VISTA} valor={vista} onCambiar={setVista} className="max-sm:w-full" />
+              <Entrada type="date" aria-label="Día" value={dia} max={hoy()} onChange={(e) => e.target.value && setDia(e.target.value)} className="w-full sm:w-44" />
+            </div>
+          )
+        }
         acciones={
           !esEmpleado && (
             <>
@@ -76,31 +99,30 @@ export function CajaPage() {
         }
       />
 
-      <div className="flex flex-wrap items-end gap-4">
-        <ElegirUno etiqueta="Turno" opciones={OPCIONES_TURNO} valor={turno} onCambiar={setTurno} className="max-sm:w-full" />
-        {!esEmpleado && (
-          <Campo etiqueta="Día" className="w-full sm:w-48">
-            <Entrada type="date" value={dia} max={hoy()} onChange={(e) => e.target.value && setDia(e.target.value)} />
-          </Campo>
-        )}
-      </div>
-
       {error ? (
         <AlertaError error={error} />
-      ) : !data || !totales ? (
+      ) : !data ? (
         <>
-          <EsqueletoIndicadores cantidad={3} className="sm:grid-cols-3" />
+          {!esEmpleado && <EsqueletoIndicadores cantidad={3} className="sm:grid-cols-3" />}
           <EsqueletoTarjeta>
             <EsqueletoTabla columnas={4} numericas={[2]} />
           </EsqueletoTarjeta>
         </>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Indicador titulo="Entró" valor={dinero(totales.ingresos)} ayuda={`En el turno ${nombreTurno}.`} />
-            <Indicador titulo="Salió" valor={dinero(totales.egresos)} ayuda={`En el turno ${nombreTurno}.`} />
-            <Indicador titulo="Queda" valor={dinero(totales.saldo)} alerta={Number(totales.saldo) < 0} ayuda={`En efectivo: ${dinero(totales.porMedio.EFECTIVO)}.`} />
-          </div>
+          {/* Lo del turno, con el total del día debajo (una sola fila de números, sin repetirlos más abajo). */}
+          {totales && data.total && (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Indicador titulo={`Entró ${enQue}`} valor={dinero(totales.ingresos)} ayuda={diaEntero ? undefined : `En todo el día: ${dinero(data.total.ingresos)}.`} />
+              <Indicador titulo={`Salió ${enQue}`} valor={dinero(totales.egresos)} ayuda={diaEntero ? undefined : `En todo el día: ${dinero(data.total.egresos)}.`} />
+              <Indicador
+                titulo="Queda"
+                valor={dinero(totales.saldo)}
+                alerta={Number(totales.saldo) < 0}
+                ayuda={`En efectivo: ${dinero(totales.porMedio.EFECTIVO)}.${diaEntero ? '' : ` En todo el día: ${dinero(data.total.saldo)}.`}`}
+              />
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <Boton className="min-h-14 text-base" onClick={() => setModal({ tipo: 'INGRESO' })}>
@@ -113,26 +135,27 @@ export function CajaPage() {
             </Boton>
           </div>
 
-          <Tarjeta titulo={`Turno ${nombreTurno}`}>
+          <Tarjeta titulo={diaEntero ? 'Todo el día' : `Turno ${nombreTurno}`}>
             {movimientos.length === 0 ? (
-              <Vacio>{data.soloLoMio ? 'Todavía no cargaste nada en este turno.' : 'No hay nada cargado en este turno.'}</Vacio>
+              <Vacio>{data.soloLoMio ? 'Todavía no cargaste nada en este turno.' : diaEntero ? 'No hay nada cargado en el día.' : 'No hay nada cargado en este turno.'}</Vacio>
             ) : (
               <ContenedorTabla>
                 <table className="fk-tabla">
                   <thead>
                     <tr>
-                      <th data-movil="titulo">Qué</th>
-                      <th data-movil="detalle">Cómo</th>
+                      <th data-movil="titulo">Detalle</th>
+                      <th data-movil="detalle">Medio de pago</th>
                       <th className="fk-num" data-movil="monto">
                         Importe
                       </th>
+                      {diaEntero && <th>Turno</th>}
                       {!data.soloLoMio && <th data-movil="meta">Cargó</th>}
                       <th className="text-right">Acciones</th>
                     </tr>
                   </thead>
                   <tbody>
                     {movimientos.map((m) => (
-                      <Fila key={m.id} m={m} conQuien={!data.soloLoMio} borrando={eliminar.isPending && eliminar.variables === m.id} onEditar={() => setModal({ tipo: m.tipo, movimiento: m })} onBorrar={() => void borrar(m)} />
+                      <Fila key={m.id} m={m} conTurno={diaEntero} conQuien={!data.soloLoMio} borrando={eliminar.isPending && eliminar.variables === m.id} onEditar={() => setModal({ tipo: m.tipo, movimiento: m })} onBorrar={() => void borrar(m)} />
                     ))}
                   </tbody>
                 </table>
@@ -140,14 +163,6 @@ export function CajaPage() {
             )}
           </Tarjeta>
 
-          <Tarjeta titulo={data.soloLoMio ? 'Lo tuyo de hoy' : 'Todo el día'}>
-            <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
-              <Dato titulo="Entró" valor={dinero(data.total.ingresos)} />
-              <Dato titulo="Salió" valor={dinero(data.total.egresos)} />
-              <Dato titulo="Queda" valor={dinero(data.total.saldo)} />
-              <Dato titulo="En efectivo" valor={dinero(data.total.porMedio.EFECTIVO)} />
-            </dl>
-          </Tarjeta>
         </>
       )}
 
@@ -156,27 +171,35 @@ export function CajaPage() {
   );
 }
 
-function Dato({ titulo, valor }: { titulo: string; valor: string }) {
+/** El turno del mostrador: no se elige, sale de la hora. */
+function TurnoAutomatico({ turno }: { turno: Turno }) {
+  const opcion = OPCIONES_TURNO.find((o) => o.id === turno)!;
   return (
-    <div>
-      <dt className="fk-etiqueta">{titulo}</dt>
-      <dd className="mt-1 text-base font-semibold text-fk-fiordo tabular-nums">{valor}</dd>
-    </div>
+    <span className="inline-flex items-center gap-1.5 rounded-fk-badge border border-fk-borde bg-fk-blanco px-3 py-1 text-sm">
+      <opcion.icono className="h-4 w-4 text-fk-gris-texto" strokeWidth={1.75} aria-hidden />
+      <span className="font-semibold text-fk-fiordo">Turno {opcion.texto.toLowerCase()}</span>
+      <span className="text-fk-gris-texto">· según la hora</span>
+    </span>
   );
 }
 
-function Fila({ m, conQuien, borrando, onEditar, onBorrar }: { m: MovimientoCaja; conQuien: boolean; borrando: boolean; onEditar: () => void; onBorrar: () => void }) {
+function Fila({ m, conTurno, conQuien, borrando, onEditar, onBorrar }: { m: MovimientoCaja; conTurno: boolean; conQuien: boolean; borrando: boolean; onEditar: () => void; onBorrar: () => void }) {
   const categoria = CATEGORIAS[m.categoria];
   const egreso = m.tipo === 'EGRESO';
-  const detalle = [m.proveedor?.nombre, m.concepto].filter(Boolean).join(' · ');
+  const detalle = [m.proveedor?.nombre, m.cliente?.nombre, m.concepto].filter(Boolean).join(' · ');
   return (
     <tr>
+      {/* Primero el detalle (lo que se busca con la vista); al lado, chiquita, la categoría. */}
       <td>
-        <span className="inline-flex items-center gap-2 font-medium">
-          <categoria.icono className="h-4 w-4 shrink-0 text-fk-gris-texto" strokeWidth={1.75} aria-hidden />
-          {categoria.texto}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span className="font-medium">{detalle || categoria.texto}</span>
+          {detalle && (
+            <span className="inline-flex items-center gap-1 text-xs text-fk-gris-texto">
+              <categoria.icono className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
+              {categoria.texto}
+            </span>
+          )}
         </span>
-        {detalle && <span className="block text-xs text-fk-gris-texto">{detalle}</span>}
       </td>
       <td>
         {MEDIOS[m.medio]}
@@ -187,8 +210,9 @@ function Fila({ m, conQuien, borrando, onEditar, onBorrar }: { m: MovimientoCaja
         )}
       </td>
       <td className={`fk-num font-medium whitespace-nowrap ${egreso ? 'text-fk-error-texto' : ''}`}>{egreso ? `-${dinero(m.importe)}` : dinero(m.importe)}</td>
+      {conTurno && <td className="text-sm text-fk-gris-texto">{TEXTO_TURNO[m.turno]}</td>}
       {conQuien && <td className="text-sm text-fk-gris-texto">{m.creadoPor?.nombre ?? '—'}</td>}
-      <td className="py-1">
+      <td>
         {m.puedeEditar && (
           <div className="flex justify-end gap-1">
             <BotonIcono etiqueta="Editar" icono={Pencil} onClick={onEditar} />

@@ -18,11 +18,14 @@ export function ClienteDetallePage() {
   const { id = '' } = useParams();
   const { pedir } = useApi();
   const navigate = useNavigate();
+  // El mostrador ve y corrige los datos; lo de la oficina (cuenta corriente, comprobantes, trabajos) no.
+  const { esEmpleado } = useEmpresa();
 
   const { data: c, error } = useQuery({ queryKey: ['cliente', id], queryFn: () => pedir<Cliente>(`/clientes/${id}`) });
   const comprobantes = useQuery({
     queryKey: ['comprobantes', { clienteId: id, ultimos: ULTIMOS }],
     queryFn: () => pedir<Paginado<FilaComprobantes>>(`/comprobantes?clienteId=${encodeURIComponent(id)}&porPagina=${ULTIMOS}&incluirRecibos=true`),
+    enabled: !esEmpleado,
   });
 
   if (error) return <AlertaError error={error} />;
@@ -51,10 +54,12 @@ export function ClienteDetallePage() {
         titulo="Datos"
         acciones={
           <div className="flex flex-wrap gap-2">
-            <Boton variante="terciario" onClick={() => navigate(`/cuenta-corriente/${c.id}`)}>
-              <Wallet className="h-4 w-4" strokeWidth={2} aria-hidden />
-              Cuenta corriente
-            </Boton>
+            {!esEmpleado && (
+              <Boton variante="terciario" onClick={() => navigate(`/cuenta-corriente/${c.id}`)}>
+                <Wallet className="h-4 w-4" strokeWidth={2} aria-hidden />
+                Cuenta corriente
+              </Boton>
+            )}
             <Boton variante="terciario" onClick={() => navigate(`/clientes/${c.id}/editar`)}>
               <Pencil className="h-4 w-4" strokeWidth={2} aria-hidden />
               Editar
@@ -74,77 +79,81 @@ export function ClienteDetallePage() {
         </dl>
       </Tarjeta>
 
-      <ObrasYPresupuestos clienteId={c.id} />
+      {!esEmpleado && (
+        <>
+        <ObrasYPresupuestos clienteId={c.id} />
 
-      <Tarjeta
-        titulo="Últimos comprobantes"
-        acciones={
-          comprobantes.data?.items.length !== 0 && (
-            <Boton onClick={() => navigate('/comprobantes/nuevo')}>
-              <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-              Nuevo comprobante
-            </Boton>
-          )
-        }
-      >
-        {comprobantes.error ? (
-          <AlertaError error={comprobantes.error} />
-        ) : !comprobantes.data ? (
-          <EsqueletoTabla columnas={5} numericas={[1, 3]} filas={4} />
-        ) : comprobantes.data.items.length === 0 ? (
-          <Vacio accion={<Boton onClick={() => navigate('/comprobantes/nuevo')}>Nuevo comprobante</Boton>}>Todavía no hay comprobantes para este cliente.</Vacio>
-        ) : (
-          <>
-            <ContenedorTabla>
-              <table className="fk-tabla">
-                <thead>
-                  <tr>
-                    <th>Comprobante</th>
-                    <th className="fk-num" data-movil="linea">
-                      Número
-                    </th>
-                    <th data-movil="meta">Fecha</th>
-                    <th className="fk-num">Total</th>
-                    <th>Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {comprobantes.data.items.map((f) => (
-                    <tr key={f.id}>
-                      <td className="whitespace-nowrap">
-                        <Link
-                          to={f.clase === 'recibo' ? `/comprobantes/recibos/${f.id}` : `/comprobantes/${f.id}`}
-                          className="font-medium text-fk-fiordo underline-offset-2 hover:underline"
-                        >
-                          {f.clase === 'recibo' ? TIPOS_RECIBO[f.tipo] : tipoLargo(f.tipo)}
-                        </Link>
-                      </td>
-                      <td className="fk-num">{f.clase === 'recibo' ? (f.numeroTexto ?? '—') : numeroComprobante(f.puntoVenta.numero, f.numero)}</td>
-                      <td className="whitespace-nowrap tabular-nums">{fecha(f.fechaEmision)}</td>
-                      <td className="fk-num">{dinero(f.importeTotal, f.moneda)}</td>
-                      <td className="whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5">
-                          <EtiquetaEstado estado={ESTADOS[f.estado]} />
-                          <EtiquetaPrueba ambiente={f.ambiente ?? ''} soloIcono />
-                        </span>
-                      </td>
+        <Tarjeta
+          titulo="Últimos comprobantes"
+          acciones={
+            comprobantes.data?.items.length !== 0 && (
+              <Boton onClick={() => navigate('/comprobantes/nuevo')}>
+                <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+                Nuevo comprobante
+              </Boton>
+            )
+          }
+        >
+          {comprobantes.error ? (
+            <AlertaError error={comprobantes.error} />
+          ) : !comprobantes.data ? (
+            <EsqueletoTabla columnas={5} numericas={[1, 3]} filas={4} />
+          ) : comprobantes.data.items.length === 0 ? (
+            <Vacio accion={<Boton onClick={() => navigate('/comprobantes/nuevo')}>Nuevo comprobante</Boton>}>Todavía no hay comprobantes para este cliente.</Vacio>
+          ) : (
+            <>
+              <ContenedorTabla>
+                <table className="fk-tabla">
+                  <thead>
+                    <tr>
+                      <th>Comprobante</th>
+                      <th className="fk-num" data-movil="linea">
+                        Número
+                      </th>
+                      <th data-movil="meta">Fecha</th>
+                      <th className="fk-num">Total</th>
+                      <th>Estado</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ContenedorTabla>
-            {comprobantes.data.total > ULTIMOS && (
-              <p className="mt-4 text-sm text-fk-gris-texto">
-                Se muestran los {ULTIMOS} más recientes de {comprobantes.data.total}. Para ver todos, filtrá por este cliente en{' '}
-                <Link to="/comprobantes" className="font-medium text-fk-fiordo underline underline-offset-2">
-                  Comprobantes
-                </Link>
-                .
-              </p>
-            )}
-          </>
-        )}
-      </Tarjeta>
+                  </thead>
+                  <tbody>
+                    {comprobantes.data.items.map((f) => (
+                      <tr key={f.id}>
+                        <td className="whitespace-nowrap">
+                          <Link
+                            to={f.clase === 'recibo' ? `/comprobantes/recibos/${f.id}` : `/comprobantes/${f.id}`}
+                            className="font-medium text-fk-fiordo underline-offset-2 hover:underline"
+                          >
+                            {f.clase === 'recibo' ? TIPOS_RECIBO[f.tipo] : tipoLargo(f.tipo)}
+                          </Link>
+                        </td>
+                        <td className="fk-num">{f.clase === 'recibo' ? (f.numeroTexto ?? '—') : numeroComprobante(f.puntoVenta.numero, f.numero)}</td>
+                        <td className="whitespace-nowrap tabular-nums">{fecha(f.fechaEmision)}</td>
+                        <td className="fk-num">{dinero(f.importeTotal, f.moneda)}</td>
+                        <td className="whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5">
+                            <EtiquetaEstado estado={ESTADOS[f.estado]} />
+                            <EtiquetaPrueba ambiente={f.ambiente ?? ''} soloIcono />
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ContenedorTabla>
+              {comprobantes.data.total > ULTIMOS && (
+                <p className="mt-4 text-sm text-fk-gris-texto">
+                  Se muestran los {ULTIMOS} más recientes de {comprobantes.data.total}. Para ver todos, filtrá por este cliente en{' '}
+                  <Link to="/comprobantes" className="font-medium text-fk-fiordo underline underline-offset-2">
+                    Comprobantes
+                  </Link>
+                  .
+                </p>
+              )}
+            </>
+          )}
+        </Tarjeta>
+        </>
+      )}
     </div>
   );
 }

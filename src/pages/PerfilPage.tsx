@@ -2,14 +2,16 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/auth/auth-context';
-import { AlertaError, Aviso, Boton, Campo, EncabezadoPagina, Entrada, EntradaPassword, Tarjeta } from '@/components/ui';
+import { KeyRound } from 'lucide-react';
+import { AlertaError, Aviso, Boton, BotonCancelar, Campo, EncabezadoPagina, Entrada, EntradaPassword, Tarjeta } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 
 export function PerfilPage() {
   return (
     <div className="space-y-8">
       <EncabezadoPagina titulo="Mi perfil" tituloEnBarra />
-      <div className="max-w-[var(--fk-ancho-formulario)] space-y-6">
+      {/* En pantallas anchas, lado a lado: los datos y la contraseña. */}
+      <div className="grid items-start gap-6 xl:grid-cols-2">
         <DatosPersonales />
         <CambiarPassword />
       </div>
@@ -37,35 +39,37 @@ function DatosPersonales() {
   return (
     <Tarjeta titulo="Datos personales">
       <form onSubmit={enviar} className="space-y-5">
-        <Campo etiqueta="Nombre">
-          <Entrada
-            value={nombre}
-            onChange={(e) => {
-              setNombre(e.target.value);
-              setGuardado(false);
-            }}
-            maxLength={120}
-            autoComplete="name"
-            placeholder="Tu nombre y apellido"
-          />
-        </Campo>
-        <Campo etiqueta="Correo electrónico" ayuda="Con este correo electrónico entrás a Faktia. Por ahora no se puede cambiar.">
-          <Entrada value={usuario?.email ?? ''} disabled />
-        </Campo>
-        <Campo
-          etiqueta="Empresa"
-          ayuda={
-            <>
-              Los datos de la empresa se editan en{' '}
-              <Link to="/configuracion" className="font-semibold text-fk-fiordo underline underline-offset-2">
-                Configuración
-              </Link>
-              .
-            </>
-          }
-        >
-          <Entrada value={tenant?.nombre ?? ''} disabled />
-        </Campo>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Campo etiqueta="Nombre" className="sm:col-span-2">
+            <Entrada
+              value={nombre}
+              onChange={(e) => {
+                setNombre(e.target.value);
+                setGuardado(false);
+              }}
+              maxLength={120}
+              autoComplete="name"
+              placeholder="Tu nombre y apellido"
+            />
+          </Campo>
+          <Campo etiqueta="Correo electrónico" ayuda="Con este correo electrónico entrás a Faktia. Por ahora no se puede cambiar.">
+            <Entrada value={usuario?.email ?? ''} disabled />
+          </Campo>
+          <Campo
+            etiqueta="Empresa"
+            ayuda={
+              <>
+                Los datos de la empresa se editan en{' '}
+                <Link to="/configuracion" className="font-semibold text-fk-fiordo underline underline-offset-2">
+                  Configuración
+                </Link>
+                .
+              </>
+            }
+          >
+            <Entrada value={tenant?.nombre ?? ''} disabled />
+          </Campo>
+        </div>
         <AlertaError error={guardar.error} />
         {guardado && <Aviso tono="verde">Datos guardados.</Aviso>}
         <div className="flex justify-end">
@@ -86,6 +90,8 @@ function CambiarPassword() {
   const [nueva, setNueva] = useState('');
   const [repetida, setRepetida] = useState('');
   const [listo, setListo] = useState(false);
+  // Cerrado hasta que se pide: así no se completa sin querer (ni lo autocompleta el navegador).
+  const [abierto, setAbierto] = useState(false);
 
   const noCoinciden = repetida.length > 0 && nueva !== repetida;
 
@@ -97,6 +103,7 @@ function CambiarPassword() {
       setNueva('');
       setRepetida('');
       setListo(true);
+      setAbierto(false);
     },
   });
   useCambiosSinGuardar([actual, nueva, repetida], cambiar);
@@ -111,12 +118,43 @@ function CambiarPassword() {
     setListo(false);
   }
 
+  function cancelar() {
+    setActual('');
+    setNueva('');
+    setRepetida('');
+    cambiar.reset();
+    setAbierto(false);
+  }
+
+  const accion = tienePassword ? 'Cambiar contraseña' : 'Crear contraseña';
+  if (!abierto) {
+    return (
+      <Tarjeta titulo="Contraseña">
+        <div className="space-y-5">
+          <p className="text-fk-gris-texto">
+            {tienePassword ? 'Es la que usás para entrar a Faktia con tu correo electrónico.' : 'Entraste desde otro sistema. Creá una contraseña si querés entrar también con tu correo electrónico.'}
+          </p>
+          {listo && <Aviso tono="verde">Contraseña actualizada. Cerramos tus sesiones en otros dispositivos.</Aviso>}
+          <div className="flex justify-end">
+            <Boton
+              variante="terciario"
+              onClick={() => {
+                setListo(false);
+                setAbierto(true);
+              }}
+            >
+              <KeyRound className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              {accion}
+            </Boton>
+          </div>
+        </div>
+      </Tarjeta>
+    );
+  }
+
   return (
-    <Tarjeta titulo={tienePassword ? 'Cambiar contraseña' : 'Crear contraseña'}>
+    <Tarjeta titulo="Contraseña">
       <form onSubmit={enviar} className="space-y-5">
-        {!tienePassword && (
-          <Aviso tono="azul">Entraste desde otro sistema. Creá una contraseña si querés entrar también con tu correo electrónico.</Aviso>
-        )}
         {tienePassword && (
           <Campo etiqueta="Contraseña actual">
             <EntradaPassword
@@ -127,6 +165,7 @@ function CambiarPassword() {
               }}
               required
               autoComplete="current-password"
+              autoFocus
             />
           </Campo>
         )}
@@ -157,10 +196,10 @@ function CambiarPassword() {
           />
         </Campo>
         <AlertaError error={cambiar.error} />
-        {listo && <Aviso tono="verde">Contraseña actualizada. Cerramos tus sesiones en otros dispositivos.</Aviso>}
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          <BotonCancelar onClick={cancelar} disabled={cambiar.isPending} />
           <Boton type="submit" cargando={cambiar.isPending} disabled={noCoinciden}>
-            {tienePassword ? 'Cambiar contraseña' : 'Crear contraseña'}
+            {accion}
           </Boton>
         </div>
       </form>

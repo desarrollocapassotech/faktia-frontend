@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { AccionesModal, AlertaError, Aviso, Boton, BotonCancelar, Campo, Entrada, Modal, Selector } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { CONDICIONES_IVA, TIPOS_DOCUMENTO } from '@/lib/formato';
+import { useEmpresa } from '@/lib/modulos';
 import { cuitCompleto, useBuscarPadron } from '@/lib/padron';
 import type { Cliente, CondicionIva, Moneda, TipoDocumento } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -70,6 +71,8 @@ export function FormularioCliente({
 }) {
   const { pedir } = useApi();
   const queryClient = useQueryClient();
+  // El padrón de ARCA lo consulta la oficina.
+  const { esEmpleado } = useEmpresa();
   const [form, setForm] = useState(() => {
     const base = formInicial(cliente);
     if (cliente || !valoresIniciales) return base;
@@ -150,7 +153,7 @@ export function FormularioCliente({
                   required
                   maxLength={20}
                 />
-                {esCuit && (
+                {esCuit && !esEmpleado && (
                   <Boton
                     variante="terciario"
                     cargando={padron.isPending}

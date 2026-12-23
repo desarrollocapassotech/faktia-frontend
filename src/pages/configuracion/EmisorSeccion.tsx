@@ -6,6 +6,7 @@ import { EsqueletoSeccion } from '@/components/Esqueletos';
 import { AlertaError, Aviso, Ayuda, Boton, Campo, Entrada, Selector, Tarjeta } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { CONDICIONES_IVA, cuit, soloFecha } from '@/lib/formato';
+import { MODULOS_CON_DOCUMENTOS, useEmpresa } from '@/lib/modulos';
 import type { CampoArca, CondicionIva, Emisor } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 
@@ -23,11 +24,57 @@ interface DatosPadron {
 
 export function EmisorSeccion() {
   const { pedir } = useApi();
+  const { tiene } = useEmpresa();
+  // Sin nada que facture o arme documentos, los datos fiscales no se usan: queda solo el nombre.
+  const conDocumentos = MODULOS_CON_DOCUMENTOS.some(tiene);
   const { data, error } = useQuery({ queryKey: ['emisor'], queryFn: () => pedir<Emisor>('/configuracion/emisor') });
   if (error) return <AlertaError error={error} />;
-  if (!data) return <EsqueletoSeccion campos={10} />;
+  if (!data) return <EsqueletoSeccion campos={conDocumentos ? 10 : 1} />;
+  if (!conDocumentos) return <FormularioNombre key={data.nombreFantasia} emisor={data} />;
   // key: al recargar los datos del servidor, el formulario arranca de nuevo con los valores guardados.
   return <FormularioEmisor key={JSON.stringify(data)} emisor={data} />;
+}
+
+/** Solo el nombre con el que se conoce a la empresa: sale en la barra de arriba. */
+function FormularioNombre({ emisor }: { emisor: Emisor }) {
+  const { pedir } = useApi();
+  const { refrescarPerfil } = useAuth();
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState({ nombreFantasia: emisor.nombreFantasia });
+  const guardar = useMutation({
+    meta: { exito: 'Nombre de la empresa guardado.', error: 'No se pudo guardar el nombre de la empresa.' },
+    mutationFn: () => pedir<Emisor>('/configuracion/emisor', 'PATCH', { nombreFantasia: form.nombreFantasia.trim() }),
+    onSuccess: (emisor) => {
+      queryClient.setQueryData(['emisor'], emisor);
+      // La barra de arriba toma el nombre del perfil de la sesión.
+      void refrescarPerfil().catch(() => undefined);
+    },
+  });
+  useCambiosSinGuardar(form, guardar);
+
+  return (
+    <Tarjeta titulo="Datos de tu empresa">
+      <form
+        className="space-y-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          guardar.mutate();
+        }}
+      >
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <Campo etiqueta="Nombre de fantasía">
+            <Entrada value={form.nombreFantasia} onChange={(e) => setForm({ nombreFantasia: e.target.value })} required maxLength={120} />
+          </Campo>
+        </div>
+        <AlertaError error={guardar.error} />
+        <div className="flex justify-end">
+          <Boton type="submit" cargando={guardar.isPending}>
+            Guardar
+          </Boton>
+        </div>
+      </form>
+    </Tarjeta>
+  );
 }
 
 function FormularioEmisor({ emisor }: { emisor: Emisor }) {

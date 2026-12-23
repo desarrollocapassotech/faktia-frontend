@@ -44,7 +44,7 @@ export const GUIAS_COBRANZAS: GuiaPantalla[] = [
     id: 'cliente',
     ruta: '/clientes/:id',
     pasos: (e) => [
-      { titulo: 'Todo sobre este cliente', texto: 'Sus datos y lo que hiciste con él, en una sola pantalla.' },
+      { titulo: 'Todo sobre este cliente', texto: e.esEmpleado ? 'Sus datos, para tenerlos a mano.' : 'Sus datos y lo que hiciste con él, en una sola pantalla.' },
       { titulo: 'Ver cuánto te debe', texto: 'Tocá acá para ver su cuenta.', en: boton('Cuenta corriente') },
       { titulo: 'Cambiar sus datos', texto: 'Si cambió el correo electrónico o el domicilio, tocá acá.', en: boton('Editar') },
       { titulo: e.etiquetaPlural, texto: 'Los trabajos de este cliente. Tocá uno para abrirlo.', en: tarjeta(e.etiquetaPlural) },

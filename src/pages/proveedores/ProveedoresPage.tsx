@@ -14,7 +14,7 @@ import { useApi } from '@/lib/useApi';
 export function ProveedoresPage() {
   const { pedir } = useApi();
   const navigate = useNavigate();
-  const { tiene } = useEmpresa();
+  const { tiene, esEmpleado } = useEmpresa();
   const [busqueda, setBusqueda] = useState('');
   const [verInactivos, setVerInactivos] = useState(false);
   // El backend devuelve la lista entera: se filtra acá.
@@ -79,7 +79,7 @@ export function ProveedoresPage() {
                     <td>{p.email || '—'}</td>
                     <td className="py-1" onClick={(e) => e.stopPropagation()}>
                       <div className="flex justify-end gap-1">
-                        {tiene('cuenta-corriente') && <BotonIcono etiqueta="Cuenta corriente" icono={Wallet} onClick={() => navigate(`/cuenta-corriente/proveedores/${p.id}`)} />}
+                        {tiene('cuenta-corriente') && !esEmpleado && <BotonIcono etiqueta="Cuenta corriente" icono={Wallet} onClick={() => navigate(`/cuenta-corriente/proveedores/${p.id}`)} />}
                         <BotonIcono etiqueta="Editar proveedor" icono={Pencil} onClick={() => navigate(`/proveedores/${p.id}/editar`)} />
                       </div>
                     </td>

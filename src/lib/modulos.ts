@@ -14,6 +14,9 @@ export type Modulo =
   | 'webhooks'
   | 'caja';
 
+/** Los módulos que arman PDF o documentos: sin ninguno, los datos fiscales y el diseño del PDF no se usan. */
+export const MODULOS_CON_DOCUMENTOS: readonly Modulo[] = ['comprobantes', 'recibos', 'recibos-pago', 'presupuestos', 'materiales'];
+
 /**
  * Qué módulos tiene la empresa y cómo llama a sus proyectos ("Obra" / "Obras"). Mientras el perfil
  * no trae la lista (sesiones viejas), se asume todo habilitado: el backend igual rechaza lo que no.

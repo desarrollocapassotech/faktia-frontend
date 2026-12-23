@@ -13,10 +13,14 @@ export const GUIAS_CAJA: GuiaPantalla[] = [
         titulo: 'La caja del día',
         texto: e.esEmpleado ? 'Acá anotás todo lo que entra y sale mientras atendés.' : 'Acá se anota todo lo que entra y sale en cada turno.',
       },
-      { titulo: 'El turno', texto: 'Elegí si es la mañana o la tarde. Ves lo de ese turno.', en: nombrado('Turno') },
-      ...(e.esEmpleado ? [] : [{ titulo: 'Otro día', texto: 'Para mirar o corregir un día anterior, cambiá la fecha.', en: campo('Día') }]),
-      { titulo: 'Cuánto hay', texto: 'Lo que entró, lo que salió y lo que queda en el turno.', en: tarjeta('Queda') },
-      { titulo: 'Entró plata', texto: 'Una venta del mostrador, una transferencia o lo de un reparto: tocá acá.', en: boton('Cargar ingreso') },
+      ...(e.esEmpleado
+        ? [{ titulo: 'El turno', texto: 'Al lado del título ves si es la mañana o la tarde. Se elige solo, según la hora.' }]
+        : [
+            { titulo: 'El turno', texto: 'Arranca mostrando todo el día. Elegí la mañana o la tarde para ver solo ese turno. La hora en que empieza la tarde se cambia en Configuración, en la pestaña Caja.', en: nombrado('Turno') },
+            { titulo: 'Otro día', texto: 'Para mirar o corregir un día anterior, cambiá la fecha.', en: nombrado('Día') },
+            { titulo: 'Cuánto hay', texto: 'Lo que entró, lo que salió y lo que queda. Si mirás un turno, debajo está lo de todo el día.', en: tarjeta('Queda') },
+          ]),
+      { titulo: 'Entró plata', texto: 'Una venta del mostrador, lo de un reparto u otra entrada: tocá acá.', en: boton('Cargar ingreso') },
       { titulo: 'Salió plata', texto: 'Un gasto o un pago a un proveedor: tocá acá.', en: boton('Cargar egreso') },
       { titulo: 'Lo cargado', texto: 'Si te equivocaste, con el lápiz lo corregís y con el tacho lo borrás.', en: tabla },
       ...(e.esEmpleado
@@ -33,11 +37,13 @@ export const GUIAS_CAJA: GuiaPantalla[] = [
     pasos: () => [
       { titulo: 'El resumen de la caja', texto: 'Todo lo que se cargó en la caja, sumado.' },
       { titulo: 'El período', texto: 'Elegí qué días querés ver.', en: nombrado('Período') },
+      { titulo: 'Llevártelo', texto: 'Bajalo en Excel, con cada movimiento, o en PDF para imprimir o mandar.', en: boton('Descargar Excel') },
       { titulo: 'Los totales', texto: 'Lo que entró, lo que salió y lo que quedó.', en: tarjeta('Quedó') },
-      { titulo: 'De dónde entró', texto: 'Separado en mostrador, transferencias y repartos.', en: tarjeta('De dónde entró') },
+      { titulo: 'De dónde entró', texto: 'Separado en mostrador, repartos y otros; abajo, cuánto entró en efectivo, por transferencia y en cheques.', en: tarjeta('De dónde entró') },
       { titulo: 'En qué se fue', texto: 'Gastos y pagos a proveedores.', en: tarjeta('En qué se fue') },
+      { titulo: 'Los repartos', texto: 'Cuánto se le entregó a cada cliente en el período.', en: tarjeta('Repartos por cliente') },
       { titulo: 'Los cheques', texto: 'Cuánto hay en cartera y cuáles se cobran o se debitan en los próximos días.', en: tarjeta('Cheques') },
-      { titulo: 'Día por día', texto: 'Cómo cerró cada día, con la mañana y la tarde.', en: tarjeta('Día por día') },
+      { titulo: 'Día por día', texto: 'Cuánto entró y salió cada día, y lo que quedó en la mañana, en la tarde y en total.', en: tarjeta('Día por día') },
     ],
   },
   {
@@ -60,14 +66,16 @@ export const GUIAS_MODALES_CAJA: GuiaModal[] = [
   {
     id: 'modal-caja-movimiento',
     modal: /^(Cargar|Editar) (ingreso|egreso)$/,
-    pasos: () => [
+    pasos: (e) => [
       { titulo: 'Anotar en la caja', texto: 'Completá lo que pasó y tocá Guardar.' },
       { titulo: 'Qué fue', texto: 'Elegí de dónde vino o en qué se fue la plata.', en: css('[role="radiogroup"]') },
+      { titulo: 'A qué proveedor', texto: 'Si le pagaste a un proveedor, elegilo de la lista. Si no está, lo creás ahí mismo.', en: campo('Proveedor') },
+      { titulo: 'A quién se le entregó', texto: 'En un reparto, elegí el cliente. Si no está, lo creás ahí mismo.', en: campo('A quién se le entregó') },
       { titulo: 'Cuánto', texto: 'La plata que entró o salió.', en: campo('Importe') },
-      { titulo: 'El turno', texto: 'Se completa solo con el de ahora. Cambialo si hace falta.', en: nombrado('Turno') },
-      { titulo: 'Cómo', texto: 'Efectivo, transferencia o cheque.', en: campo('Cómo') },
-      { titulo: 'A qué proveedor', texto: 'Si le pagaste a un proveedor, elegilo de la lista.', en: campo('Proveedor') },
+      ...(e.esEmpleado ? [] : [{ titulo: 'El turno', texto: 'Se completa solo con el de ahora. Cambialo si hace falta.', en: nombrado('Turno') }]),
+      { titulo: 'Cómo', texto: 'Efectivo, transferencia o cheque.', en: nombrado('Cómo') },
       ...datosCheque,
+      { titulo: 'El detalle', texto: 'Una nota corta para acordarte de qué fue.', en: campo('Detalle') },
       { titulo: 'Listo', texto: 'Tocá acá y queda anotado.', en: enviar },
     ],
   },

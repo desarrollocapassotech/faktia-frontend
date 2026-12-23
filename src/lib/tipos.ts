@@ -461,6 +461,8 @@ export interface MovimientoProveedor {
   fecha: string;
   fechaVencimiento: string | null;
   observaciones: string | null;
+  /** Pago cargado en la caja: se cambia o se borra desde ahí. */
+  desdeCaja: boolean;
   /** Lo que falta pagar de una compra. */
   pendiente: string;
   /** Saldo de la cuenta después de este movimiento, en su moneda. */

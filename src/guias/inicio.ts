@@ -37,8 +37,7 @@ export const GUIAS_INICIO: GuiaPantalla[] = [
     pasos: () => [
       { titulo: 'Tu perfil', texto: 'Acá están tus datos y tu contraseña.' },
       { titulo: 'Tus datos', texto: 'Escribí tu nombre y tocá Guardar.', en: tarjeta('Datos personales') },
-      { titulo: 'Cambiar la contraseña', texto: 'Poné la que usás ahora y después la nueva, dos veces. Tiene que tener al menos 10 letras o números.', en: tarjeta('Cambiar contraseña') },
-      { titulo: 'Crear una contraseña', texto: 'Escribí la misma contraseña dos veces. Tiene que tener al menos 10 letras o números.', en: tarjeta('Crear contraseña') },
+      { titulo: 'Tu contraseña', texto: 'Para cambiarla, tocá el botón. Poné la que usás ahora y después la nueva, dos veces: al menos 10 letras o números.', en: tarjeta('Contraseña') },
     ],
   },
 ];
