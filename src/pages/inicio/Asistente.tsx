@@ -222,7 +222,7 @@ export function Asistente({ atajos }: { atajos: Atajo[] }) {
           </p>
         )}
         <p className="mt-2 text-center text-xs text-fk-gris-texto max-sm:order-3 sm:mt-3">
-          Las preguntas las procesa Google: no pongas contraseñas ni datos privados.
+          Las preguntas las procesa una IA externa: no pongas contraseñas ni datos privados.
           {restantes > 0 && restantes <= POCAS && ` ${restantes === 1 ? 'Te queda 1 consulta' : `Te quedan ${restantes} consultas`} por hoy.`}
         </p>
       </div>
