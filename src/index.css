@@ -94,6 +94,20 @@
     border-bottom: 0;
   }
 
+  /* En pantalla grande las filas van más juntas, para ver más de un vistazo. En celular no:
+     ahí los botones se tocan con el dedo. */
+  @media (min-width: 640px) {
+    .fk-tabla tbody td {
+      height: 2.25rem;
+      padding-top: 0.25rem;
+      padding-bottom: 0.25rem;
+    }
+    .fk-tabla .fk-boton-icono {
+      height: 1.75rem;
+      width: 1.75rem;
+    }
+  }
+
   .fk-tabla tbody tr:hover {
     background-color: var(--fk-niebla);
   }

@@ -43,6 +43,7 @@ const REGLAS: Array<[RegExp, string[]]> = [
   [/fecha de pago/, ['Fecha de pago']],
   [/cartera/, ['Cheque de la cartera']],
   [/proveedor/, ['Proveedor']],
+  [/el detalle/, ['Detalle']],
   [/vigencia "hasta"|vigentehasta/, ['Vigente hasta']],
   [/vigentedesde/, ['Vigente desde']],
   [/periodo\.hasta|fechaserviciohasta/, ['Período hasta']],

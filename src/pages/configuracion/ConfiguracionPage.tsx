@@ -1,13 +1,14 @@
 import { useSearchParams } from 'react-router-dom';
-import { Bell, Building2, FileSpreadsheet, FileText, Plug, Rocket, ShieldCheck, SlidersHorizontal, Store, Tags, Webhook } from 'lucide-react';
+import { Bell, Building2, Clock, Image, FileSpreadsheet, FileText, Plug, Rocket, ShieldCheck, SlidersHorizontal, Store, Tags, Webhook } from 'lucide-react';
 import { useAuth } from '@/auth/auth-context';
 import { EncabezadoPagina } from '@/components/ui';
-import { useEmpresa, type Modulo } from '@/lib/modulos';
+import { MODULOS_CON_DOCUMENTOS, useEmpresa, type Modulo } from '@/lib/modulos';
+import { CajaSeccion } from './CajaSeccion';
 import { CertificadosSeccion } from './CertificadosSeccion';
 import { EmisorSeccion } from './EmisorSeccion';
 import { IntegracionesSeccion } from './IntegracionesSeccion';
 import { NotificacionesSeccion } from './NotificacionesSeccion';
-import { PlantillaSeccion } from './PlantillaSeccion';
+import { LogoSeccion, PlantillaSeccion } from './PlantillaSeccion';
 import { PlantillasMapeoSeccion } from './PlantillasMapeoSeccion';
 import { PreferenciasSeccion } from './PreferenciasSeccion';
 import { ProduccionSeccion } from './ProduccionSeccion';
@@ -16,21 +17,26 @@ import { TarifasSeccion } from './TarifasSeccion';
 import { WebhooksSeccion } from './WebhooksSeccion';
 
 // requiereDatosFiscales: no se muestran hasta que la empresa cargue CUIT, razón social y demás datos del emisor.
-// modulo: la pestaña se ve solo si la empresa tiene ese módulo habilitado.
+// modulos: la pestaña se ve solo si la empresa tiene alguno de esos módulos habilitado.
 const PESTANAS = [
   // Lo que se toca más seguido primero; lo de ARCA (se configura una vez) después.
   { id: 'emisor', texto: 'Tu empresa', icono: Building2 },
-  { id: 'plantilla', texto: 'Diseño del PDF', icono: FileText },
-  { id: 'preferencias', texto: 'Preferencias', icono: SlidersHorizontal },
-  { id: 'notificaciones', texto: 'Notificaciones', icono: Bell, modulo: 'cuenta-corriente' },
-  { id: 'certificados', texto: 'Certificados ARCA', icono: ShieldCheck, requiereDatosFiscales: true, modulo: 'comprobantes' },
-  { id: 'puntos', texto: 'Puntos de venta', icono: Store, modulo: 'comprobantes' },
-  { id: 'produccion', texto: 'Activar facturación', icono: Rocket, requiereDatosFiscales: true, modulo: 'comprobantes' },
-  { id: 'tarifas', texto: 'Tarifas', icono: Tags, modulo: 'importaciones' },
-  { id: 'mapeo', texto: 'Plantillas Excel', icono: FileSpreadsheet, modulo: 'importaciones' },
-  { id: 'integraciones', texto: 'Integraciones', icono: Plug, modulo: 'integraciones' },
-  { id: 'webhooks', texto: 'Webhooks', icono: Webhook, modulo: 'webhooks' },
-] as const satisfies ReadonlyArray<{ id: string; texto: string; icono: unknown; requiereDatosFiscales?: boolean; modulo?: Modulo }>;
+  // Solo si la empresa arma algún PDF.
+  { id: 'plantilla', texto: 'Diseño del PDF', icono: FileText, modulos: MODULOS_CON_DOCUMENTOS },
+  // Sin documentos, del diseño queda solo el logo (sale en el PDF del resumen de caja).
+  { id: 'logo', texto: 'Logo', icono: Image, modulos: ['caja'], sinModulos: MODULOS_CON_DOCUMENTOS },
+  // Cómo se llama cada trabajo y cuánto valen los presupuestos.
+  { id: 'preferencias', texto: 'Preferencias', icono: SlidersHorizontal, modulos: ['proyectos', 'presupuestos'] },
+  { id: 'notificaciones', texto: 'Notificaciones', icono: Bell, modulos: ['cuenta-corriente'] },
+  { id: 'caja', texto: 'Caja', icono: Clock, modulos: ['caja'] },
+  { id: 'certificados', texto: 'Certificados ARCA', icono: ShieldCheck, requiereDatosFiscales: true, modulos: ['comprobantes'] },
+  { id: 'puntos', texto: 'Puntos de venta', icono: Store, modulos: ['comprobantes'] },
+  { id: 'produccion', texto: 'Activar facturación', icono: Rocket, requiereDatosFiscales: true, modulos: ['comprobantes'] },
+  { id: 'tarifas', texto: 'Tarifas', icono: Tags, modulos: ['importaciones'] },
+  { id: 'mapeo', texto: 'Plantillas Excel', icono: FileSpreadsheet, modulos: ['importaciones'] },
+  { id: 'integraciones', texto: 'Integraciones', icono: Plug, modulos: ['integraciones'] },
+  { id: 'webhooks', texto: 'Webhooks', icono: Webhook, modulos: ['webhooks'] },
+] as const satisfies ReadonlyArray<{ id: string; texto: string; icono: unknown; requiereDatosFiscales?: boolean; modulos?: readonly Modulo[]; sinModulos?: readonly Modulo[] }>;
 
 type Pestana = (typeof PESTANAS)[number]['id'];
 
@@ -43,7 +49,7 @@ export function ConfiguracionPage() {
   const setPestana = (id: Pestana) => setParams(id === 'emisor' ? {} : { tab: id }, { replace: true });
   const datosCompletos = tenant?.datosFiscalesCompletos !== false;
   const { tiene } = useEmpresa();
-  const visibles = PESTANAS.filter((p) => (datosCompletos || !('requiereDatosFiscales' in p)) && (!('modulo' in p) || tiene(p.modulo)));
+  const visibles = PESTANAS.filter((p) => (datosCompletos || !('requiereDatosFiscales' in p)) && (!('modulos' in p) || p.modulos.some(tiene)) && (!('sinModulos' in p) || !p.sinModulos.some(tiene)));
   // Si llega por ?tab=certificados sin datos fiscales, cae en Tu empresa.
   const pestana: Pestana = visibles.some((p) => p.id === elegida) ? elegida : 'emisor';
 
@@ -79,9 +85,11 @@ export function ConfiguracionPage() {
           {pestana === 'emisor' && <EmisorSeccion />}
           {pestana === 'preferencias' && <PreferenciasSeccion />}
           {pestana === 'notificaciones' && <NotificacionesSeccion />}
+          {pestana === 'caja' && <CajaSeccion />}
           {pestana === 'puntos' && <PuntosVentaSeccion />}
           {pestana === 'certificados' && <CertificadosSeccion />}
           {pestana === 'plantilla' && <PlantillaSeccion />}
+          {pestana === 'logo' && <LogoSeccion />}
           {pestana === 'produccion' && <ProduccionSeccion />}
           {pestana === 'tarifas' && <TarifasSeccion />}
           {pestana === 'mapeo' && <PlantillasMapeoSeccion />}

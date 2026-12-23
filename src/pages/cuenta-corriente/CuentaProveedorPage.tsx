@@ -196,6 +196,7 @@ function FilaMovimiento({ m, borrando, onEditar, onBorrar }: { m: MovimientoProv
         <span className="font-medium">{m.concepto}</span>
         {m.numero && <span className="ml-1.5 tabular-nums">{m.numero}</span>}
         {m.observaciones && <span className="block text-xs text-fk-gris-texto">{m.observaciones}</span>}
+        {m.desdeCaja && <span className="block text-xs text-fk-gris-texto">Cargado en la caja</span>}
       </td>
       <td className="whitespace-nowrap tabular-nums">{compra ? fecha(m.fechaVencimiento) : ''}</td>
       <td className="fk-num whitespace-nowrap">{compra ? dinero(m.importe, m.moneda) : ''}</td>
@@ -210,10 +211,13 @@ function FilaMovimiento({ m, borrando, onEditar, onBorrar }: { m: MovimientoProv
         )}
       </td>
       <td className="py-1">
-        <div className="flex justify-end gap-1">
-          <BotonIcono etiqueta={`Editar ${nombre}`} icono={Pencil} onClick={onEditar} />
-          <BotonIcono etiqueta={`Eliminar ${nombre}`} icono={Trash2} peligro cargando={borrando} onClick={onBorrar} />
-        </div>
+        {/* Un pago de la caja se cambia desde la caja: acá quedaría distinto de lo que dice la caja. */}
+        {!m.desdeCaja && (
+          <div className="flex justify-end gap-1">
+            <BotonIcono etiqueta={`Editar ${nombre}`} icono={Pencil} onClick={onEditar} />
+            <BotonIcono etiqueta={`Eliminar ${nombre}`} icono={Trash2} peligro cargando={borrando} onClick={onBorrar} />
+          </div>
+        )}
       </td>
     </tr>
   );

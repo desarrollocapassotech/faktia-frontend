@@ -778,6 +778,79 @@ export function MenuAcciones({ opciones, etiqueta = 'Más opciones' }: { opcione
   );
 }
 
+/**
+ * Elegir una opción de una lista corta, cada una con su ícono (lo que un `<select>` no puede mostrar).
+ * Se cierra al elegir, con Escape o tocando afuera.
+ */
+export function Desplegable<T extends string>({
+  opciones,
+  valor,
+  onCambiar,
+  etiqueta,
+  className = '',
+}: {
+  opciones: Array<{ id: T; texto: string; icono: LucideIcon }>;
+  valor: T;
+  onCambiar: (valor: T) => void;
+  etiqueta: string;
+  className?: string;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setAbierto(false);
+    const escape = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && setAbierto(false);
+    document.addEventListener('mousedown', fuera);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('mousedown', fuera);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [abierto]);
+  const elegida = opciones.find((o) => o.id === valor) ?? opciones[0];
+  return (
+    <div ref={ref} className={`relative ${className}`}>
+      <button
+        type="button"
+        aria-label={`${etiqueta}: ${elegida.texto}`}
+        aria-haspopup="listbox"
+        aria-expanded={abierto}
+        onClick={() => setAbierto((a) => !a)}
+        className={`${claseBoton('terciario')} w-full justify-between`}
+      >
+        <span className="inline-flex min-w-0 items-center gap-2">
+          <elegida.icono className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+          <span className="truncate">{elegida.texto}</span>
+        </span>
+        <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${abierto ? 'rotate-180' : ''}`} strokeWidth={1.75} aria-hidden />
+      </button>
+      {abierto && (
+        <div role="listbox" aria-label={etiqueta} className="absolute left-0 z-30 mt-1 w-full min-w-56 rounded-fk border border-fk-borde bg-fk-blanco py-1 shadow-fk-modal">
+          {opciones.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="option"
+              aria-selected={o.id === valor}
+              onClick={() => {
+                setAbierto(false);
+                onCambiar(o.id);
+              }}
+              className={`flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm transition-colors hover:bg-fk-niebla ${
+                o.id === valor ? 'bg-fk-niebla/60 font-semibold text-fk-fiordo' : 'font-medium text-fk-grafito'
+              }`}
+            >
+              <o.icono className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+              {o.texto}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export type FiltroAplicado = { id: string; titulo: string; valor: string; quitar: () => void };
 
 /**

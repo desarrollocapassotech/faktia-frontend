@@ -18,6 +18,9 @@ export const GUIAS_CONFIGURACION: GuiaPantalla[] = [
     { titulo: 'Tu firma', texto: 'Escribí cómo firmás, por ejemplo tu nombre completo.', en: campo('Firma') },
     { titulo: 'Guardar', texto: 'Los cambios valen recién cuando tocás acá.', en: boton('Guardar') },
   ]),
+  seccion('logo', 'Logo', [
+    { titulo: 'Tu logo', texto: 'Subí la imagen de tu logo. Sale arriba en el PDF del resumen de caja.', en: tarjeta('Logo') },
+  ]),
   seccion('preferencias', 'Preferencias', [
     { titulo: 'A tu gusto', texto: 'Acá acomodás Faktia a tu forma de trabajar.' },
     { titulo: 'Cómo les decís', texto: 'Si a tus trabajos les decís "obras", escribilo acá y cambia en todos lados.', en: campo('Cómo le decís a cada trabajo') },
@@ -31,6 +34,11 @@ export const GUIAS_CONFIGURACION: GuiaPantalla[] = [
     { titulo: 'Probarlo', texto: 'Tocá acá y te llega uno de ejemplo.', en: boton('Mandarme una prueba') },
     { titulo: 'Guardar', texto: 'Los cambios valen recién cuando tocás acá.', en: boton('Guardar') },
     { titulo: 'Lo que hay para avisar', texto: 'Lo que está por vencer y lo que ya venció.', en: tarjeta('Para avisar') },
+  ]),
+  seccion('caja', 'Caja', [
+    { titulo: 'Los turnos', texto: 'Lo que se carga en la caja se separa solo en mañana y tarde, según la hora.' },
+    { titulo: 'El cambio de turno', texto: 'Desde esta hora, lo que se carga es del turno tarde.', en: campo('Desde qué hora es turno tarde') },
+    { titulo: 'Guardar', texto: 'Los cambios valen recién cuando tocás acá.', en: boton('Guardar') },
   ]),
   seccion('certificados', 'Certificados ARCA', [
     { titulo: 'El permiso de ARCA', texto: 'Para facturar de verdad, ARCA te da un permiso que se llama certificado. Dura 2 años.' },

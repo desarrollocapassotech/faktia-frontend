@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { AccionesModal, AlertaError, Boton, BotonCancelar, Campo, Entrada, Modal } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { confirmar } from '@/lib/confirmar';
+import { useEmpresa } from '@/lib/modulos';
 import { cuitCompleto, useBuscarPadron } from '@/lib/padron';
 import type { Proveedor } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -42,6 +43,8 @@ export function FormularioProveedor({
 }) {
   const { pedir } = useApi();
   const queryClient = useQueryClient();
+  // El mostrador no consulta el padrón de ARCA: carga los datos a mano.
+  const sinPadron = useEmpresa().esEmpleado;
   const [f, setF] = useState({
     nombre: proveedor?.nombre ?? nombreInicial,
     cuit: proveedor?.cuit ?? '',
@@ -92,9 +95,11 @@ export function FormularioProveedor({
               inputMode="numeric"
               autoFocus={!proveedor}
             />
-            <Boton variante="terciario" cargando={padron.isPending} disabled={!cuitCompleto(f.cuit)} onClick={() => padron.mutate(f.cuit)} className="shrink-0">
-              Buscar en padrón
-            </Boton>
+            {!sinPadron && (
+              <Boton variante="terciario" cargando={padron.isPending} disabled={!cuitCompleto(f.cuit)} onClick={() => padron.mutate(f.cuit)} className="shrink-0">
+                Buscar en padrón
+              </Boton>
+            )}
           </div>
         </Campo>
         <Campo etiqueta="Nombre o razón social" className="sm:col-span-3">

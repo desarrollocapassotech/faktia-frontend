@@ -219,21 +219,26 @@ export function AppLayout() {
 
   const iniciales = inicialesDe(usuario?.nombre, usuario?.email);
   const nombreEmpresa = tenant?.nombre ?? 'Mi perfil';
+  // Quién está usando el sistema; sin nombre cargado, la parte del correo antes de la @.
+  const nombrePersona = usuario?.nombre?.trim() || usuario?.email?.split('@')[0] || nombreEmpresa;
   const enPerfil = location.pathname.startsWith('/perfil');
   const empresa = useEmpresa();
   const asistente = useEstadoAsistente(!empresa.esEmpleado);
-  // El empleado de mostrador solo tiene la caja del día (y su perfil).
+  // El empleado de mostrador tiene la caja del día, los proveedores y su perfil.
   const NAV = empresa.esEmpleado
-    ? itemsNav(empresa.etiquetaPlural, false).filter((i) => i.a === '/caja')
+    ? itemsNav(empresa.etiquetaPlural, false).filter((i) => i.a === '/caja' || i.a === '/clientes' || i.a === '/proveedores')
     : itemsNav(empresa.etiquetaPlural, asistente.data?.disponible === true).filter((i) => !i.modulos || i.modulos.some((m) => empresa.tiene(m)));
-  const permitidaEmpleado = location.pathname === '/caja' || location.pathname.startsWith('/perfil');
+  // Con una sola sección no hay nada que navegar: sin barra lateral ni menú; el logo va arriba.
+  const sinMenu = NAV.length <= 1;
+  const permitidaEmpleado = location.pathname === '/caja' || location.pathname.startsWith('/clientes') || location.pathname.startsWith('/proveedores') || location.pathname.startsWith('/perfil');
   // El ambiente de pruebas de ARCA solo importa si la empresa factura.
   // Y solo donde se factura o se configura: en obras, presupuestos o cuenta corriente es ruido.
   const pantallaFiscal = ['/comprobantes', '/configuracion', '/primeros-pasos'].some((r) => location.pathname.startsWith(r));
   const enPruebas = tenant?.ambienteArca === 'HOMOLOGACION' && empresa.tiene('comprobantes') && pantallaFiscal;
   // Empresa recién registrada: en Configuración y en Primeros pasos ya está el formulario, ahí el aviso sobra.
   const enConfiguracion = location.pathname.startsWith('/configuracion') || location.pathname.startsWith('/primeros-pasos');
-  const faltanDatosFiscales = tenant?.datosFiscalesCompletos === false && !enConfiguracion && !empresa.esEmpleado;
+  // El aviso habla de facturar: sin el módulo de comprobantes no tiene sentido.
+  const faltanDatosFiscales = tenant?.datosFiscalesCompletos === false && empresa.tiene('comprobantes') && !enConfiguracion && !empresa.esEmpleado;
 
   function renderNav(enRiel: boolean) {
     return (
@@ -273,27 +278,37 @@ export function AppLayout() {
     <div className="min-h-screen bg-fk-blanco-roto">
       {/* Mobile: barra fiordo con el logo y el menú desplegable. */}
       <header className="fk-sobre-oscuro sticky top-0 z-40 flex h-14 items-center gap-2 bg-fk-fiordo px-2 lg:hidden">
-        <button
-          type="button"
-          aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
-          aria-expanded={menuAbierto}
-          aria-controls="menu-mobile"
-          onClick={() => setMenuAbierto((v) => !v)}
-          className={claseBotonIcono}
-        >
-          {menuAbierto ? <X className="h-5 w-5" strokeWidth={1.75} /> : <Menu className="h-5 w-5" strokeWidth={1.75} />}
-        </button>
-        <img src="/brand/faktia-horizontal-negativo.svg" alt="Faktia" className="h-7 w-auto" />
+        {!sinMenu && (
+          <button
+            type="button"
+            aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={menuAbierto}
+            aria-controls="menu-mobile"
+            onClick={() => setMenuAbierto((v) => !v)}
+            className={claseBotonIcono}
+          >
+            {menuAbierto ? <X className="h-5 w-5" strokeWidth={1.75} /> : <Menu className="h-5 w-5" strokeWidth={1.75} />}
+          </button>
+        )}
+        <img src="/brand/faktia-horizontal-negativo.svg" alt="Faktia" className={`h-7 w-auto ${sinMenu ? 'ml-2' : ''}`} />
         <div className="flex-1" />
         {/* QA o Local: no es producción. */}
         <EntornoBadge />
         <BotonGuia soloIcono className={claseBotonIcono} />
+        {/* Sin menú, el perfil (cambiar la contraseña) queda a mano en la barra. */}
+        {sinMenu && (
+          <Link to="/perfil" aria-label={`Mi perfil — ${nombrePersona}, ${nombreEmpresa}`} data-tooltip="Mi perfil" className={claseBotonIcono}>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-fk-blanco-roto/15 text-[13px] font-semibold" aria-hidden>
+              {iniciales}
+            </span>
+          </Link>
+        )}
         <button type="button" onClick={() => void salir()} aria-label="Cerrar sesión" data-tooltip="Cerrar sesión" className={claseBotonIcono}>
           <LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} />
         </button>
       </header>
 
-      {menuAbierto && (
+      {menuAbierto && !sinMenu && (
         <button
           type="button"
           aria-label="Cerrar menú"
@@ -302,68 +317,75 @@ export function AppLayout() {
           onClick={() => setMenuAbierto(false)}
         />
       )}
-      <aside
-        id="menu-mobile"
-        aria-hidden={!menuAbierto}
-        inert={!menuAbierto}
-        className={[
-          claseMenuBase,
-          claseMenuMovil,
-          'fixed top-14 bottom-0 left-0 z-40 transition-transform duration-200 ease-out lg:hidden',
-          menuAbierto ? 'translate-x-0' : '-translate-x-full',
-        ].join(' ')}
-      >
-        {renderNav(false)}
-        <div className="border-t border-fk-blanco-roto/15 pt-4">
-          <Link
-            to="/perfil"
-            aria-label={`Mi perfil — ${nombreEmpresa}`}
-            className={`${claseItem} gap-3 px-3 ${enPerfil ? claseItemActivo : claseItemInactivo}`}
-          >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fk-blanco-roto/15 text-[13px] font-semibold" aria-hidden>
-              {iniciales}
+      {!sinMenu && (
+        <aside
+          id="menu-mobile"
+          aria-hidden={!menuAbierto}
+          inert={!menuAbierto}
+          className={[
+            claseMenuBase,
+            claseMenuMovil,
+            'fixed top-14 bottom-0 left-0 z-40 transition-transform duration-200 ease-out lg:hidden',
+            menuAbierto ? 'translate-x-0' : '-translate-x-full',
+          ].join(' ')}
+        >
+          {renderNav(false)}
+          <div className="border-t border-fk-blanco-roto/15 pt-4">
+            <Link
+              to="/perfil"
+              aria-label={`Mi perfil — ${nombrePersona}, ${nombreEmpresa}`}
+              className={`${claseItem} gap-3 px-3 ${enPerfil ? claseItemActivo : claseItemInactivo}`}
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fk-blanco-roto/15 text-[13px] font-semibold" aria-hidden>
+                {iniciales}
+              </span>
+              <span className="min-w-0 leading-tight">
+              <span className="block truncate">{nombrePersona}</span>
+              <span className="block truncate text-xs font-normal text-fk-blanco-roto/70">{nombreEmpresa}</span>
             </span>
-            <span className="truncate">{nombreEmpresa}</span>
-          </Link>
-        </div>
-      </aside>
+            </Link>
+          </div>
+        </aside>
+      )}
 
       {/* Desktop: sidebar fiordo a toda la altura, con el logo arriba. */}
-      <div ref={menuDesktopRef} className="fixed inset-y-0 left-0 z-30 hidden lg:flex">
-        <aside className={['h-full', claseMenuBase, colapsado ? claseMenuColapsado : claseMenuExpandido].join(' ')}>
-          <div className={`flex h-10 items-center ${colapsado ? 'justify-center' : 'px-3'}`}>
-            {colapsado ? (
-              <img src="/brand/faktia-icono-negativo.svg" alt="Faktia" className="h-8 w-8" />
-            ) : (
-              <img src="/brand/faktia-horizontal-negativo.svg" alt="Faktia" className="h-8 w-auto" />
-            )}
-          </div>
-          {renderNav(colapsado)}
-          <button
-            type="button"
-            onClick={() => setColapsado((c) => !c)}
-            aria-label={colapsado ? 'Expandir menú' : 'Colapsar menú'}
-            aria-expanded={!colapsado}
-            data-tooltip={colapsado ? 'Expandir menú' : undefined}
-            data-tooltip-lado="derecha"
-            className={`${claseItem} ${claseItemInactivo} ${colapsado ? 'justify-center px-0' : 'gap-3 px-3'}`}
-          >
-            {colapsado ? (
-              <PanelLeftOpen className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
-            ) : (
-              <>
-                <PanelLeftClose className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
-                <span className="whitespace-nowrap">Colapsar</span>
-              </>
-            )}
-          </button>
-        </aside>
-      </div>
+      {!sinMenu && (
+        <div ref={menuDesktopRef} className="fixed inset-y-0 left-0 z-30 hidden lg:flex">
+          <aside className={['h-full', claseMenuBase, colapsado ? claseMenuColapsado : claseMenuExpandido].join(' ')}>
+            <div className={`flex h-10 items-center ${colapsado ? 'justify-center' : 'px-3'}`}>
+              {colapsado ? (
+                <img src="/brand/faktia-icono-negativo.svg" alt="Faktia" className="h-8 w-8" />
+              ) : (
+                <img src="/brand/faktia-horizontal-negativo.svg" alt="Faktia" className="h-8 w-auto" />
+              )}
+            </div>
+            {renderNav(colapsado)}
+            <button
+              type="button"
+              onClick={() => setColapsado((c) => !c)}
+              aria-label={colapsado ? 'Expandir menú' : 'Colapsar menú'}
+              aria-expanded={!colapsado}
+              data-tooltip={colapsado ? 'Expandir menú' : undefined}
+              data-tooltip-lado="derecha"
+              className={`${claseItem} ${claseItemInactivo} ${colapsado ? 'justify-center px-0' : 'gap-3 px-3'}`}
+            >
+              {colapsado ? (
+                <PanelLeftOpen className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
+              ) : (
+                <>
+                  <PanelLeftClose className="h-[18px] w-[18px] shrink-0" strokeWidth={1.75} aria-hidden />
+                  <span className="whitespace-nowrap">Colapsar</span>
+                </>
+              )}
+            </button>
+          </aside>
+        </div>
+      )}
 
       <div
         className={[
           'flex min-w-0 flex-col transition-[padding-left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
-          colapsado ? 'lg:pl-[var(--fk-sidebar-colapsado)]' : 'lg:pl-[var(--fk-sidebar)]',
+          sinMenu ? '' : colapsado ? 'lg:pl-[var(--fk-sidebar-colapsado)]' : 'lg:pl-[var(--fk-sidebar)]',
         ].join(' ')}
       >
         {/* Barra de cuenta: ambiente y usuario, sobre el fondo de la app. En mobile solo aparece si hay que avisar el ambiente. */}
@@ -374,6 +396,7 @@ export function AppLayout() {
           >
             {/* Migas de la página actual (las pone EncabezadoPagina con un portal). En celular van en su
                 propia línea y los avisos (ambiente, certificado) pasan abajo, sin taparlas. */}
+            {sinMenu && <img src="/brand/faktia-horizontal.svg" alt="Faktia" className="hidden h-8 w-auto shrink-0 lg:block" />}
             <div id={ID_BARRA_MIGAS} className="min-w-0 empty:hidden max-sm:basis-full" />
             {enPruebas && (
               // Lleva a terminar la configuración (certificado y paso a producción).
@@ -388,7 +411,7 @@ export function AppLayout() {
               <BotonGuia className="inline-flex min-h-10 items-center gap-2 rounded-fk px-3 text-sm font-medium text-fk-gris-texto transition-colors hover:bg-fk-niebla hover:text-fk-fiordo" />
               <Link
                 to="/perfil"
-                aria-label={`Mi perfil — ${nombreEmpresa}`}
+                aria-label={`Mi perfil — ${nombrePersona}, ${nombreEmpresa}`}
                 data-tooltip="Mi perfil"
                 aria-current={enPerfil ? 'page' : undefined}
                 className={`flex min-h-10 min-w-0 items-center gap-3 rounded-fk py-1 pr-3 pl-1 transition-colors hover:bg-fk-niebla ${enPerfil ? 'bg-fk-niebla' : ''}`}
@@ -396,7 +419,10 @@ export function AppLayout() {
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fk-niebla text-[13px] font-semibold text-fk-fiordo" aria-hidden>
                   {iniciales}
                 </span>
-                <span className="max-w-[14rem] truncate text-sm font-medium text-fk-grafito">{nombreEmpresa}</span>
+                <span className="max-w-[14rem] min-w-0 text-left leading-tight">
+                  <span className="block truncate text-sm font-medium text-fk-grafito">{nombrePersona}</span>
+                  <span className="block truncate text-xs text-fk-gris-texto">{nombreEmpresa}</span>
+                </span>
               </Link>
               <button
                 type="button"

@@ -1,9 +1,9 @@
-import { ArrowDownLeft, ArrowUpRight, Bike, Landmark, Receipt, Store, Truck, type LucideIcon } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Banknote, Bike, CirclePlus, Ellipsis, FileText, Landmark, Receipt, Store, Truck, type LucideIcon } from 'lucide-react';
 import type { Estado } from '@/lib/formato';
 
 export type Turno = 'MANANA' | 'TARDE';
 export type TipoMovimiento = 'INGRESO' | 'EGRESO';
-export type Categoria = 'MOSTRADOR' | 'TRANSFERENCIA' | 'REPARTO' | 'GASTO' | 'PAGO_PROVEEDOR';
+export type Categoria = 'MOSTRADOR' | 'REPARTO' | 'OTRO' | 'GASTO' | 'PAGO_PROVEEDOR';
 export type Medio = 'EFECTIVO' | 'TRANSFERENCIA' | 'CHEQUE' | 'OTRO';
 export type TipoCheque = 'PROPIO' | 'TERCERO';
 export type EstadoCheque = 'EN_CARTERA' | 'ENTREGADO' | 'DEPOSITADO' | 'RECHAZADO' | 'ANULADO';
@@ -27,6 +27,8 @@ export interface MovimientoCaja {
   importe: string;
   concepto: string | null;
   proveedor: { id: string; nombre: string } | null;
+  /** En repartos: a quién se le entregó. */
+  cliente: { id: string; nombre: string } | null;
   cheque: ChequeCorto | null;
   observaciones: string | null;
   creadoPor: { id: string; nombre: string | null } | null;
@@ -34,7 +36,7 @@ export interface MovimientoCaja {
   createdAt: string;
 }
 
-type PorCategoriaIngreso = Record<'MOSTRADOR' | 'TRANSFERENCIA' | 'REPARTO', string>;
+type PorCategoriaIngreso = Record<'MOSTRADOR' | 'REPARTO' | 'OTRO', string>;
 type PorCategoriaEgreso = Record<'GASTO' | 'PAGO_PROVEEDOR', string>;
 
 export interface TotalesTurno {
@@ -49,10 +51,13 @@ export interface TotalesTurno {
 export interface DiaCaja {
   fecha: string;
   hoy: string;
+  /** Turno que corresponde a esta hora en Argentina (lo decide el servidor). */
+  turnoActual: Turno;
   /** true para el empleado: ve solo lo que cargó él hoy. */
   soloLoMio: boolean;
-  turnos: Record<Turno, TotalesTurno>;
-  total: { ingresos: string; egresos: string; saldo: string; porMedio: Record<Medio, string> };
+  /** null para el empleado: ve solo la lista de lo que cargó. */
+  turnos: Record<Turno, TotalesTurno> | null;
+  total: { ingresos: string; egresos: string; saldo: string; porMedio: Record<Medio, string> } | null;
   movimientos: MovimientoCaja[];
 }
 
@@ -74,11 +79,14 @@ export interface ResumenCaja {
   egresos: string;
   saldo: string;
   ingresosPorCategoria: PorCategoriaIngreso;
+  /** Cómo entró lo que entró (solo ingresos). */
+  ingresosPorMedio: Record<Medio, string>;
   egresosPorCategoria: PorCategoriaEgreso;
   porTurno: Record<Turno, { ingresos: string; egresos: string; saldo: string }>;
   porMedio: Record<Medio, string>;
   porDia: Array<{ fecha: string; ingresos: string; egresos: string; saldo: string; porTurno: Record<Turno, { ingresos: string; egresos: string }> }>;
   pagosPorProveedor: Array<{ proveedorId: string; nombre: string; total: string; cantidad: number }>;
+  repartosPorCliente: Array<{ clienteId: string; nombre: string; total: string; cantidad: number }>;
   cheques: {
     diasProximos: number;
     enCartera: { cantidad: number; total: string };
@@ -113,15 +121,17 @@ export const TEXTO_TURNO: Record<Turno, string> = { MANANA: 'Mañana', TARDE: 'T
 /** Cada categoría con su nombre en pantalla y su ícono. */
 export const CATEGORIAS: Record<Categoria, { texto: string; plural: string; icono: LucideIcon }> = {
   MOSTRADOR: { texto: 'Mostrador', plural: 'Mostrador', icono: Store },
-  TRANSFERENCIA: { texto: 'Transferencia', plural: 'Transferencias', icono: Landmark },
   REPARTO: { texto: 'Reparto', plural: 'Repartos', icono: Bike },
+  OTRO: { texto: 'Otro', plural: 'Otros ingresos', icono: CirclePlus },
   GASTO: { texto: 'Gasto', plural: 'Gastos', icono: Receipt },
   PAGO_PROVEEDOR: { texto: 'Pago a proveedor', plural: 'Pagos a proveedores', icono: Truck },
 };
-export const CATEGORIAS_INGRESO: Categoria[] = ['MOSTRADOR', 'TRANSFERENCIA', 'REPARTO'];
+export const CATEGORIAS_INGRESO: Categoria[] = ['MOSTRADOR', 'REPARTO', 'OTRO'];
 export const CATEGORIAS_EGRESO: Categoria[] = ['GASTO', 'PAGO_PROVEEDOR'];
 
 export const MEDIOS: Record<Medio, string> = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', CHEQUE: 'Cheque', OTRO: 'Otro' };
+export const MEDIOS_PLURAL: Record<Medio, string> = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencias', CHEQUE: 'Cheques', OTRO: 'Otros' };
+export const ICONO_MEDIO: Record<Medio, LucideIcon> = { EFECTIVO: Banknote, TRANSFERENCIA: Landmark, CHEQUE: FileText, OTRO: Ellipsis };
 
 export const ICONO_TIPO: Record<TipoMovimiento, LucideIcon> = { INGRESO: ArrowDownLeft, EGRESO: ArrowUpRight };
 

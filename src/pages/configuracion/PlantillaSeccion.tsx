@@ -23,6 +23,15 @@ export function PlantillaSeccion() {
   );
 }
 
+/** Solo el logo: para las empresas sin documentos, que igual lo ven en el PDF del resumen de caja. */
+export function LogoSeccion() {
+  const { pedir } = useApi();
+  const { data, error } = useQuery({ queryKey: ['plantilla-pdf'], queryFn: () => pedir<PlantillaPdf>('/configuracion/plantilla-pdf') });
+  if (error) return <AlertaError error={error} />;
+  if (!data) return <EsqueletoSeccion tarjetas={1} campos={1} />;
+  return <Logo tieneLogo={data.tieneLogo} />;
+}
+
 function FormularioPlantilla({ plantilla }: { plantilla: PlantillaPdf }) {
   const { pedir } = useApi();
   const queryClient = useQueryClient();
