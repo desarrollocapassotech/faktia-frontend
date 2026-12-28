@@ -1,30 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CircleCheck, FileText } from 'lucide-react';
-import { AccionesModal, AlertaError, Boton, BotonCancelar, Campo, Entrada, EntradaNumero, Modal } from '@/components/ui';
+import { CircleCheck, FileText, Plus, Trash2 } from 'lucide-react';
+import { AccionesModal, AlertaError, Ayuda, Boton, BotonCancelar, BotonIcono, Campo, claseInput, Entrada, EntradaNumero, Modal } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, documentoCliente, fecha, hoy } from '@/lib/formato';
-import type { Cliente, CuentaClienteCc, Moneda, MovimientoCc } from '@/lib/tipos';
+import { useEmpresa } from '@/lib/modulos';
+import type { Cliente, CuentaClienteCc, Moneda, MovimientoCc, PresupuestoResumen } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { cobrable } from './cobrable';
 
 const MEDIOS = ['Transferencia', 'Efectivo', 'Cheque', 'Mercado Pago', 'Tarjeta'];
+/** Presupuestos contra los que se cobra: los que ya vio el cliente. */
+const ESTADOS_COBRABLES = new Set(['ENVIADO', 'ACEPTADO']);
 
 const aCentavos = (v: string | number) => Math.round(Number(v) * 100);
 const deCentavos = (c: number) => `${Math.floor(c / 100)}.${String(c % 100).padStart(2, '0')}`;
-const nombre = (m: { concepto: string; numero: string | null }) => (m.numero ? `${m.concepto} ${m.numero}` : m.concepto);
+const nombreMov = (m: { concepto: string; numero: string | null }) => (m.numero ? `${m.concepto} ${m.numero}` : m.concepto);
+const nombrePres = (p: PresupuestoResumen) => `Presupuesto ${p.numero}${p.titulo ? ` · ${p.titulo}` : ''}`;
 
-/** Cada deuda elegida se cubre del más viejo al más nuevo hasta donde alcance el importe. */
-function repartir(deudas: MovimientoCc[], centavos: number) {
-  let resto = centavos;
-  const partes = deudas.map((d) => {
-    const parte = Math.max(0, Math.min(aCentavos(d.pendiente), resto));
-    resto -= parte;
-    return { deuda: d, centavos: parte };
-  });
-  return { partes, aCuenta: Math.max(0, resto) };
+/** Un renglón del recibo. `deuda` o `presupuesto`: de dónde salió (se le aplica el cobro). */
+interface Linea {
+  clave: string;
+  descripcion: string;
+  importe: string;
+  deuda?: MovimientoCc;
+  presupuesto?: PresupuestoResumen;
 }
+
+const lineaDeuda = (d: MovimientoCc): Linea => ({ clave: d.id, descripcion: `Pago ${nombreMov(d)}`, importe: Number(d.pendiente).toFixed(2), deuda: d });
+const lineaPresupuesto = (p: PresupuestoResumen): Linea => ({ clave: p.id, descripcion: `Pago ${nombrePres(p)}`, importe: Number(p.total).toFixed(2), presupuesto: p });
+const lineaLibre = (): Linea => ({ clave: crypto.randomUUID(), descripcion: 'Cobro a cuenta', importe: '' });
 
 interface Hecho {
   id: string;
@@ -34,52 +40,102 @@ interface Hecho {
 }
 
 /**
- * Cobrar sin salir de la cuenta: las deudas pendientes ya vienen elegidas (la de la fila, o todas), el
- * importe es lo que suman y al confirmar se guarda el recibo, aplicado a lo que cancela. Termina con el
- * recibo a un toque.
+ * Cobrar sin salir de la cuenta, todo en un modal: se elige qué paga (facturas pendientes o un
+ * presupuesto del cliente), los renglones del recibo se arman solos y se pueden tocar, y al confirmar
+ * se guarda el recibo aplicado a lo que cancela. Termina con el recibo a un toque.
  */
 export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaClienteCc; desde?: MovimientoCc; onCerrar: () => void }) {
   const { pedir, verEnPestana } = useApi();
+  const { tiene } = useEmpresa();
   const queryClient = useQueryClient();
   const { cliente } = cuenta;
 
   // Del más viejo al más nuevo (la cuenta viene al revés).
-  const pendientes = useMemo(() => [...cuenta.movimientos].reverse().filter(cobrable), [cuenta]);
-  const monedas = useMemo(() => [...new Set(pendientes.map((p) => p.moneda))], [pendientes]);
-  const [moneda, setMoneda] = useState<Moneda>(desde?.moneda ?? monedas[0] ?? cliente.monedaPreferida);
-  const deLaMoneda = pendientes.filter((p) => p.moneda === moneda);
-  const [elegidas, setElegidas] = useState<string[]>(() => (desde ? [desde.id] : pendientes.filter((p) => p.moneda === moneda).map((p) => p.id)));
-  const [importe, setImporte] = useState<string | null>(null);
+  const deudas = useMemo(() => [...cuenta.movimientos].reverse().filter(cobrable), [cuenta]);
+  const conPresupuestos = tiene('presupuestos');
+  const presupuestosQ = useQuery({
+    queryKey: ['presupuestos', 'cliente', cliente.id],
+    queryFn: () => pedir<PresupuestoResumen[]>(`/presupuestos?clienteId=${encodeURIComponent(cliente.id)}`),
+    enabled: conPresupuestos,
+  });
+  const presupuestos = useMemo(() => (presupuestosQ.data ?? []).filter((p) => ESTADOS_COBRABLES.has(p.estado)), [presupuestosQ.data]);
+
+  const monedaInicial = desde?.moneda ?? deudas[0]?.moneda ?? cliente.monedaPreferida;
+  const [lineas, setLineas] = useState<Linea[]>(() => {
+    const elegidas = desde ? [desde] : deudas.filter((d) => d.moneda === monedaInicial);
+    return elegidas.length ? elegidas.map(lineaDeuda) : [lineaLibre()];
+  });
+  // Cliente sin deudas y con un solo presupuesto para cobrar: ya viene elegido.
+  const preelegido = useRef(false);
+  useEffect(() => {
+    if (preelegido.current || !presupuestosQ.data) return;
+    preelegido.current = true;
+    if (!desde && deudas.length === 0 && presupuestos.length === 1) setLineas([lineaPresupuesto(presupuestos[0])]);
+  }, [presupuestosQ.data, presupuestos, desde, deudas.length]);
+  const presupuesto = lineas.find((l) => l.presupuesto)?.presupuesto;
+  const moneda: Moneda = presupuesto?.moneda ?? lineas.find((l) => l.deuda)?.deuda?.moneda ?? monedaInicial;
+  // Un presupuesto que ya es una obra se cobra como entrega de esa obra: un solo renglón.
+  const comoEntrega = Boolean(presupuesto?.proyectoId);
+
+  const [numeroEditado, setNumero] = useState<string | null>(null);
   const [fechaCobro, setFechaCobro] = useState(hoy());
   const [medio, setMedio] = useState('');
+  const [observaciones, setObservaciones] = useState('');
   const [hecho, setHecho] = useState<Hecho | null>(null);
   const [errorPdf, setErrorPdf] = useState<unknown>(null);
 
-  const seleccion = deLaMoneda.filter((p) => elegidas.includes(p.id));
-  const totalElegido = seleccion.reduce((s, p) => s + aCentavos(p.pendiente), 0);
-  const valor = importe ?? (totalElegido ? deCentavos(totalElegido) : '');
-  const centavos = Number(valor) > 0 ? aCentavos(valor) : 0;
-  const { partes, aCuenta } = repartir(seleccion, centavos);
-
-  const numero = useQuery({
+  const sugerido = useQuery({
     queryKey: ['recibos', 'siguiente-numero', 'COBRO'],
     queryFn: () => pedir<{ numero: string }>('/recibos/siguiente-numero?tipo=COBRO'),
   });
+  const numero = numeroEditado ?? sugerido.data?.numero ?? '';
   // El domicilio va en el recibo y la cuenta no lo trae.
   const ficha = useQuery({ queryKey: ['cliente', cliente.id], queryFn: () => pedir<Cliente>(`/clientes/${cliente.id}`) });
+
+  const centavos = lineas.map((l) => (Number(l.importe) > 0 ? aCentavos(l.importe) : 0));
+  const total = centavos.reduce((s, c) => s + c, 0);
+  const incompletas = lineas.some((l, i) => !l.descripcion.trim() || !centavos[i]);
+
+  function alternarDeuda(d: MovimientoCc) {
+    setLineas((ls) => {
+      if (ls.some((l) => l.deuda?.id === d.id)) {
+        const resto = ls.filter((l) => l.deuda?.id !== d.id);
+        return resto.length ? resto : [lineaLibre()];
+      }
+      // Facturas y presupuesto no se mezclan, ni monedas distintas.
+      const base = ls.filter((l) => !l.presupuesto && (!l.deuda || l.deuda.moneda === d.moneda) && (l.deuda || l.importe));
+      return [...base.filter((l) => l.deuda), lineaDeuda(d), ...base.filter((l) => !l.deuda)];
+    });
+  }
+
+  function alternarPresupuesto(p: PresupuestoResumen) {
+    setLineas((ls) => (ls.some((l) => l.presupuesto?.id === p.id) ? [lineaLibre()] : [lineaPresupuesto(p)]));
+  }
+
+  function cambiar(clave: string, campo: 'descripcion' | 'importe', valor: string) {
+    setLineas((ls) => ls.map((l) => (l.clave === clave ? { ...l, [campo]: valor } : l)));
+  }
 
   const cobrar = useMutation({
     meta: { error: 'No se pudo registrar el cobro.' },
     mutationFn: async (): Promise<Hecho> => {
-      const cubiertas = partes.filter((p) => p.centavos > 0);
-      const items = [
-        ...cubiertas.map((p) => ({ descripcion: `Pago ${nombre(p.deuda)}`, cantidad: '1', importe: deCentavos(p.centavos) })),
-        ...(aCuenta > 0 ? [{ descripcion: cubiertas.length ? 'Pago a cuenta' : 'Cobro a cuenta', cantidad: '1', importe: deCentavos(aCuenta) }] : []),
-      ];
-      const total = deCentavos(centavos);
+      const totalTexto = deCentavos(total);
+      const num = numero.trim() || undefined;
+      if (comoEntrega && presupuesto?.proyectoId) {
+        const r = await pedir<{ reciboId: string | null }>(`/proyectos/${presupuesto.proyectoId}/entregas`, 'POST', {
+          fecha: fechaCobro,
+          moneda,
+          importe: totalTexto,
+          medioPago: medio || undefined,
+          observaciones: observaciones.trim() || undefined,
+          numero: num,
+          concepto: lineas[0].descripcion.trim(),
+        });
+        return { id: r.reciboId ?? '', numero: num ?? null, total: totalTexto, moneda };
+      }
       const recibo = await pedir<{ id: string; numero: string | null }>('/recibos', 'POST', {
         tipo: 'COBRO',
-        numero: numero.data?.numero,
+        numero: num,
         fecha: fechaCobro,
         moneda,
         clienteId: cliente.id,
@@ -88,16 +144,21 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
           documento: cliente.tipoDocumento === 'CONSUMIDOR_FINAL' ? undefined : documentoCliente(cliente),
           domicilio: ficha.data?.domicilio || undefined,
         },
-        items,
-        total,
+        items: lineas.map((l, i) => ({ descripcion: l.descripcion.trim(), cantidad: '1', importe: deCentavos(centavos[i]) })),
+        total: totalTexto,
         medioPago: medio || undefined,
-        // Las facturas se imputan solas con el recibo, cada una hasta su parte.
-        comprobantesAplicados: cubiertas
-          .filter((p) => p.deuda.comprobanteId)
-          .map((p) => ({ descripcion: `${nombre(p.deuda)} del ${fecha(p.deuda.fecha)}`, importe: deCentavos(p.centavos), comprobanteId: p.deuda.comprobanteId })),
+        observaciones: observaciones.trim() || undefined,
+        // Cada factura se cancela hasta lo que dice su renglón; el presupuesto queda anotado en el recibo.
+        comprobantesAplicados: lineas.flatMap((l, i) =>
+          l.deuda?.comprobanteId
+            ? [{ descripcion: `${nombreMov(l.deuda)} del ${fecha(l.deuda.fecha)}`, importe: deCentavos(centavos[i]), comprobanteId: l.deuda.comprobanteId }]
+            : l.presupuesto
+              ? [{ descripcion: `${nombrePres(l.presupuesto)} del ${fecha(l.presupuesto.fecha)}`.slice(0, 200), importe: deCentavos(centavos[i]) }]
+              : [],
+        ),
       });
       // Las deudas cargadas a mano (saldo inicial, ajustes) no son comprobantes: se imputan al cobro que dejó el recibo.
-      const manuales = cubiertas.filter((p) => !p.deuda.comprobanteId);
+      const manuales = lineas.map((l, i) => ({ l, c: centavos[i] })).filter(({ l, c }) => l.deuda && !l.deuda.comprobanteId && c > 0);
       if (manuales.length) {
         const actual = await queryClient.fetchQuery({
           queryKey: ['cuenta-corriente', 'cuenta', cliente.id],
@@ -106,12 +167,13 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
         });
         const haber = actual.movimientos.find((m) => m.reciboId === recibo.id);
         if (haber) {
-          for (const p of manuales) {
-            await pedir('/cuenta-corriente/imputaciones', 'POST', { haberId: haber.id, debeId: p.deuda.id, importe: deCentavos(p.centavos) });
+          for (const { l, c } of manuales) {
+            const importe = Math.min(c, aCentavos(l.deuda!.pendiente));
+            await pedir('/cuenta-corriente/imputaciones', 'POST', { haberId: haber.id, debeId: l.deuda!.id, importe: deCentavos(importe) });
           }
         }
       }
-      return { id: recibo.id, numero: recibo.numero, total, moneda };
+      return { id: recibo.id, numero: recibo.numero, total: totalTexto, moneda };
     },
     // Otro recibo pudo tomar el número sugerido: se pide de nuevo para el próximo intento.
     onError: () => void queryClient.invalidateQueries({ queryKey: ['recibos', 'siguiente-numero', 'COBRO'] }),
@@ -120,20 +182,10 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
       void queryClient.invalidateQueries({ queryKey: ['cuenta-corriente'] });
       void queryClient.invalidateQueries({ queryKey: ['comprobantes'] });
       void queryClient.invalidateQueries({ queryKey: ['recibos'] });
+      void queryClient.invalidateQueries({ queryKey: ['proyectos'] });
     },
   });
-  useCambiosSinGuardar([moneda, elegidas, importe, fechaCobro, medio], cobrar);
-
-  function alternar(id: string) {
-    setElegidas((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
-    setImporte(null);
-  }
-
-  function cambiarMoneda(m: Moneda) {
-    setMoneda(m);
-    setElegidas(pendientes.filter((p) => p.moneda === m).map((p) => p.id));
-    setImporte(null);
-  }
+  useCambiosSinGuardar([lineas, numeroEditado, fechaCobro, medio, observaciones], cobrar);
 
   async function verRecibo(id: string) {
     setErrorPdf(null);
@@ -146,7 +198,7 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    if (centavos > 0) cobrar.mutate();
+    if (total > 0 && !incompletas) cobrar.mutate();
   }
 
   if (hecho) {
@@ -156,16 +208,20 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
           <div className="flex flex-col items-center gap-2 py-4 text-center">
             <CircleCheck className="h-12 w-12 text-fk-ok-texto" strokeWidth={1.5} aria-hidden />
             <p className="fk-num text-2xl font-semibold text-fk-fiordo">{dinero(hecho.total, hecho.moneda)}</p>
-            <Link to={`/comprobantes/recibos/${hecho.id}`} className="text-sm text-fk-gris-texto underline-offset-2 hover:underline">
-              Recibo {hecho.numero ?? ''}
-            </Link>
+            {hecho.id && (
+              <Link to={`/comprobantes/recibos/${hecho.id}`} className="text-sm text-fk-gris-texto underline-offset-2 hover:underline">
+                Recibo {hecho.numero ?? ''}
+              </Link>
+            )}
           </div>
           <AlertaError error={errorPdf} />
           <AccionesModal className="justify-end max-sm:[&>*]:grow">
-            <Boton variante="terciario" onClick={() => void verRecibo(hecho.id)}>
-              <FileText className="h-4 w-4" strokeWidth={2} aria-hidden />
-              Ver recibo
-            </Boton>
+            {hecho.id && (
+              <Boton variante="terciario" onClick={() => void verRecibo(hecho.id)}>
+                <FileText className="h-4 w-4" strokeWidth={2} aria-hidden />
+                Ver recibo
+              </Boton>
+            )}
             <Boton onClick={onCerrar}>Listo</Boton>
           </AccionesModal>
         </div>
@@ -173,63 +229,97 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
     );
   }
 
+  const hayParaElegir = deudas.length > 0 || presupuestos.length > 0;
+
   return (
-    <Modal abierto titulo="Cobrar" onCerrar={() => !cobrar.isPending && onCerrar()}>
-      <form onSubmit={enviar} className="space-y-5">
-        {monedas.length > 1 && (
-          <div role="radiogroup" aria-label="Moneda" className="grid grid-cols-2 gap-1 rounded-fk bg-fk-niebla p-1">
-            {monedas.map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={moneda === m}
-                onClick={() => cambiarMoneda(m)}
-                className={`min-h-9 rounded-fk text-sm font-medium transition-colors ${moneda === m ? 'bg-fk-blanco text-fk-fiordo shadow-sm' : 'text-fk-gris-texto'}`}
-              >
-                {m === 'ARS' ? 'Pesos' : 'Dólares'}
-              </button>
-            ))}
+    <Modal abierto titulo="Cobrar" onCerrar={() => !cobrar.isPending && onCerrar()} ancho="grande">
+      <form onSubmit={enviar} className="space-y-6">
+        <p className="-mt-1 truncate text-sm text-fk-gris-texto">
+          <span className="font-medium text-fk-grafito">{cliente.razonSocial}</span>
+          {cliente.tipoDocumento !== 'CONSUMIDOR_FINAL' && <span className="tabular-nums"> · {documentoCliente(cliente)}</span>}
+        </p>
+
+        {hayParaElegir && (
+          <section aria-label="Qué paga" className="space-y-3">
+            {deudas.length > 0 && (
+              <Grupo titulo="Facturas" ayuda="Lo que el cliente debe. Marcá lo que te pagó.">
+                {deudas.map((d) => {
+                  const elegida = lineas.some((l) => l.deuda?.id === d.id);
+                  return (
+                    <Opcion
+                      key={d.id}
+                      elegida={elegida}
+                      onElegir={() => alternarDeuda(d)}
+                      titulo={nombreMov(d)}
+                      detalle={`${fecha(d.fecha)}${d.vencido ? ' · vencida' : ''}`}
+                      alerta={d.vencido}
+                      importe={dinero(d.pendiente, d.moneda)}
+                    />
+                  );
+                })}
+              </Grupo>
+            )}
+            {presupuestos.length > 0 && (
+              <Grupo titulo="Presupuestos" ayuda="El recibo se arma con el total del presupuesto. Si es una seña, cambiá el importe.">
+                {presupuestos.map((p) => (
+                  <Opcion
+                    key={p.id}
+                    elegida={presupuesto?.id === p.id}
+                    onElegir={() => alternarPresupuesto(p)}
+                    titulo={nombrePres(p)}
+                    detalle={fecha(p.fecha)}
+                    importe={dinero(p.total, p.moneda)}
+                  />
+                ))}
+              </Grupo>
+            )}
+          </section>
+        )}
+
+        <section className="space-y-2">
+          <div className="hidden grid-cols-12 gap-3 text-[13px] font-semibold text-fk-grafito sm:grid">
+            <span className="col-span-8">Concepto</span>
+            <span className="col-span-3 text-right">Importe</span>
           </div>
-        )}
+          {lineas.map((l, i) => (
+            <div key={l.clave} data-fila={i + 1} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-12 sm:gap-3">
+              <Campo etiqueta="Concepto" claseRotulo="sr-only" className="col-span-2 sm:col-span-8">
+                <Entrada value={l.descripcion} onChange={(e) => cambiar(l.clave, 'descripcion', e.target.value)} maxLength={comoEntrega ? 300 : 500} required />
+              </Campo>
+              <Campo etiqueta="Importe" claseRotulo="sr-only" className="sm:col-span-3">
+                <EntradaNumero value={l.importe} onValueChange={(v) => cambiar(l.clave, 'importe', v)} sinNegativos required mayorACero />
+              </Campo>
+              <div className="flex items-start justify-end sm:col-span-1">
+                {lineas.length > 1 && (
+                  <BotonIcono etiqueta={`Quitar renglón ${i + 1}`} icono={Trash2} peligro onClick={() => setLineas((ls) => ls.filter((x) => x.clave !== l.clave))} className="mt-1" />
+                )}
+              </div>
+            </div>
+          ))}
+          <div className="flex items-center justify-between gap-3 border-t border-fk-borde pt-3">
+            {!comoEntrega && lineas.length < 50 ? (
+              <Boton variante="fantasma" onClick={() => setLineas((ls) => [...ls, { ...lineaLibre(), descripcion: '' }])} disabled={incompletas}>
+                <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+                Agregar renglón
+              </Boton>
+            ) : (
+              <span />
+            )}
+            <span className="fk-num text-xl font-semibold text-fk-fiordo">{dinero(total / 100, moneda)}</span>
+          </div>
+        </section>
 
-        {deLaMoneda.length > 0 && (
-          <ul aria-label="Qué paga" className="divide-y divide-fk-borde overflow-hidden rounded-fk border border-fk-borde text-sm">
-            {deLaMoneda.map((p) => {
-                const elegida = elegidas.includes(p.id);
-                const parte = partes.find((x) => x.deuda.id === p.id)?.centavos ?? 0;
-                const parcial = elegida && parte < aCentavos(p.pendiente);
-                return (
-                  <li key={p.id}>
-                    <label className={`flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 ${elegida ? 'bg-fk-niebla/60' : 'hover:bg-fk-niebla'}`}>
-                      <input type="checkbox" checked={elegida} onChange={() => alternar(p.id)} className="h-4 w-4 shrink-0" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{nombre(p)}</span>
-                        <span className={`block text-xs tabular-nums ${p.vencido ? 'text-fk-error-texto' : 'text-fk-gris-texto'}`}>
-                          {fecha(p.fecha)}
-                          {p.vencido && ' · vencida'}
-                        </span>
-                      </span>
-                      <span className="text-right">
-                        <span className={`fk-num block whitespace-nowrap ${elegida ? 'font-medium' : 'text-fk-gris-texto'}`}>{dinero(p.pendiente, p.moneda)}</span>
-                        {parcial && <span className="fk-num block whitespace-nowrap text-xs text-fk-pendiente-texto">cubre {dinero(parte / 100, moneda)}</span>}
-                      </span>
-                    </label>
-                  </li>
-                );
-              })}
-          </ul>
-        )}
-
-        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
-          <Campo etiqueta="Importe">
-            <EntradaNumero value={valor} onValueChange={setImporte} sinNegativos required mayorACero className="text-lg font-semibold" />
+        <div className="grid gap-4 sm:grid-cols-12">
+          <Campo etiqueta="Número" className="sm:col-span-3">
+            <Entrada value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={30} placeholder="0001-00000001" />
           </Campo>
-          <Campo etiqueta="Fecha">
+          <Campo etiqueta="Fecha" className="sm:col-span-3">
             <Entrada type="date" value={fechaCobro} max={hoy()} onChange={(e) => setFechaCobro(e.target.value)} required />
           </Campo>
+          <Campo etiqueta="Observaciones" className="sm:col-span-6">
+            <textarea rows={1} className={`${claseInput} min-h-10 resize-y`} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} maxLength={1000} />
+          </Campo>
         </div>
-        {aCuenta > 0 && <p className="-mt-3 text-xs text-fk-gris-texto">{dinero(aCuenta / 100, moneda)} quedan a favor del cliente.</p>}
 
         <fieldset data-campo="Cómo pagó">
           <legend className="mb-1.5 text-[13px] font-semibold text-fk-grafito">Cómo pagó</legend>
@@ -250,20 +340,56 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
           </div>
         </fieldset>
 
-        <AlertaError error={cobrar.error ?? numero.error} />
-        <AccionesModal className="items-center justify-end max-sm:[&>button]:grow">
-          <Link
-            to={`/comprobantes/nuevo?tipo=recibo&modo=cobro&cliente=${encodeURIComponent(cliente.id)}&volver=cuenta`}
-            className="mr-auto text-sm text-fk-gris-texto underline-offset-2 hover:text-fk-fiordo hover:underline max-sm:w-full max-sm:text-center"
-          >
-            Más datos
-          </Link>
+        <AlertaError error={cobrar.error ?? sugerido.error ?? presupuestosQ.error} />
+        <AccionesModal className="justify-end max-sm:[&>button]:grow">
           <BotonCancelar onClick={onCerrar} disabled={cobrar.isPending} />
-          <Boton type="submit" cargando={cobrar.isPending} disabled={!(centavos > 0) || numero.isLoading || ficha.isLoading}>
-            {centavos > 0 ? `Cobrar ${dinero(centavos / 100, moneda)}` : 'Cobrar'}
+          <Boton type="submit" cargando={cobrar.isPending} disabled={sugerido.isLoading || ficha.isLoading}>
+            {total > 0 ? `Cobrar ${dinero(total / 100, moneda)}` : 'Cobrar'}
           </Boton>
         </AccionesModal>
       </form>
     </Modal>
+  );
+}
+
+function Grupo({ titulo, ayuda, children }: { titulo: string; ayuda: string; children: ReactNode }) {
+  return (
+    <div>
+      <h3 className="fk-etiqueta mb-1.5 flex items-center gap-1">
+        {titulo}
+        <Ayuda etiqueta={`Ayuda: ${titulo}`}>{ayuda}</Ayuda>
+      </h3>
+      <ul className="max-h-56 divide-y divide-fk-borde overflow-y-auto rounded-fk border border-fk-borde text-sm">{children}</ul>
+    </div>
+  );
+}
+
+function Opcion({
+  elegida,
+  onElegir,
+  titulo,
+  detalle,
+  alerta,
+  importe,
+}: {
+  elegida: boolean;
+  onElegir: () => void;
+  titulo: string;
+  detalle: string;
+  alerta?: boolean;
+  importe: string;
+}) {
+  return (
+    <li>
+      <label className={`flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 ${elegida ? 'bg-fk-niebla/60' : 'hover:bg-fk-niebla'}`}>
+        {/* Un presupuesto a la vez (elegir otro reemplaza al anterior), y se destilda tocándolo de nuevo. */}
+        <input type="checkbox" checked={elegida} onChange={onElegir} className="h-4 w-4 shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{titulo}</span>
+          <span className={`block text-xs tabular-nums ${alerta ? 'text-fk-error-texto' : 'text-fk-gris-texto'}`}>{detalle}</span>
+        </span>
+        <span className={`fk-num whitespace-nowrap ${elegida ? 'font-medium' : 'text-fk-gris-texto'}`}>{importe}</span>
+      </label>
+    </li>
   );
 }
