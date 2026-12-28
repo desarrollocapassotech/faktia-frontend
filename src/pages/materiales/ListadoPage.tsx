@@ -279,7 +279,11 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
     if (completo()) guardar.mutate();
   }
 
-  const opcionesMateriales = [{ value: A_MANO, label: 'Escribirlo a mano' }, ...(materiales.data ?? []).map((m) => ({ value: m.id, label: `${m.nombre} (${m.unidad})` }))];
+  // Siempre en orden alfabético, también los que se dan de alta desde acá.
+  const opcionesMateriales = [
+    { value: A_MANO, label: 'Escribirlo a mano' },
+    ...[...(materiales.data ?? [])].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base', numeric: true })).map((m) => ({ value: m.id, label: `${m.nombre} (${m.unidad})` })),
+  ];
   // El material del renglón puede estar inactivo y no venir en el catálogo: igual se ve.
   const opcionesDe = (r: RenglonForm) => (r.materialId && !porId.has(r.materialId) ? [...opcionesMateriales, { value: r.materialId, label: r.nombre }] : opcionesMateriales);
   return (
