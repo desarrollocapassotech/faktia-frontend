@@ -73,7 +73,29 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
     if (!desde && deudas.length === 0 && presupuestos.length === 1) setLineas([lineaPresupuesto(presupuestos[0])]);
   }, [presupuestosQ.data, presupuestos, desde, deudas.length]);
   const presupuesto = lineas.find((l) => l.presupuesto)?.presupuesto;
-  const moneda: Moneda = presupuesto?.moneda ?? lineas.find((l) => l.deuda)?.deuda?.moneda ?? monedaInicial;
+  const monedaDeuda: Moneda = presupuesto?.moneda ?? lineas.find((l) => l.deuda)?.deuda?.moneda ?? monedaInicial;
+  // En qué moneda paga el cliente. Los renglones van en esa moneda; si no es la de la deuda, se convierte con el dólar.
+  const [pagoElegido, setPagoElegido] = useState<Moneda | null>(null);
+  const monedaPago: Moneda = pagoElegido ?? monedaDeuda;
+  const vinculado = lineas.some((l) => l.deuda || l.presupuesto);
+  const conCambio = vinculado && monedaPago !== monedaDeuda;
+  const cotizacion = useQuery({
+    queryKey: ['cuenta-corriente', 'cotizacion-dolar'],
+    queryFn: () => pedir<{ tipoCambio: string | null }>('/cuenta-corriente/cotizacion-dolar'),
+    enabled: vinculado,
+    staleTime: 10 * 60_000,
+  });
+  const [tcEditado, setTc] = useState<string | null>(null);
+  const tc = tcEditado ?? cotizacion.data?.tipoCambio ?? '';
+  const tcNum = Number(tc) > 0 ? Number(tc) : 0;
+  /** Centavos de una moneda a otra con el dólar cargado (sin dólar, quedan igual). */
+  const convertir = (c: number, de: Moneda, a: Moneda) => (de === a || !tcNum ? c : de === 'USD' ? Math.round(c * tcNum) : Math.round(c / tcNum));
+  /** Importe de una deuda o presupuesto (en su moneda) pasado a la moneda del pago, para el renglón. */
+  // Solo si eligió a mano en qué moneda paga: si no, el pago sigue la moneda de lo que se cobra.
+  const enPago = (l: Linea): Linea => {
+    const de = l.deuda?.moneda ?? l.presupuesto?.moneda;
+    return pagoElegido && de && de !== pagoElegido ? { ...l, importe: deCentavos(convertir(aCentavos(l.importe), de, pagoElegido)) } : l;
+  };
   // Un presupuesto que ya es una obra se cobra como entrega de esa obra: un solo renglón.
   const comoEntrega = Boolean(presupuesto?.proyectoId);
 
@@ -104,13 +126,26 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
       }
       // Facturas y presupuesto no se mezclan, ni monedas distintas.
       const base = ls.filter((l) => !l.presupuesto && (!l.deuda || l.deuda.moneda === d.moneda) && (l.deuda || l.importe));
-      return [...base.filter((l) => l.deuda), lineaDeuda(d), ...base.filter((l) => !l.deuda)];
+      return [...base.filter((l) => l.deuda), enPago(lineaDeuda(d)), ...base.filter((l) => !l.deuda)];
     });
   }
 
   function alternarPresupuesto(p: PresupuestoResumen) {
-    setLineas((ls) => (ls.some((l) => l.presupuesto?.id === p.id) ? [lineaLibre()] : [lineaPresupuesto(p)]));
+    setLineas((ls) => (ls.some((l) => l.presupuesto?.id === p.id) ? [lineaLibre()] : [enPago(lineaPresupuesto(p))]));
   }
+
+  function cambiarMonedaPago(m: Moneda) {
+    if (m === monedaPago) return;
+    // Lo vinculado se pasa a la nueva moneda con el dólar; un cobro suelto solo cambia de moneda.
+    if (vinculado) setLineas((ls) => ls.map((l) => (Number(l.importe) > 0 ? { ...l, importe: deCentavos(convertir(aCentavos(l.importe), monedaPago, m)) } : l)));
+    setPagoElegido(m);
+  }
+
+  /** Lo que cancela un renglón en la moneda de su deuda, sin pasarse de lo pendiente. */
+  const aDeuda = (c: number, tope?: string) => {
+    const v = convertir(c, monedaPago, monedaDeuda);
+    return tope === undefined ? v : Math.min(v, aCentavos(tope));
+  };
 
   function cambiar(clave: string, campo: 'descripcion' | 'importe', valor: string) {
     setLineas((ls) => ls.map((l) => (l.clave === clave ? { ...l, [campo]: valor } : l)));
@@ -119,7 +154,10 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
   const cobrar = useMutation({
     meta: { error: 'No se pudo registrar el cobro.' },
     mutationFn: async (): Promise<Hecho> => {
+      if (conCambio && !tcNum) throw new Error('Cargá el valor del dólar para convertir el cobro.');
       const totalTexto = deCentavos(total);
+      const moneda = monedaPago;
+      const cambio = conCambio ? { tipoCambio: String(tcNum) } : {};
       const num = numero.trim() || undefined;
       if (comoEntrega && presupuesto?.proyectoId) {
         const r = await pedir<{ reciboId: string | null }>(`/proyectos/${presupuesto.proyectoId}/entregas`, 'POST', {
@@ -130,6 +168,7 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
           observaciones: observaciones.trim() || undefined,
           numero: num,
           concepto: lineas[0].descripcion.trim(),
+          ...cambio,
         });
         return { id: r.reciboId ?? '', numero: num ?? null, total: totalTexto, moneda };
       }
@@ -139,6 +178,7 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
         fecha: fechaCobro,
         moneda,
         clienteId: cliente.id,
+        ...(conCambio ? { monedaImputacion: monedaDeuda, ...cambio } : {}),
         contraparte: {
           nombre: cliente.razonSocial,
           documento: cliente.tipoDocumento === 'CONSUMIDOR_FINAL' ? undefined : documentoCliente(cliente),
@@ -151,9 +191,9 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
         // Cada factura se cancela hasta lo que dice su renglón; el presupuesto queda anotado en el recibo.
         comprobantesAplicados: lineas.flatMap((l, i) =>
           l.deuda?.comprobanteId
-            ? [{ descripcion: `${nombreMov(l.deuda)} del ${fecha(l.deuda.fecha)}`, importe: deCentavos(centavos[i]), comprobanteId: l.deuda.comprobanteId }]
+            ? [{ descripcion: `${nombreMov(l.deuda)} del ${fecha(l.deuda.fecha)}`, importe: deCentavos(aDeuda(centavos[i], l.deuda.pendiente)), comprobanteId: l.deuda.comprobanteId }]
             : l.presupuesto
-              ? [{ descripcion: `${nombrePres(l.presupuesto)} del ${fecha(l.presupuesto.fecha)}`.slice(0, 200), importe: deCentavos(centavos[i]) }]
+              ? [{ descripcion: `${nombrePres(l.presupuesto)} del ${fecha(l.presupuesto.fecha)}`.slice(0, 200), importe: deCentavos(aDeuda(centavos[i])) }]
               : [],
         ),
       });
@@ -168,7 +208,7 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
         const haber = actual.movimientos.find((m) => m.reciboId === recibo.id);
         if (haber) {
           for (const { l, c } of manuales) {
-            const importe = Math.min(c, aCentavos(l.deuda!.pendiente));
+            const importe = aDeuda(c, l.deuda!.pendiente);
             await pedir('/cuenta-corriente/imputaciones', 'POST', { haberId: haber.id, debeId: l.deuda!.id, importe: deCentavos(importe) });
           }
         }
@@ -185,7 +225,7 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
       void queryClient.invalidateQueries({ queryKey: ['proyectos'] });
     },
   });
-  useCambiosSinGuardar([lineas, numeroEditado, fechaCobro, medio, observaciones], cobrar);
+  useCambiosSinGuardar([lineas, numeroEditado, fechaCobro, medio, observaciones, pagoElegido, tcEditado], cobrar);
 
   async function verRecibo(id: string) {
     setErrorPdf(null);
@@ -305,7 +345,38 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
             ) : (
               <span />
             )}
-            <span className="fk-num text-xl font-semibold text-fk-fiordo">{dinero(total / 100, moneda)}</span>
+            <span className="fk-num text-xl font-semibold text-fk-fiordo">{dinero(total / 100, monedaPago)}</span>
+          </div>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <div role="radiogroup" aria-label="Paga en" className="grid grid-cols-2 gap-1 rounded-fk bg-fk-niebla p-1">
+                {(['ARS', 'USD'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={monedaPago === m}
+                    onClick={() => cambiarMonedaPago(m)}
+                    className={`min-h-8 rounded-fk px-3 text-sm font-medium transition-colors ${monedaPago === m ? 'bg-fk-blanco text-fk-fiordo shadow-sm' : 'text-fk-gris-texto'}`}
+                  >
+                    {m === 'ARS' ? 'Pesos' : 'Dólares'}
+                  </button>
+                ))}
+              </div>
+              {conCambio && (
+                <Campo etiqueta="Dólar" className="w-36" ayuda={!tcNum && !cotizacion.isLoading ? 'Cargalo a mano.' : undefined}>
+                  <EntradaNumero value={tc} onValueChange={setTc} maxDecimales={4} sinNegativos required mayorACero placeholder="1612,50" />
+                </Campo>
+              )}
+              {conCambio && (
+                <Ayuda etiqueta="Ayuda: dólar" className="mb-2.5">
+                  Dólar oficial al medio: compra más venta, dividido dos. Lo podés cambiar.
+                </Ayuda>
+              )}
+            </div>
+            {conCambio && tcNum > 0 && total > 0 && (
+              <span className="fk-num text-sm text-fk-gris-texto">Cancela {dinero(aDeuda(total) / 100, monedaDeuda)}</span>
+            )}
           </div>
         </section>
 
@@ -344,7 +415,7 @@ export function CobrarModal({ cuenta, desde, onCerrar }: { cuenta: CuentaCliente
         <AccionesModal className="justify-end max-sm:[&>button]:grow">
           <BotonCancelar onClick={onCerrar} disabled={cobrar.isPending} />
           <Boton type="submit" cargando={cobrar.isPending} disabled={sugerido.isLoading || ficha.isLoading}>
-            {total > 0 ? `Cobrar ${dinero(total / 100, moneda)}` : 'Cobrar'}
+            {total > 0 ? `Cobrar ${dinero(total / 100, monedaPago)}` : 'Cobrar'}
           </Boton>
         </AccionesModal>
       </form>

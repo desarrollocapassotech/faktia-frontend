@@ -12,6 +12,7 @@ export const GUIAS_MODALES: GuiaModal[] = [
     pasos: () => [
       { titulo: 'Qué te pagó', texto: 'Marcá las facturas o el presupuesto que te pagó. El recibo se arma solo.', en: nombrado('Qué paga') },
       { titulo: 'Cuánto', texto: 'Ya viene cargado. Si te pagó una parte o una seña, cambialo.', en: campo('Importe') },
+      { titulo: 'Si paga en otra moneda', texto: 'Tocá Pesos o Dólares. El dólar viene cargado (el oficial al medio) y lo podés cambiar.', en: nombrado('Paga en') },
       { titulo: 'Cómo te pagó', texto: 'Tocá uno. Es opcional.', en: css('[data-campo="Cómo pagó"]') },
       { titulo: 'Listo', texto: 'Tocá acá: se hace el recibo y queda anotado en la cuenta.', en: enviar },
     ],
