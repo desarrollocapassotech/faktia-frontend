@@ -10,8 +10,8 @@ export const GUIAS_MODALES: GuiaModal[] = [
     id: 'modal-cobrar',
     modal: /^Cobrar$/,
     pasos: () => [
-      { titulo: 'Qué te pagó', texto: 'Ya vienen marcadas. Destildá lo que no te pagó.', en: nombrado('Qué paga') },
-      { titulo: 'Cuánto', texto: 'Es lo que suman. Si te pagó menos, cambialo: se cubre primero lo más viejo.', en: campo('Importe') },
+      { titulo: 'Qué te pagó', texto: 'Marcá las facturas o el presupuesto que te pagó. El recibo se arma solo.', en: nombrado('Qué paga') },
+      { titulo: 'Cuánto', texto: 'Ya viene cargado. Si te pagó una parte o una seña, cambialo.', en: campo('Importe') },
       { titulo: 'Cómo te pagó', texto: 'Tocá uno. Es opcional.', en: css('[data-campo="Cómo pagó"]') },
       { titulo: 'Listo', texto: 'Tocá acá: se hace el recibo y queda anotado en la cuenta.', en: enviar },
     ],
