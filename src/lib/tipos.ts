@@ -761,6 +761,8 @@ export interface Material {
   proveedorId: string | null;
   proveedor: { id: string; nombre: string } | null;
   preciosActualizadosEn: string | null;
+  /** Fecha de la foto ilustrativa; null si no tiene. */
+  fotoActualizada: string | null;
   activo: boolean;
 }
 
@@ -791,6 +793,8 @@ export interface ListadoMateriales {
   destino: string | null;
   observaciones: string | null;
   precios: PreciosListado;
+  /** Fotos de los materiales en el PDF. */
+  fotosEnPdf: boolean;
   renglones: RenglonListado[];
   totales: TotalCc[];
   renglonesSinPrecio: number;

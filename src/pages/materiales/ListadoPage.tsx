@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Copy, FileText, Plus, RefreshCw, Trash2, Truck, Users } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, FileText, Image as IconoImagen, Plus, RefreshCw, Trash2, Truck, Users } from 'lucide-react';
 import { EsqueletoCampos, EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta, EsqueletoTexto } from '@/components/Esqueletos';
 import { BarraAcciones, AlertaError, Aviso, Boton, BotonIcono, Campo, EncabezadoPagina, Entrada, EntradaNumero, SelectorBuscable, Tarjeta } from '@/components/ui';
 import { claseInput } from '@/components/ui';
@@ -120,6 +120,7 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
   const [para, setPara] = useState<Para>(listado ? paraDe(listado) : 'CLIENTE');
   const [destino, setDestino] = useState(listado?.destino ?? '');
   const [observaciones, setObservaciones] = useState(listado?.observaciones ?? '');
+  const [fotosEnPdf, setFotosEnPdf] = useState(listado?.fotosEnPdf ?? true);
   const [renglones, setRenglones] = useState<RenglonForm[]>(listado ? renglonesDe(listado) : [vacio()]);
   // Alta de un material desde un renglón: cuál y qué se venía buscando.
   const [alta, setAlta] = useState<{ clave: string; nombre: string } | null>(null);
@@ -189,6 +190,8 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
     );
   const subtotalDe = (r: RenglonForm) => Math.round(cantidadDe(r) * Number(precioDe(r).p) * 100) / 100;
   const cargados = renglones.filter((r) => r.materialId || r.nombre.trim());
+  /** El tilde de las fotos se ve solo si algún material del listado tiene foto. */
+  const hayFotos = cargados.some((r) => porId.get(r.materialId)?.fotoActualizada);
   // El PDF muestra lo que está escrito: sin ningún importe, sale sin precios.
   const precios: PreciosListado = !cargados.some((r) => precioDe(r).p) ? 'NINGUNO' : deVenta ? 'VENTA' : 'COSTO';
   // Como en un presupuesto: no se agrega otro mientras alguno no diga qué es.
@@ -213,6 +216,7 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
     destino: destino.trim() || null,
     observaciones: observaciones.trim() || null,
     precios,
+    fotosEnPdf,
     renglones: cargados.map((r) => ({
       ...(r.renglonId ? { renglonId: r.renglonId } : {}),
       cantidad: String(cantidadDe(r)),
@@ -442,6 +446,13 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
             <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
             Agregar renglón
           </Boton>
+          {hayFotos && (
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-sm text-fk-grafito">
+              <input type="checkbox" checked={fotosEnPdf} onChange={(e) => setFotosEnPdf(e.target.checked)} />
+              <IconoImagen className="h-4 w-4 text-fk-gris-texto" strokeWidth={1.75} aria-hidden />
+              Fotos en el PDF
+            </label>
+          )}
           {totales.length > 0 && (
             <dl className="space-y-1 text-right">
               {totales.map(([m, t]) => (
