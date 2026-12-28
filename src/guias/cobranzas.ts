@@ -71,6 +71,9 @@ export const GUIAS_COBRANZAS: GuiaPantalla[] = [
     pasos: (e) => [
       { titulo: 'Quién te debe', texto: 'Acá ves cuánta plata te deben, quién y desde cuándo.' },
       ...(e.tiene('materiales') ? [{ titulo: 'Clientes o proveedores', texto: 'Elegí si querés ver lo que te deben o lo que debés vos.', en: css('[role="tablist"]') }] : []),
+      ...(e.tiene('comprobantes') || e.tiene('recibos')
+        ? [{ titulo: 'Tus facturas y recibos', texto: 'Están acá adentro. Tocá para verlos todos o hacer uno nuevo.', en: css('[role="tab"]:last-child') }]
+        : []),
       { titulo: 'Por cobrar', texto: 'Es todo lo que te deben, sumado.', en: tarjeta('Por cobrar') },
       { titulo: 'Vencido', texto: 'Es lo que ya te tendrían que haber pagado.', en: tarjeta('Vencido') },
       { titulo: 'Lo que viene', texto: 'Es lo que te tienen que pagar en estos días.', en: tarjeta('Vence en') },
