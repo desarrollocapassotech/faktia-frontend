@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CalendarClock, HandCoins, Link2, ListTree, ListFilter, Pencil, Plus, Trash2, type LucideIcon } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { CalendarClock, FileText, HandCoins, Link2, ListTree, ListFilter, Pencil, Plus, Trash2, type LucideIcon } from 'lucide-react';
 import { EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
   AlertaError,
@@ -22,7 +22,10 @@ import { grupoOpciones, hayParaFiltrar, opcionesUtiles } from '@/lib/filtros';
 import { dinero, documentoCliente, ESTADOS_CC, fecha, normalizarBusqueda, VENCIDO } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { CuentaClienteCc, Moneda, MovimientoCc } from '@/lib/tipos';
+import { toast } from '@/lib/toasts';
 import { useApi } from '@/lib/useApi';
+import { CobrarModal } from './CobrarModal';
+import { cobrable } from './cobrable';
 import { Indicador } from './CuentaCorrientePage';
 import { EliminarMovimientoModal, ImputacionesModal, ImputarModal, MovimientoModal, VencimientoModal } from './modalesCuenta';
 
@@ -46,10 +49,9 @@ function coincide(m: MovimientoCc, buscado: string): boolean {
   return normalizarBusqueda(textos.filter(Boolean).join(' ')).includes(buscado);
 }
 
-type ModalCuenta =
-  | { tipo: 'nuevo' }
-  | { tipo: 'editar' | 'imputar' | 'imputaciones' | 'vencimiento' | 'eliminar'; movimiento: MovimientoCc }
-  | null;
+type AccionFila = 'cobrar' | 'editar' | 'imputar' | 'imputaciones' | 'vencimiento' | 'eliminar';
+
+type ModalCuenta = { tipo: 'nuevo' } | { tipo: 'cobrar'; movimiento?: MovimientoCc } | { tipo: Exclude<AccionFila, 'cobrar'>; movimiento: MovimientoCc } | null;
 
 /** Link al comprobante o recibo del que sale el movimiento (los manuales no tienen). */
 function rutaOrigen(m: { comprobanteId: string | null; reciboId: string | null }): string | null {
@@ -62,8 +64,7 @@ function rutaOrigen(m: { comprobanteId: string | null; reciboId: string | null }
 export function CuentaClientePage() {
   const { clienteId = '' } = useParams();
   const { pedir } = useApi();
-  const navigate = useNavigate();
-  // Registrar cobro hace un recibo: sin ese módulo, los pagos se anotan con un movimiento manual.
+  // Cobrar hace un recibo: sin ese módulo, los pagos se anotan con un movimiento manual.
   const { tiene, etiquetaMin } = useEmpresa();
   const conRecibos = tiene('recibos');
   const [elegido, setFiltro] = useState<Filtro>('todos');
@@ -89,6 +90,11 @@ export function CuentaClientePage() {
   );
   const pendientesDebe = useMemo(
     () => (data?.movimientos ?? []).filter((m) => m.tipo === 'DEBE' && Number(m.pendiente) > 0).reverse(),
+    [data],
+  );
+  // Monedas con cobros a cuenta: solo ahí tiene sentido aplicar uno a una deuda.
+  const monedasACuenta = useMemo(
+    () => new Set((data?.movimientos ?? []).filter((m) => m.tipo === 'HABER' && Number(m.pendiente) > 0).map((m) => m.moneda)),
     [data],
   );
 
@@ -178,9 +184,9 @@ export function CuentaClientePage() {
               </Boton>
             )}
             {conRecibos && (
-              <Boton onClick={() => navigate(`/comprobantes/nuevo?tipo=recibo&modo=cobro&cliente=${encodeURIComponent(cliente.id)}&volver=cuenta`)}>
+              <Boton onClick={() => setModal({ tipo: 'cobrar' })}>
                 <HandCoins className="h-4 w-4" strokeWidth={2} aria-hidden />
-                Registrar cobro
+                Cobrar
               </Boton>
             )}
           </div>
@@ -250,7 +256,13 @@ export function CuentaClientePage() {
               </thead>
               <tbody>
                 {visibles.map((m) => (
-                  <FilaMovimiento key={m.id} m={m} onAccion={(tipo) => setModal({ tipo, movimiento: m })} />
+                  <FilaMovimiento
+                    key={m.id}
+                    m={m}
+                    conCobro={conRecibos && cobrable(m)}
+                    conAplicar={!conRecibos || m.tipo === 'HABER' || !cobrable(m) || monedasACuenta.has(m.moneda)}
+                    onAccion={(tipo) => setModal({ tipo, movimiento: m } as ModalCuenta)}
+                  />
                 ))}
               </tbody>
             </table>
@@ -258,6 +270,7 @@ export function CuentaClientePage() {
         )}
       </Tarjeta>
 
+      {modal?.tipo === 'cobrar' && <CobrarModal cuenta={data} desde={modal.movimiento} onCerrar={() => setModal(null)} />}
       {modal?.tipo === 'nuevo' && (
         <MovimientoModal clienteId={cliente.id} monedaInicial={cliente.monedaPreferida} pendientes={pendientesDebe} onCerrar={() => setModal(null)} />
       )}
@@ -280,12 +293,18 @@ export function CuentaClientePage() {
 
 function FilaMovimiento({
   m,
+  conCobro,
+  conAplicar,
   onAccion,
 }: {
   m: MovimientoCc;
-  onAccion: (tipo: 'editar' | 'imputar' | 'imputaciones' | 'vencimiento' | 'eliminar') => void;
+  /** Deuda que se cobra desde la fila con un recibo. */
+  conCobro: boolean;
+  conAplicar: boolean;
+  onAccion: (tipo: AccionFila) => void;
 }) {
   const { tiene } = useEmpresa();
+  const { verEnPestana } = useApi();
   const ruta = m.reciboId && !tiene('recibos') ? null : rutaOrigen(m);
   const esDebe = m.tipo === 'DEBE';
   const pendiente = Number(m.pendiente);
@@ -332,7 +351,11 @@ function FilaMovimiento({
       </td>
       <td className="py-1">
         <div className="flex justify-end gap-1">
-          {pendiente > 0 && <BotonIcono etiqueta={esDebe ? 'Aplicar un cobro' : 'Imputar a un comprobante'} icono={Link2} onClick={() => onAccion('imputar')} />}
+          {conCobro && <BotonIcono etiqueta="Cobrar" icono={HandCoins} onClick={() => onAccion('cobrar')} />}
+          {m.reciboId && ruta && <BotonIcono etiqueta="Ver recibo" icono={FileText} onClick={() => void verEnPestana(`/recibos/${m.reciboId}/pdf`).catch((e: unknown) => toast.error('No se pudo abrir el recibo.', e instanceof Error ? e.message : undefined))} />}
+          {pendiente > 0 && conAplicar && (
+            <BotonIcono etiqueta={esDebe ? 'Aplicar un cobro' : 'Imputar a un comprobante'} icono={Link2} onClick={() => onAccion('imputar')} />
+          )}
           {m.imputaciones.length > 0 && <BotonIcono etiqueta="Ver imputaciones" icono={ListTree} onClick={() => onAccion('imputaciones')} />}
           {esDebe && !manual && <BotonIcono etiqueta="Cambiar vencimiento" icono={CalendarClock} onClick={() => onAccion('vencimiento')} />}
           {manual && <BotonIcono etiqueta="Editar movimiento" icono={Pencil} onClick={() => onAccion('editar')} />}

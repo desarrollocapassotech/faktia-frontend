@@ -95,7 +95,7 @@ export const GUIAS_COBRANZAS: GuiaPantalla[] = [
     pasos: () => [
       { titulo: 'La cuenta de un cliente', texto: 'Es como un cuaderno: de un lado lo que te debe, del otro lo que te pagó.' },
       { titulo: 'Cuánto te debe', texto: 'Este es el total de hoy. Si dice "A favor del cliente", pagó de más.', en: tarjeta('Saldo en') },
-      { titulo: 'Cuando te paga', texto: 'Tocá acá. Hacés el recibo y el pago queda anotado.', en: boton('Registrar cobro') },
+      { titulo: 'Cuando te paga', texto: 'Tocá acá, o el botón de la factura que te pagó. El recibo se hace solo.', en: boton('Cobrar') },
       { titulo: 'Anotar a mano', texto: 'Sirve para una deuda vieja o un ajuste que no tiene factura ni recibo.', en: boton('Movimiento manual') },
       { titulo: 'El detalle', texto: 'En Debe está lo que suma a la deuda. En Haber, lo que te pagó.', en: tarjeta('Movimientos') },
       { titulo: 'Decir qué pagó', texto: 'Con este botón unís un pago con la deuda que cancela.', en: primero(boton('Aplicar un cobro'), boton('Imputar a un comprobante')) },
