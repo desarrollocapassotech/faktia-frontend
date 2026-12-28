@@ -38,6 +38,9 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
+      // Al volver a una pantalla se muestra enseguida lo último que se vio y se actualiza por detrás
+      // (por defecto la caché se borra a los 5 minutos y la pantalla vuelve a arrancar en esqueleto).
+      gcTime: 30 * 60_000,
       refetchOnWindowFocus: false,
       // No reintentar errores del cliente (4xx): no se van a arreglar solos.
       retry: (intentos, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && intentos < 2,

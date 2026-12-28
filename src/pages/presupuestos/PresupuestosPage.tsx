@@ -11,6 +11,7 @@ import { useEmpresa } from '@/lib/modulos';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
 import type { EstadoPresupuesto, PresupuestoResumen } from '@/lib/tipos';
 import { toast } from '@/lib/toasts';
+import { consultas } from '@/lib/consultas';
 import { useApi } from '@/lib/useApi';
 
 type Filtro = EstadoPresupuesto | 'TODOS';
@@ -91,7 +92,7 @@ export function PresupuestosPage() {
   const [elegido, setFiltro] = useState<Filtro>('TODOS');
   const [busqueda, setBusqueda] = useState('');
   // Todos, sin filtrar: dicen qué filtros tiene sentido mostrar.
-  const todos = useQuery({ queryKey: ['presupuestos', ''], queryFn: () => pedir<PresupuestoResumen[]>('/presupuestos') });
+  const todos = useQuery(consultas.presupuestosTodos(pedir));
   const conFiltros = hayParaFiltrar(todos.data?.length);
   const sinPresupuestos = todos.data?.length === 0;
   const { opciones, valor: filtro } = opcionesConRegistros(FILTROS, 'TODOS', elegido, todos.data, (p, id) => p.estado === id);
