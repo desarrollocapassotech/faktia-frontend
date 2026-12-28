@@ -151,7 +151,7 @@ export function EsqueletoDatos({ datos = 4, className = 'sm:grid-cols-2 lg:grid-
   );
 }
 
-/** Fichas en grilla (ej.: ítems de la biblioteca de presupuestos), cada una con dos renglones. */
+/** Fichas en grilla (ej.: ítems frecuentes de los presupuestos), cada una con dos renglones. */
 export function EsqueletoFichas({ cantidad = 4, className = 'lg:grid-cols-2' }: { cantidad?: number; className?: string }) {
   return (
     <ZonaCargando className={`grid gap-3 ${className}`}>

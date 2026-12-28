@@ -10,7 +10,7 @@ import { comoHtml, normalizarBusqueda, textoEnLinea, textoSinFormato } from '@/l
 import type { ObservacionCatalogo } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 
-// Catálogo de observaciones: se administra desde la Biblioteca y, sin salir, desde un presupuesto.
+// Catálogo de observaciones: se administra desde Ítems frecuentes y, sin salir, desde un presupuesto.
 
 /** Con más observaciones que estas aparece el buscador. */
 const MAX_SIN_BUSCADOR = 3;

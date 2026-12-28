@@ -61,7 +61,7 @@ export function SugerenciasTexto({
 
   if (!pos) return null;
   return createPortal(
-    <ul id={id} role="listbox" aria-label="De tu biblioteca" className="fixed z-[300] overflow-y-auto rounded-fk border border-fk-borde bg-fk-blanco py-1 shadow-lg" style={pos}>
+    <ul id={id} role="listbox" aria-label="Sugerencias" className="fixed z-[300] overflow-y-auto rounded-fk border border-fk-borde bg-fk-blanco py-1 shadow-lg" style={pos}>
       {opciones.map((o, i) => (
         <li
           key={o.id}

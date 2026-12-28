@@ -39,7 +39,7 @@ function filtrarSugerencias(sugerencias: Sugerencia[], html: string): Sugerencia
  * Texto con formato limitado (negrita, cursiva, subrayado y color). Además de la paleta fija se puede
  * elegir cualquier color, y los más usados aparecen al lado. Devuelve el HTML del editor; el backend
  * lo sanea y guarda una versión canónica. `value` solo se aplica al montar o si cambia desde afuera
- * (por ejemplo, al elegir un ítem de la biblioteca).
+ * (por ejemplo, al elegir un ítem frecuente).
  */
 export function EditorTexto({
   value,

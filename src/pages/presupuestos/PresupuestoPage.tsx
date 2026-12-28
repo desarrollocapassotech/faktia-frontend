@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Copy, FileText, HardHat, Pencil, Plus, Share2, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, FileText, HardHat, Package, Pencil, Plus, Share2, Trash2 } from 'lucide-react';
 import { CompartirModal } from '@/components/CompartirModal';
 import { confirmarCambioEstado, confirmarDuplicado, confirmarEliminacion } from '@/pages/presupuestos/confirmaciones';
 import { EntradaConLista } from '@/components/EntradaConLista';
@@ -33,7 +33,7 @@ import { SelectorCliente } from '@/pages/clientes/SelectorCliente';
 import { EditorPlan } from '@/pages/proyectos/EditorPlan';
 import { hitosParaEnviar, sumaHitos, type HitoEditable } from '@/pages/proyectos/plan';
 import { toast } from '@/lib/toasts';
-import { ItemsModal } from './ItemsCatalogo';
+import { ElegirItemsModal, ItemsModal } from './ItemsCatalogo';
 import { ObservacionesModal } from './ObservacionesCatalogo';
 import { alEscribirUnidad, cantidadTexto, itemsDePresupuesto, nuevoItem, resultadoMedidas, separarCantidad, totalRenglon, UNIDADES_ITEM, unidadVisible, type ItemForm } from './renglon';
 
@@ -139,6 +139,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
     return [...delCatalogo, ...extras];
   });
   const [editarItems, setEditarItems] = useState(false);
+  const [elegirFrecuentes, setElegirFrecuentes] = useState(false);
   const [editarObservaciones, setEditarObservaciones] = useState(false);
   // El catálogo se puede cambiar desde acá mismo (ObservacionesModal) sin perder lo cargado.
   const [catalogoVisto, setCatalogoVisto] = useState(catalogo);
@@ -157,12 +158,19 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
     [guardados.data],
   );
   const cambiarItem = (clave: string, cambio: (i: ItemForm) => Partial<ItemForm>) => setItems((xs) => xs.map((x) => (x.clave === clave ? { ...x, ...cambio(x) } : x)));
+  // El importe guardado sirve solo si es de la misma moneda y no se está cotizando con un total único.
+  const importeFrecuente = (b: ItemBiblioteca) => (b.importeUnitario && b.moneda === moneda && !totalUnico ? b.importeUnitario : '');
   const usarSugerencia = (clave: string, id: string) => {
     const b = guardados.data?.find((x) => x.id === id);
     if (!b) return;
-    // El importe guardado sirve solo si es de la misma moneda y no se está cotizando con un total único.
-    const importe = b.importeUnitario && b.moneda === moneda && !totalUnico ? b.importeUnitario : '';
+    const importe = importeFrecuente(b);
     cambiarItem(clave, (i) => ({ descripcion: b.descripcion, unitario: i.unitario || (i.totalFijo ? '' : importe) }));
+  };
+  /** Los elegidos en "Ítems frecuentes" van al final; los renglones que estaban en blanco se quitan. */
+  const agregarFrecuentes = (elegidos: ItemBiblioteca[]) => {
+    const enBlanco = (i: ItemForm) => sinDescripcion(i) && !i.cantidad.trim() && !i.largo.trim() && !i.unitario && !i.totalFijo;
+    setItems((xs) => [...xs.filter((x) => !enBlanco(x)), ...elegidos.map((b) => nuevoItem(b.descripcion, importeFrecuente(b)))]);
+    setElegirFrecuentes(false);
   };
   const [crearObra, setCrearObra] = useState(false);
   const [compartir, setCompartir] = useState(false);
@@ -429,8 +437,8 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
               <button
                 type="button"
                 onClick={() => setEditarItems(true)}
-                aria-label="Editar los ítems guardados"
-                data-tooltip="Editar los ítems guardados"
+                aria-label="Editar los ítems frecuentes"
+                data-tooltip="Editar los ítems frecuentes"
                 className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-fk text-fk-gris-texto hover:text-fk-fiordo sm:h-8 sm:w-8"
               >
                 <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
@@ -523,15 +531,21 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
             {/* El total único va a la derecha, debajo de la columna "Subtotal" de los ítems. */}
             <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
               {editable && (
-                <Boton
-                  variante="terciario"
-                  disabled={hayIncompletos}
-                  data-tooltip={hayIncompletos ? 'Completá los ítems antes de agregar otro' : undefined}
-                  onClick={() => setItems((xs) => [...xs, nuevoItem()])}
-                >
-                  <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
-                  Agregar ítem
-                </Boton>
+                <div className="flex flex-wrap gap-2">
+                  <Boton
+                    variante="terciario"
+                    disabled={hayIncompletos}
+                    data-tooltip={hayIncompletos ? 'Completá los ítems antes de agregar otro' : undefined}
+                    onClick={() => setItems((xs) => [...xs, nuevoItem()])}
+                  >
+                    <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
+                    Agregar ítem
+                  </Boton>
+                  <Boton variante="terciario" onClick={() => setElegirFrecuentes(true)}>
+                    <Package className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                    Ítems frecuentes
+                  </Boton>
+                </div>
               )}
               {!conImportes && (
                 <Campo
@@ -671,6 +685,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
       </BarraAcciones>
 
       {editarItems && <ItemsModal onCerrar={() => setEditarItems(false)} />}
+      {elegirFrecuentes && <ElegirItemsModal onAgregar={agregarFrecuentes} onCerrar={() => setElegirFrecuentes(false)} />}
       {editarObservaciones && <ObservacionesModal onCerrar={() => setEditarObservaciones(false)} />}
       {crearObra && presupuesto && <CrearObraModal presupuesto={presupuesto} onCerrar={() => setCrearObra(false)} />}
       {compartir && presupuesto && (
