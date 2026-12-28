@@ -32,6 +32,15 @@ export function useEmpresa() {
   return { tiene, esEmpleado, etiqueta, etiquetaPlural, etiquetaMin: etiqueta.toLowerCase(), etiquetaPluralMin: etiquetaPlural.toLowerCase() };
 }
 
+/**
+ * Con Cuenta corriente, los comprobantes viven adentro de ella (una pestaña más) y no en el menú.
+ * Sin ese módulo (una empresa que solo factura), Comprobantes sigue siendo su propia sección.
+ */
+export function useComprobantesEnCuenta(): boolean {
+  const { tiene, esEmpleado } = useEmpresa();
+  return !esEmpleado && tiene('cuenta-corriente') && (tiene('comprobantes') || tiene('recibos'));
+}
+
 /** Nombre de cada módulo en pantalla, en el orden oficial del backend (shared/modulos). */
 export const NOMBRES_MODULO: Record<Modulo, string> = {
   comprobantes: 'Facturación electrónica',

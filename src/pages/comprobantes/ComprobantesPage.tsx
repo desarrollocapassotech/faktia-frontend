@@ -30,6 +30,8 @@ import type { Comprobante, ComprobanteResumen, EstadoComprobante, FilaComprobant
 import { consultas } from '@/lib/consultas';
 import { useApi } from '@/lib/useApi';
 import { EmitirModal, NotaModal, type ClaseNota } from './modalesComprobante';
+import { useComprobantesEnCuenta } from '@/lib/modulos';
+import { PestanasCuenta } from '@/pages/cuenta-corriente/PestanasCuenta';
 
 const POR_PAGINA = 25;
 /** Mismo formato que acepta el backend: "15" o "00002-00000015". */
@@ -97,6 +99,8 @@ type Accion ={ tipo: 'emitir'; id: string } | { tipo: 'nota'; clase: ClaseNota; 
 export function ComprobantesPage() {
   const { pedir, verEnPestana, descargar } = useApi();
   const navigate = useNavigate();
+  // Con Cuenta corriente, esta pantalla es su pestaña Comprobantes.
+  const enCuenta = useComprobantesEnCuenta();
   const [pagina, setPagina] = useState(1);
   const [clase, setClase] = useState<ClaseFiltro | ''>('');
   const [numero, setNumero] = useState('');
@@ -300,7 +304,7 @@ export function ComprobantesPage() {
   return (
     <div className="space-y-8">
       <EncabezadoPagina
-        titulo="Comprobantes"
+        titulo={enCuenta ? 'Cuenta corriente' : 'Comprobantes'}
         tituloEnBarra
         acciones={
           !sinComprobantes && (
@@ -322,6 +326,7 @@ export function ComprobantesPage() {
           )
         }
       />
+      {enCuenta && <PestanasCuenta />}
       <Tarjeta>
         {conFiltros && (
           <div className="mb-5 flex flex-wrap items-end gap-3">

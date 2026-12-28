@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useId, useMemo, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Truck, Users } from 'lucide-react';
 import { AyudaTarjeta } from '@/components/AyudaTarjeta';
 import { EsqueletoIndicadores, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
 import { AlertaError, ContenedorTabla, EncabezadoPagina, EtiquetaEstado, Tarjeta } from '@/components/ui';
@@ -11,43 +10,20 @@ import type { CuentasProveedores, Moneda, ResumenCc, TotalCc } from '@/lib/tipos
 import { consultas, DIAS_PROXIMOS_CC } from '@/lib/consultas';
 import { useApi } from '@/lib/useApi';
 import { ListaCuentas, type CuentaDeLista } from './ListaCuentas';
+import { PestanasCuenta } from './PestanasCuenta';
 
 const DIAS_PROXIMOS = DIAS_PROXIMOS_CC;
 const MAX_PENDIENTES = 10;
 
-const PESTANAS = [
-  { id: 'clientes', texto: 'Clientes', icono: Users },
-  { id: 'proveedores', texto: 'Proveedores', icono: Truck },
-] as const;
-
-/** Cuenta corriente: lo que te deben los clientes o, con el módulo de materiales, lo que les debés a los proveedores. */
+/** Cuenta corriente: lo que te deben los clientes o, con el módulo de materiales, lo que les debés a los proveedores. Los comprobantes son otra pestaña (su propia ruta). */
 export function CuentaCorrientePage() {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const { tiene } = useEmpresa();
-  const conProveedores = tiene('materiales');
-  const pestana = conProveedores && params.get('ver') === 'proveedores' ? 'proveedores' : 'clientes';
+  const pestana = tiene('materiales') && params.get('ver') === 'proveedores' ? 'proveedores' : 'clientes';
   return (
     <div className="space-y-6">
       <EncabezadoPagina titulo="Cuenta corriente" tituloEnBarra />
-      {conProveedores && (
-        <div role="tablist" aria-label="Cuenta corriente" className="flex gap-1 overflow-x-auto border-b border-fk-borde [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {PESTANAS.map((x) => (
-            <button
-              key={x.id}
-              type="button"
-              role="tab"
-              aria-selected={pestana === x.id}
-              onClick={() => setParams(x.id === 'clientes' ? {} : { ver: x.id }, { replace: true })}
-              className={`-mb-px flex min-h-10 items-center gap-2 border-b-2 px-4 py-2 text-sm whitespace-nowrap transition-colors ${
-                pestana === x.id ? 'border-fk-fiordo font-semibold text-fk-fiordo' : 'border-transparent font-medium text-fk-gris-texto hover:text-fk-grafito'
-              }`}
-            >
-              <x.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-              {x.texto}
-            </button>
-          ))}
-        </div>
-      )}
+      <PestanasCuenta />
       {pestana === 'clientes' ? <CuentasDeClientes /> : <CuentasDeProveedores />}
     </div>
   );
