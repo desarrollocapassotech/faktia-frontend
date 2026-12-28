@@ -55,6 +55,7 @@ export const GUIAS_CONFIGURACION: GuiaPantalla[] = [
     { titulo: 'Facturar de verdad', texto: 'Hasta que no actives esto, tus facturas son de prueba.' },
     { titulo: 'Qué te falta', texto: 'Lo que tiene un tilde está listo. Lo que tiene una cruz hay que resolverlo.', en: tarjeta('Chequeo previo') },
     { titulo: 'Probar', texto: 'Tocá acá para ver si la conexión anda. No emite nada.', en: boton('Probar conexión') },
+    { titulo: 'Tu cuenta de AfipSDK', texto: 'Faktia habla con ARCA a través de AfipSDK. Creá tu cuenta gratis en app.afipsdk.com, copiá el access token del panel y pegalo acá.', en: tarjeta('Cuenta de AfipSDK') },
     { titulo: 'Activar', texto: 'Escribí tu CUIT para confirmar. Desde ahí, tus facturas valen.', en: tarjeta('Pasar a producción') },
     { titulo: 'Volver a las pruebas', texto: 'Tocalo solo si querés dejar de facturar de verdad por un tiempo.', en: tarjeta('Volver a homologación') },
   ]),

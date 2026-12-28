@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { EsqueletoCampos, EsqueletoLista, EsqueletoSeccion, EsqueletoTarjeta } from '@/components/Esqueletos';
-import { AlertaError, Aviso, Boton, Campo, Entrada, Tarjeta } from '@/components/ui';
+import { AlertaError, Aviso, Ayuda, Boton, Campo, Entrada, EntradaPassword, Tarjeta } from '@/components/ui';
 import { cuit } from '@/lib/formato';
 import type { Ambiente } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
@@ -106,6 +106,8 @@ export function ProduccionSeccion() {
         </div>
       </Tarjeta>
 
+      <CuentaAfipSdk />
+
       <CambiarAmbiente
         estado={data}
         onCambio={() => {
@@ -115,6 +117,112 @@ export function ProduccionSeccion() {
         }}
       />
     </div>
+  );
+}
+
+interface EstadoClaveAfipSdk {
+  cargada: boolean;
+  final: string | null;
+  cargadaEn: string | null;
+}
+
+/** La clave de la cuenta de AfipSDK de la empresa: se guarda cifrada y nunca vuelve al navegador. */
+function CuentaAfipSdk() {
+  const { pedir } = useApi();
+  const queryClient = useQueryClient();
+  const [clave, setClave] = useState('');
+  const [cambiando, setCambiando] = useState(false);
+  const { data } = useQuery({ queryKey: ['afip-sdk'], queryFn: () => pedir<EstadoClaveAfipSdk>('/configuracion/afip-sdk') });
+
+  const alTerminar = () => {
+    setClave('');
+    setCambiando(false);
+    void queryClient.invalidateQueries({ queryKey: ['afip-sdk'] });
+    void queryClient.invalidateQueries({ queryKey: ['produccion'] });
+  };
+  const guardar = useMutation({
+    meta: { exito: 'Clave de AfipSDK guardada.', error: 'No se pudo guardar la clave de AfipSDK.' },
+    mutationFn: () => pedir<EstadoClaveAfipSdk>('/configuracion/afip-sdk', 'PUT', { clave: clave.trim() }),
+    onSuccess: alTerminar,
+  });
+  const quitar = useMutation({
+    meta: { exito: 'Clave de AfipSDK quitada.', error: 'No se pudo quitar la clave de AfipSDK.' },
+    mutationFn: () => pedir<EstadoClaveAfipSdk>('/configuracion/afip-sdk', 'DELETE'),
+    onSuccess: alTerminar,
+  });
+
+  function enviar(e: FormEvent) {
+    e.preventDefault();
+    guardar.mutate();
+  }
+
+  if (!data)
+    return (
+      <EsqueletoTarjeta>
+        <EsqueletoCampos campos={1} className="" />
+      </EsqueletoTarjeta>
+    );
+  const pedirClave = !data.cargada || cambiando;
+
+  return (
+    <Tarjeta
+      titulo={
+        <span className="inline-flex items-center gap-1.5">
+          Cuenta de AfipSDK
+          <Ayuda etiqueta="Cómo sacar la clave">
+            <span className="block">1. Entrá a app.afipsdk.com y creá una cuenta a nombre de tu empresa. El plan gratis alcanza para un CUIT.</span>
+            <span className="mt-1 block">2. En el panel de tu cuenta copiá el access token: esa es tu clave.</span>
+            <span className="mt-1 block">3. Pegala acá y tocá Guardar.</span>
+            <span className="mt-2 block text-fk-gris-texto">Faktia la guarda cifrada y nunca la vuelve a mostrar completa.</span>
+          </Ayuda>
+        </span>
+      }
+    >
+      <div className="space-y-4">
+        <p className="text-sm text-fk-gris-texto">
+          Faktia se conecta con ARCA a través de AfipSDK. Cada empresa usa su propia cuenta de AfipSDK, a su nombre.
+        </p>
+        {data.cargada && !cambiando ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm">
+              Clave cargada{data.final ? (
+                <>
+                  , termina en <span className="font-mono">{data.final}</span>
+                </>
+              ) : null}
+              .
+            </p>
+            <div className="flex gap-2">
+              <Boton variante="destructivo" cargando={quitar.isPending} onClick={() => quitar.mutate()}>
+                Quitar
+              </Boton>
+              <Boton variante="terciario" onClick={() => setCambiando(true)}>
+                Cambiar clave
+              </Boton>
+            </div>
+          </div>
+        ) : null}
+        {pedirClave && (
+          <form onSubmit={enviar} className="space-y-4">
+            <Campo etiqueta="Clave de AfipSDK (access token)" ayuda="La copiás del panel de tu cuenta en app.afipsdk.com." className="max-w-lg">
+              <EntradaPassword value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="off" spellCheck={false} />
+            </Campo>
+            <AlertaError error={guardar.error ?? quitar.error} />
+            <div className="flex justify-end gap-2">
+              {cambiando && (
+                <Boton variante="terciario" onClick={() => setCambiando(false)}>
+                  Cancelar
+                </Boton>
+              )}
+              <Boton type="submit" cargando={guardar.isPending} disabled={clave.trim().length < 16}>
+                Guardar
+              </Boton>
+            </div>
+          </form>
+        )}
+        {!pedirClave && <AlertaError error={quitar.error} />}
+      </div>
+    </Tarjeta>
   );
 }
 

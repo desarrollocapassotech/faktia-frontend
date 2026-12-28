@@ -62,6 +62,8 @@ export interface Emisor {
 export interface EstadoArca {
   ambiente: Ambiente;
   afipSdkConfigurado: boolean;
+  /** De qué cuenta de AfipSDK sale la clave: la de la empresa, la de Faktia o ninguna. */
+  afipSdk: { cargada: boolean; final: string | null; cargadaEn: string | null; origen: 'EMPRESA' | 'SERVIDOR' | null };
   usaCuitPrueba: boolean;
   cuitEmision: string;
   certificado: Certificado | null;
