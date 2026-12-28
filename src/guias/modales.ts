@@ -110,10 +110,18 @@ export const GUIAS_MODALES: GuiaModal[] = [
     ],
   },
   {
-    id: 'modal-items',
-    modal: /^Ítems guardados$/,
+    id: 'modal-elegir-items',
+    modal: /^Ítems frecuentes$/,
     pasos: () => [
-      { titulo: 'Tus trabajos guardados', texto: 'Son los que te ofrecemos cuando escribís la descripción de un ítem. Lo que ya cargaste no se pierde.' },
+      { titulo: 'Elegir', texto: 'Tocá los trabajos que van en este presupuesto. Se suman al final, con su precio.' },
+      { titulo: 'Sumarlos', texto: 'Tocá acá cuando termines.', en: boton('Agregar') },
+    ],
+  },
+  {
+    id: 'modal-items',
+    modal: /^Editar ítems frecuentes$/,
+    pasos: () => [
+      { titulo: 'Tus ítems frecuentes', texto: 'Son los que te ofrecemos cuando escribís la descripción de un ítem. Lo que ya cargaste no se pierde.' },
       { titulo: 'Agregar uno', texto: 'Tocá acá, escribí el trabajo y cuánto cobrás. Después aparece solo al escribirlo.', en: boton('Nuevo ítem') },
       { titulo: 'Cambiar uno', texto: 'Tocá el lápiz. Los presupuestos que ya hiciste quedan igual.', en: boton('Editar') },
     ],

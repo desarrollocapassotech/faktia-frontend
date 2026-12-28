@@ -113,7 +113,8 @@ export default function App() {
         <Route path="proyectos/:id" element={<ProyectoDetallePage />} />
         <Route path="presupuestos" element={<PresupuestosPage />} />
         <Route path="presupuestos/nuevo" element={<PresupuestoPage />} />
-        <Route path="presupuestos/biblioteca" element={<BibliotecaPage />} />
+        <Route path="presupuestos/frecuentes" element={<BibliotecaPage />} />
+        <Route path="presupuestos/biblioteca" element={<Navigate to="/presupuestos/frecuentes" replace />} />
         <Route path="presupuestos/:id" element={<PresupuestoPage />} />
         <Route path="materiales" element={<MaterialesPage />} />
         <Route path="materiales/listados/nuevo" element={<ListadoPage />} />

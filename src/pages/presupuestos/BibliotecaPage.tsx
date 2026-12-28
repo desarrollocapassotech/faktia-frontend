@@ -10,28 +10,28 @@ import { BuscadorObservaciones, ListaObservaciones, NuevaObservacion, Observacio
 
 type Pestana = 'items' | 'observaciones';
 
-/** Biblioteca de presupuestos: ítems frecuentes (plantillas) y el catálogo de observaciones. */
+/** Ítems frecuentes de los presupuestos (plantillas) y el catálogo de observaciones, en dos pestañas. */
 export function BibliotecaPage() {
   const [pestana, setPestana] = useState<Pestana>('items');
   const { pedir } = useApi();
   const queryClient = useQueryClient();
-  // Con algo de la biblioteca inicial ya cargado, no se vuelve a ofrecer.
+  // Con algo de los ejemplos ya cargado, no se vuelven a ofrecer.
   const inicial = useQuery({ queryKey: ['presupuestos', 'biblioteca', 'inicial'], queryFn: () => pedir<{ cargada: boolean }>('/presupuestos/biblioteca/inicial') });
   const cargar = useMutation({
-    meta: { exito: 'Biblioteca inicial cargada.', error: 'No se pudo cargar la biblioteca inicial.' },
+    meta: { exito: 'Ejemplos cargados.', error: 'No se pudieron cargar los ejemplos.' },
     mutationFn: () => pedir<{ items: number; observaciones: number }>('/presupuestos/biblioteca/cargar-inicial', 'POST'),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['presupuestos'] }),
   });
   return (
     <div className="space-y-6">
       <EncabezadoPagina
-        titulo="Biblioteca"
+        titulo="Ítems frecuentes"
         tituloEnBarra
-        migas={[{ texto: 'Presupuestos', a: '/presupuestos' }, { texto: 'Biblioteca' }]}
+        migas={[{ texto: 'Presupuestos', a: '/presupuestos' }, { texto: 'Ítems frecuentes' }]}
         acciones={
           inicial.data?.cargada === false && (
-            <Boton variante="terciario" cargando={cargar.isPending} onClick={async () => (await confirmar({ titulo: '¿Cargar la biblioteca inicial?', mensaje: 'Se agregan ítems y observaciones de ejemplo. Lo que ya cargaste no se toca.', accion: 'Cargar' })) && cargar.mutate()}>
-              Cargar la biblioteca inicial
+            <Boton variante="terciario" cargando={cargar.isPending} onClick={async () => (await confirmar({ titulo: '¿Cargar ejemplos?', mensaje: 'Se agregan ítems y observaciones de ejemplo. Lo que ya cargaste no se toca.', accion: 'Cargar' })) && cargar.mutate()}>
+              Cargar ejemplos
             </Boton>
           )
         }
@@ -42,10 +42,10 @@ export function BibliotecaPage() {
           Se agregaron {cargar.data.items} ítems y {cargar.data.observaciones} observaciones (lo que ya estaba no se tocó).
         </Aviso>
       )}
-      <div role="tablist" aria-label="Biblioteca" className="flex gap-1 overflow-x-auto border-b border-fk-borde [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div role="tablist" aria-label="Ítems frecuentes" className="flex gap-1 overflow-x-auto border-b border-fk-borde [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {(
           [
-            { id: 'items', texto: 'Ítems frecuentes', icono: Package },
+            { id: 'items', texto: 'Ítems', icono: Package },
             { id: 'observaciones', texto: 'Observaciones', icono: ListChecks },
           ] as const
         ).map((p) => (
@@ -74,7 +74,7 @@ function Items() {
   const [editando, setEditando] = useState<ItemBiblioteca | 'nuevo' | null>(null);
   return (
     <Tarjeta
-      titulo="Ítems frecuentes"
+      titulo="Ítems"
       filtros={<BuscadorItems value={busqueda} onChange={setBusqueda} />}
       acciones={<NuevoItem onClick={() => setEditando('nuevo')} />}
     >

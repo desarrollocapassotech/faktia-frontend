@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, CircleCheck, CircleX, Clock, Eye, FilePen, FileText, Layers, Pencil, Plus, Send, type LucideIcon } from 'lucide-react';
+import { CircleCheck, CircleX, Clock, Eye, FilePen, FileText, Layers, Package, Pencil, Plus, Send, type LucideIcon } from 'lucide-react';
 import { claseBoton } from '@/components/estilos';
 import { EsqueletoTabla } from '@/components/Esqueletos';
 import { AlertaError, BotonIcono, ContenedorTabla, FiltroPestanas, FiltrosMovil, EncabezadoPagina, Entrada, EtiquetaEstado, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
@@ -113,9 +113,9 @@ export function PresupuestosPage() {
         tituloEnBarra
         acciones={
           <>
-            <Link to="/presupuestos/biblioteca" className={claseBoton('terciario')}>
-              <BookOpen className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-              Biblioteca
+            <Link to="/presupuestos/frecuentes" className={claseBoton('terciario')}>
+              <Package className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+              Ítems frecuentes
             </Link>
             {!sinPresupuestos && (
               <Link to="/presupuestos/nuevo" className={claseBoton('primario')}>

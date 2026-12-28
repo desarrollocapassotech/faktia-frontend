@@ -29,12 +29,13 @@ const FORMULARIO_PRESUPUESTO: PasoGuia[] = [
   { titulo: 'Cuánto sale', texto: 'El precio de cada uno o de cada metro. Si lo dejás vacío, sale como incluido.', en: campo('Importe unitario') },
   { titulo: 'Un solo precio por todo', texto: 'Si no querés poner el precio de cada cosa, escribí acá el total.', en: campo('Importe total del presupuesto') },
   { titulo: 'Agregar otro trabajo', texto: 'Cada cosa que vas a hacer va en un ítem aparte.', en: boton('Agregar ítem') },
-  { titulo: 'Tus ítems guardados', texto: 'Lo que escribís acá se guarda solo en la Biblioteca, con su precio. Con este lápiz creás uno, le cambiás el precio o lo quitás, sin perder lo que ya cargaste.', en: nombrado('Editar los ítems guardados') },
+  { titulo: 'Tus ítems frecuentes', texto: 'Tocá acá, elegí los trabajos que ya cotizaste y se suman con su precio.', en: boton('Ítems frecuentes') },
+  { titulo: 'Cambiarlos', texto: 'Lo que escribís en un ítem se guarda solo, con su precio. Con este lápiz creás uno, le cambiás el precio o lo quitás, sin perder lo que ya cargaste.', en: nombrado('Editar los ítems frecuentes') },
   { titulo: 'El IVA y el total', texto: 'Elegí qué decir del IVA y revisá el total.', en: nombrado('IVA y total') },
-  { titulo: 'Las notas', texto: 'Para aclarar algo solo en este presupuesto. Sale antes de las observaciones y no se guarda en la Biblioteca.', en: nombrado('Notas') },
+  { titulo: 'Las notas', texto: 'Para aclarar algo solo en este presupuesto. Sale antes de las observaciones y no se guarda para otros presupuestos.', en: nombrado('Notas') },
   { titulo: 'Las observaciones', texto: 'Son las condiciones del trabajo, como la forma de pago o si incluye materiales. Las que tildás salen en el PDF, abajo del total. Las que no, el cliente no las ve.', en: nombrado('Lista de observaciones') },
   { titulo: 'Las que llevan un dato', texto: 'Algunas tienen un recuadro abajo, como el plazo de obra. Escribí ahí el dato de este trabajo: cambia solo en este presupuesto.', en: nombrado('Valor de') },
-  { titulo: 'De dónde salen', texto: 'Están guardadas en la Biblioteca y aparecen en todos los presupuestos, así no las escribís cada vez. Con este lápiz creás una nueva, cambiás una o la quitás, sin perder lo que ya cargaste.', en: nombrado('Editar las observaciones guardadas') },
+  { titulo: 'De dónde salen', texto: 'Están guardadas en Ítems frecuentes y aparecen en todos los presupuestos, así no las escribís cada vez. Con este lápiz creás una nueva, cambiás una o la quitás, sin perder lo que ya cargaste.', en: nombrado('Editar las observaciones guardadas') },
 ];
 
 /** Obras (o como las llame la empresa), presupuestos y materiales. */
@@ -85,7 +86,7 @@ export const GUIAS_TRABAJO: GuiaPantalla[] = [
     pasos: () => [
       { titulo: 'Los presupuestos', texto: 'Acá están todos los precios que pasaste y en qué quedó cada uno.' },
       { titulo: 'Hacer uno nuevo', texto: 'Tocá acá para armar un presupuesto.', en: boton('Nuevo presupuesto') },
-      { titulo: 'La biblioteca', texto: 'Ahí quedan guardados los trabajos que vas cotizando, así no los escribís de nuevo.', en: boton('Biblioteca') },
+      { titulo: 'Ítems frecuentes', texto: 'Ahí quedan guardados los trabajos que vas cotizando, así no los escribís de nuevo.', en: boton('Ítems frecuentes') },
       { titulo: 'En qué quedaron', texto: 'Borrador: todavía no lo mandaste. Enviado: esperás respuesta. Aceptado: te dijeron que sí.', en: filtros('Estado') },
       { titulo: 'Buscar', texto: 'Escribí el cliente, el trabajo o el número.', en: nombrado('Buscar por') },
       { titulo: 'La lista', texto: 'Tocá un renglón para abrirlo.', en: tabla },
@@ -103,11 +104,11 @@ export const GUIAS_TRABAJO: GuiaPantalla[] = [
   },
   {
     id: 'presupuesto-biblioteca',
-    ruta: '/presupuestos/biblioteca',
+    ruta: '/presupuestos/frecuentes',
     pasos: () => [
-      { titulo: 'Tu biblioteca', texto: 'Lo que escribís en un presupuesto se guarda solo acá, con su precio. Lo escribís una vez y lo usás siempre.' },
-      { titulo: 'Empezar con ejemplos', texto: 'Este botón carga textos ya hechos para que no arranques de cero.', en: boton('Cargar la biblioteca inicial') },
-      { titulo: 'Dos partes', texto: 'Los ítems son trabajos que hacés seguido. Las observaciones son condiciones, como la forma de pago.', en: nombrado('Biblioteca') },
+      { titulo: 'Tus ítems frecuentes', texto: 'Lo que escribís en un presupuesto se guarda solo acá, con su precio. Lo escribís una vez y lo usás siempre.' },
+      { titulo: 'Empezar con ejemplos', texto: 'Este botón carga textos ya hechos para que no arranques de cero.', en: boton('Cargar ejemplos') },
+      { titulo: 'Dos partes', texto: 'Los ítems son trabajos que hacés seguido. Las observaciones son condiciones, como la forma de pago.', en: nombrado('Ítems frecuentes') },
       { titulo: 'Agregar un trabajo', texto: 'Tocá acá, escribí en qué consiste y cuánto cobrás cada uno.', en: boton('Nuevo ítem') },
       { titulo: 'Agregar una condición', texto: 'Tocá acá y escribila. Después la marcás en cada presupuesto.', en: boton('Nueva observación') },
       { titulo: 'Cambiar algo', texto: 'Tocá el lápiz. Los presupuestos que ya hiciste quedan igual.', en: boton('Editar') },
