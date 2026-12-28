@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { AccionesModal, AlertaError, Boton, BotonCancelar, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
+import { subirFoto } from '@/lib/fotos';
 import { confirmar } from '@/lib/confirmar';
 import type { Material, Moneda } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { SelectorProveedor } from '../proveedores/SelectorProveedor';
+import { FotoMaterial } from './FotoMaterial';
 import { SelectorUnidad } from './SelectorUnidad';
 
 /** Alta o edición de un material del catálogo. `nombreInicial`: lo que se venía buscando al crearlo desde un listado. */
@@ -21,8 +23,11 @@ export function MaterialModal({
   onCerrar: () => void;
   onGuardado?: (m: Material) => void;
 }) {
-  const { pedir } = useApi();
+  const { pedir, subir } = useApi();
   const queryClient = useQueryClient();
+  // La foto se sube sola al elegirla; en un alta queda pendiente hasta guardar el material.
+  const [fotoActualizada, setFotoActualizada] = useState(material?.fotoActualizada ?? null);
+  const [fotoPendiente, setFotoPendiente] = useState<File | null>(null);
   const [f, setF] = useState({
     nombre: material?.nombre ?? nombreInicial,
     unidad: material?.unidad ?? 'unidades',
@@ -37,7 +42,7 @@ export function MaterialModal({
   const cambiar = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const guardar = useMutation({
     meta: { exito: material ? 'Material actualizado.' : 'Material creado.', error: 'No se pudo guardar el material.' },
-    mutationFn: () => {
+    mutationFn: async () => {
       const body = {
         ...f,
         categoria: f.categoria.trim() || null,
@@ -45,7 +50,10 @@ export function MaterialModal({
         precioVenta: f.precioVenta ? Number(f.precioVenta).toFixed(2) : null,
         proveedorId: f.proveedorId || null,
       };
-      return material ? pedir<Material>(`/materiales/${material.id}`, 'PATCH', body) : pedir<Material>('/materiales', 'POST', body);
+      const m = material ? await pedir<Material>(`/materiales/${material.id}`, 'PATCH', body) : await pedir<Material>('/materiales', 'POST', body);
+      if (!fotoPendiente) return m;
+      const r = await subirFoto(subir, m.id, fotoPendiente);
+      return { ...m, fotoActualizada: r.fotoActualizada };
     },
     onSuccess: (m) => {
       onGuardado?.(m);
@@ -54,6 +62,14 @@ export function MaterialModal({
     },
   });
   useCambiosSinGuardar(f, guardar);
+  const quitarFoto = useMutation({
+    meta: { exito: 'Foto quitada.', error: 'No se pudo quitar la foto.' },
+    mutationFn: () => pedir(`/materiales/${material!.id}/foto`, 'DELETE'),
+    onSuccess: () => {
+      setFotoActualizada(null);
+      void queryClient.invalidateQueries({ queryKey: ['materiales'] });
+    },
+  });
   const eliminar = useMutation({
     meta: { exito: 'Material eliminado.', error: 'No se pudo eliminar el material.' },
     mutationFn: () => pedir(`/materiales/${material!.id}`, 'DELETE'),
@@ -71,9 +87,30 @@ export function MaterialModal({
           guardar.mutate();
         }}
       >
-        <Campo etiqueta="Nombre">
-          <Entrada value={f.nombre} onChange={(e) => cambiar('nombre', e.target.value)} required maxLength={200} autoFocus />
-        </Campo>
+        <div className="flex items-start gap-3">
+          <div className="grid justify-items-center gap-1">
+            <FotoMaterial
+              material={material ? { ...material, fotoActualizada } : null}
+              tamano="grande"
+              pendiente={fotoPendiente}
+              onPendiente={setFotoPendiente}
+              onSubida={setFotoActualizada}
+            />
+            {(material ? fotoActualizada : fotoPendiente) && (
+              <button
+                type="button"
+                className="text-xs font-medium text-fk-gris-texto hover:text-fk-error-texto disabled:opacity-50"
+                disabled={quitarFoto.isPending}
+                onClick={() => (material ? quitarFoto.mutate() : setFotoPendiente(null))}
+              >
+                Quitar
+              </button>
+            )}
+          </div>
+          <Campo etiqueta="Nombre" className="min-w-0 flex-1">
+            <Entrada value={f.nombre} onChange={(e) => cambiar('nombre', e.target.value)} required maxLength={200} autoFocus />
+          </Campo>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectorUnidad value={f.unidad} onChange={(v) => cambiar('unidad', v)} />
           <Campo etiqueta="Categoría">
@@ -107,7 +144,7 @@ export function MaterialModal({
             Activo
           </label>
         )}
-        <AlertaError error={guardar.error ?? eliminar.error} />
+        <AlertaError error={guardar.error ?? eliminar.error ?? quitarFoto.error} />
         <AccionesModal className="justify-between">
           {material ? (
             <Boton variante="destructivo" onClick={async () => (await confirmar({ titulo: '¿Borrar el material?', mensaje: 'Sale del catálogo y no se puede recuperar. Los listados que ya lo usan no cambian.', accion: 'Borrar', peligro: true })) && eliminar.mutate()} cargando={eliminar.isPending}>

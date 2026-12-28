@@ -10,6 +10,7 @@ import { dinero, fecha, fechaHora, saldosTexto } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
 import type { ListadoResumen, Material } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
+import { FotoMaterial } from './FotoMaterial';
 import { MaterialModal } from './MaterialModal';
 
 const PESTANAS = [
@@ -187,9 +188,14 @@ function Catalogo() {
               {data.map((m) => (
                 <tr key={m.id} className={m.activo ? '' : 'text-fk-gris-texto'}>
                   <td>
-                    <span className="font-medium">{m.nombre}</span>
-                    {m.categoria && <span className="block text-xs text-fk-gris-texto">{m.categoria}</span>}
-                    {!m.activo && <Etiqueta tono="info">Inactivo</Etiqueta>}
+                    <div className="flex items-center gap-3">
+                      <FotoMaterial material={m} />
+                      <div className="min-w-0">
+                        <span className="font-medium">{m.nombre}</span>
+                        {m.categoria && <span className="block text-xs text-fk-gris-texto">{m.categoria}</span>}
+                        {!m.activo && <Etiqueta tono="info">Inactivo</Etiqueta>}
+                      </div>
+                    </div>
                   </td>
                   <td>{m.unidad}</td>
                   <td>{m.proveedor?.nombre ?? '—'}</td>
