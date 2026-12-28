@@ -8,7 +8,8 @@ import { AlertaError, ContenedorTabla, FiltroPestanas, EncabezadoPagina, Entrada
 import { grupoOpciones, hayParaFiltrar, opcionesConRegistros } from '@/lib/filtros';
 import { dinero, ESTADOS_PROYECTO, fecha } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
-import type { Cliente, EstadoProyecto, Moneda, ProyectoResumen } from '@/lib/tipos';
+import type { EstadoProyecto, Moneda, ProyectoResumen } from '@/lib/tipos';
+import { consultas } from '@/lib/consultas';
 import { useApi } from '@/lib/useApi';
 
 type Filtro = EstadoProyecto | 'TODOS';
@@ -29,7 +30,7 @@ export function ProyectosPage() {
   const [clienteId, setClienteId] = useState('');
   const [moneda, setMoneda] = useState<Moneda | ''>('');
   // Todos, sin filtrar: dicen qué filtros tiene sentido mostrar.
-  const todos = useQuery({ queryKey: ['proyectos', ''], queryFn: () => pedir<ProyectoResumen[]>('/proyectos') });
+  const todos = useQuery(consultas.proyectosTodos(pedir));
   const conFiltros = hayParaFiltrar(todos.data?.length);
   const sinProyectos = todos.data?.length === 0;
   const { opciones, valor: filtro } = opcionesConRegistros(FILTROS, 'TODOS', elegido, todos.data, (p, id) => p.estado === id);
@@ -41,10 +42,7 @@ export function ProyectosPage() {
     ...(conFiltros && moneda ? { moneda } : {}),
     ...(conFiltros && q ? { q } : {}),
   }).toString();
-  const clientes = useQuery({
-    queryKey: ['clientes', { q: '', inactivos: true }],
-    queryFn: () => pedir<Cliente[]>('/clientes?incluirInactivos=true'),
-  });
+  const clientes = useQuery(consultas.clientesTodos(pedir));
   const opcionesClientes = useMemo(() => {
     const conProyecto = new Set(todos.data?.map((p) => p.cliente.id));
     return (clientes.data ?? [])

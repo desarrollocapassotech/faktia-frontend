@@ -26,13 +26,12 @@ import {
 import { hayParaFiltrar } from '@/lib/filtros';
 import { dinero, esFactura, ESTADOS, fecha, numeroComprobante, tipoLargo } from '@/lib/formato';
 import { useOrdenColumna } from '@/lib/orden';
-import type { Cliente, Comprobante, ComprobanteResumen, EstadoComprobante, FilaComprobantes, Paginado } from '@/lib/tipos';
+import type { Comprobante, ComprobanteResumen, EstadoComprobante, FilaComprobantes, Paginado } from '@/lib/tipos';
+import { consultas } from '@/lib/consultas';
 import { useApi } from '@/lib/useApi';
 import { EmitirModal, NotaModal, type ClaseNota } from './modalesComprobante';
 
 const POR_PAGINA = 25;
-/** Lo más que entrega el backend de una vez. */
-const MAX_POR_PAGINA = 100;
 /** Mismo formato que acepta el backend: "15" o "00002-00000015". */
 const NUMERO_VALIDO = /^\s*\d{1,8}(\s*-\s*\d{1,8})?\s*$/;
 
@@ -163,16 +162,10 @@ export function ComprobantesPage() {
   }, [numero, numeroBuscado]);
   const numeroInvalido = numero.trim() !== '' && !NUMERO_VALIDO.test(numero);
 
-  const clientes = useQuery({
-    queryKey: ['clientes', { q: '', inactivos: true }],
-    queryFn: () => pedir<Cliente[]>('/clientes?incluirInactivos=true'),
-  });
+  const clientes = useQuery(consultas.clientesTodos(pedir));
 
   // Los primeros, sin filtrar: dicen cuántos hay y, si entran todos, qué tipos y clientes vale la pena ofrecer.
-  const todos = useQuery({
-    queryKey: ['comprobantes', 'todos'],
-    queryFn: () => pedir<Paginado<FilaComprobantes>>(`/comprobantes?pagina=1&porPagina=${MAX_POR_PAGINA}&incluirRecibos=true`),
-  });
+  const todos = useQuery(consultas.comprobantesTodos(pedir));
   const conFiltros = hayParaFiltrar(todos.data?.total);
   const sinComprobantes = todos.data?.total === 0;
   const completos = todos.data && todos.data.items.length >= todos.data.total ? todos.data.items : null;

@@ -8,6 +8,7 @@ import { hayInactivos, hayParaFiltrar } from '@/lib/filtros';
 import { CONDICIONES_IVA, documentoCliente } from '@/lib/formato';
 import { useOrdenColumna, type OrdenDir } from '@/lib/orden';
 import type { Cliente } from '@/lib/tipos';
+import { consultas } from '@/lib/consultas';
 import { useApi } from '@/lib/useApi';
 
 type OrdenClientes = 'razonSocial' | 'documento';
@@ -34,7 +35,7 @@ export function ClientesPage() {
   const [verInactivos, setVerInactivos] = useState(false);
   const navigate = useNavigate();
   // Todos, sin filtrar: dicen qué filtros tiene sentido mostrar.
-  const todos = useQuery({ queryKey: ['clientes', { q: '', inactivos: true }], queryFn: () => pedir<Cliente[]>('/clientes?incluirInactivos=true') });
+  const todos = useQuery(consultas.clientesTodos(pedir));
   const conBusqueda = hayParaFiltrar(todos.data?.length);
   const conInactivos = hayInactivos(todos.data);
   const sinClientes = todos.data?.length === 0;

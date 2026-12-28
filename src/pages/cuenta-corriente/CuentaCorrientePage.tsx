@@ -7,11 +7,12 @@ import { EsqueletoIndicadores, EsqueletoTabla, EsqueletoTarjeta } from '@/compon
 import { AlertaError, ContenedorTabla, EncabezadoPagina, EtiquetaEstado, Tarjeta } from '@/components/ui';
 import { cuit, dinero, documentoCliente, fecha, saldosTexto, VENCIDO } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
-import type { CuentaCc, CuentasProveedores, Moneda, ResumenCc, TotalCc } from '@/lib/tipos';
+import type { CuentasProveedores, Moneda, ResumenCc, TotalCc } from '@/lib/tipos';
+import { consultas, DIAS_PROXIMOS_CC } from '@/lib/consultas';
 import { useApi } from '@/lib/useApi';
 import { ListaCuentas, type CuentaDeLista } from './ListaCuentas';
 
-const DIAS_PROXIMOS = 15;
+const DIAS_PROXIMOS = DIAS_PROXIMOS_CC;
 const MAX_PENDIENTES = 10;
 
 const PESTANAS = [
@@ -54,11 +55,8 @@ export function CuentaCorrientePage() {
 
 function CuentasDeClientes() {
   const { pedir } = useApi();
-  const resumen = useQuery({
-    queryKey: ['cuenta-corriente', 'resumen', DIAS_PROXIMOS],
-    queryFn: () => pedir<ResumenCc>(`/cuenta-corriente/resumen?diasProximos=${DIAS_PROXIMOS}`),
-  });
-  const cuentas = useQuery({ queryKey: ['cuenta-corriente', 'cuentas'], queryFn: () => pedir<CuentaCc[]>('/cuenta-corriente/cuentas') });
+  const resumen = useQuery(consultas.resumenCc(pedir));
+  const cuentas = useQuery(consultas.cuentasCc(pedir));
 
   const datos = useMemo<DatosResumen | undefined>(() => {
     const r = resumen.data;

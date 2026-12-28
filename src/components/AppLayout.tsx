@@ -26,6 +26,7 @@ import { useAuth } from '@/auth/auth-context';
 import { confirmarSalida } from '@/lib/cambios';
 import { useEmpresa, type Modulo } from '@/lib/modulos';
 import type { Certificado } from '@/lib/tipos';
+import { adelantarRuta } from '@/lib/consultas';
 import { useApi } from '@/lib/useApi';
 import { useEstadoAsistente } from '@/lib/asistente';
 import { BotonGuia, Guias } from './Guias';
@@ -171,6 +172,7 @@ function inicialesDe(nombre: string | null | undefined, email: string | undefine
 export function AppLayout() {
   const { usuario, tenant, logout } = useAuth();
   const queryClient = useQueryClient();
+  const { pedir } = useApi();
   const location = useLocation();
   const [menuAbierto, setMenuAbierto] = useState(false);
   // Abierto (con los nombres a la vista) salvo que el usuario lo cierre; se recuerda. En pantallas
@@ -254,6 +256,10 @@ export function AppLayout() {
               data-tooltip={enRiel ? item.texto : undefined}
               data-tooltip-lado="derecha"
               onClick={() => setMenuAbierto(false)}
+              // Los datos de la pantalla se piden apenas el mouse (o el dedo) llega al ítem, antes del click.
+              onMouseEnter={() => adelantarRuta(queryClient, item.a, pedir)}
+              onFocus={() => adelantarRuta(queryClient, item.a, pedir)}
+              onTouchStart={() => adelantarRuta(queryClient, item.a, pedir)}
               className={({ isActive }) =>
                 [
                   claseItem,
