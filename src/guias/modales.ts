@@ -7,6 +7,16 @@ const guardar: PasoGuia = { titulo: 'Guardar', texto: 'Cuando esté, tocá acá.
 /** Los modales con algo para completar. Los que solo confirman ya dicen qué va a pasar. */
 export const GUIAS_MODALES: GuiaModal[] = [
   {
+    id: 'modal-cobrar',
+    modal: /^Cobrar$/,
+    pasos: () => [
+      { titulo: 'Qué te pagó', texto: 'Ya vienen marcadas. Destildá lo que no te pagó.', en: nombrado('Qué paga') },
+      { titulo: 'Cuánto', texto: 'Es lo que suman. Si te pagó menos, cambialo: se cubre primero lo más viejo.', en: campo('Importe') },
+      { titulo: 'Cómo te pagó', texto: 'Tocá uno. Es opcional.', en: css('[data-campo="Cómo pagó"]') },
+      { titulo: 'Listo', texto: 'Tocá acá: se hace el recibo y queda anotado en la cuenta.', en: enviar },
+    ],
+  },
+  {
     id: 'modal-entrega',
     modal: /^Registrar entrega$/,
     pasos: () => [
