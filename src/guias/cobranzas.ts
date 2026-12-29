@@ -93,10 +93,35 @@ export const GUIAS_COBRANZAS: GuiaPantalla[] = [
     ],
   },
   {
+    // Con una obra elegida (`?obra=`): lo de esa obra, con lo que tenía su pantalla propia.
+    id: 'cuenta-obra',
+    ruta: '/cuenta-corriente/:clienteId',
+    cuando: () => new URLSearchParams(window.location.search).has('obra'),
+    pasos: (e) => [
+      { titulo: 'La plata de este trabajo', texto: 'Acá ves lo que acordaste, lo que te pagaron y lo que falta.' },
+      { titulo: 'Sus trabajos', texto: 'Tocá otro para cambiar, o Toda la cuenta para ver todo junto.', en: nombrado(`Elegir ${e.etiquetaMin}`) },
+      { titulo: 'Acordado', texto: 'Es el precio total del trabajo.', en: tarjeta('Acordado') },
+      { titulo: 'Cobrado', texto: 'Es lo que ya te pagaron.', en: tarjeta('Cobrado') },
+      { titulo: 'Falta cobrar', texto: 'Es lo que todavía te deben. Si hay algo atrasado, aparece en rojo.', en: tarjeta('Falta cobrar') },
+      { titulo: 'Cuando te pagan', texto: 'Tocá acá cada vez que el cliente te da plata. Es el botón que más vas a usar.', en: boton('Cobrar') },
+      { titulo: 'El plan de pagos', texto: 'Son las partes en que te van a pagar. Se van marcando solas a medida que cobrás.', en: tarjeta('Plan de pagos') },
+      { titulo: 'Certificar', texto: 'Cuando avanzaste con una parte del trabajo, marcalo acá. Desde ahí ya la podés cobrar.', en: boton('Certificar') },
+      { titulo: 'Trabajos de más', texto: 'Si el cliente pidió algo que no estaba en el precio, tocá Adicional. Se suma a lo que te debe.', en: tarjeta('Adicionales y facturas') },
+      { titulo: 'Los pagos', texto: e.tiene('recibos') ? 'Acá queda cada pago, con su fecha y su recibo.' : 'Acá queda cada pago, con su fecha.', en: tarjeta('Entregas') },
+      { titulo: 'Más opciones', texto: 'En los tres puntitos está lo que se usa poco: cambiar los datos, partir el pago en cuotas o hacer el listado de materiales.', en: boton('Más opciones') },
+    ],
+  },
+  {
     id: 'cuenta-cliente',
     ruta: '/cuenta-corriente/:clienteId',
-    pasos: () => [
+    pasos: (e) => [
       { titulo: 'La cuenta de un cliente', texto: 'Es como un cuaderno: de un lado lo que te debe, del otro lo que te pagó.' },
+      ...(e.tiene('proyectos')
+        ? [
+            { titulo: 'Sus trabajos', texto: 'Cada trabajo tiene su botón. Tocalo para ver lo acordado, lo que te pagó y cobrar.', en: nombrado(`Elegir ${e.etiquetaMin}`) },
+            { titulo: 'Un trabajo nuevo', texto: 'Se crea solo cuando aceptan un presupuesto. Si no hubo presupuesto, cargalo acá.', en: boton(`Nueva ${e.etiquetaMin}`) },
+          ]
+        : []),
       { titulo: 'Cuánto te debe', texto: 'Este es el total de hoy. Si dice "A favor del cliente", pagó de más.', en: tarjeta('Saldo en') },
       { titulo: 'Cuando te paga', texto: 'Tocá acá, o el botón de la factura que te pagó. El recibo se hace solo.', en: boton('Cobrar') },
       { titulo: 'Anotar a mano', texto: 'Sirve para una deuda vieja o un ajuste que no tiene factura ni recibo.', en: boton('Movimiento manual') },

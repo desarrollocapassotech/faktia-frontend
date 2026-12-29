@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { CalendarClock, FileText, HandCoins, Link2, ListTree, ListFilter, Pencil, Plus, Trash2, type LucideIcon } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { CalendarClock, CircleCheck, FileText, HandCoins, HardHat, Link2, ListTree, ListFilter, Pencil, Plus, Trash2, Wallet, type LucideIcon } from 'lucide-react';
 import { EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
   AlertaError,
@@ -20,10 +20,11 @@ import {
 } from '@/components/ui';
 import { grupoOpciones, hayParaFiltrar, opcionesUtiles } from '@/lib/filtros';
 import { dinero, documentoCliente, ESTADOS_CC, fecha, normalizarBusqueda, VENCIDO } from '@/lib/formato';
-import { useEmpresa } from '@/lib/modulos';
-import type { CuentaClienteCc, Moneda, MovimientoCc } from '@/lib/tipos';
+import { useEmpresa, useObrasEnCuenta } from '@/lib/modulos';
+import type { CuentaClienteCc, Moneda, MovimientoCc, ProyectoResumen } from '@/lib/tipos';
 import { toast } from '@/lib/toasts';
 import { useApi } from '@/lib/useApi';
+import { PanelObra } from '@/pages/proyectos/PanelObra';
 import { CobrarModal } from './CobrarModal';
 import { cobrable } from './cobrable';
 import { Indicador } from './CuentaCorrientePage';
@@ -65,8 +66,30 @@ export function CuentaClientePage() {
   const { clienteId = '' } = useParams();
   const { pedir } = useApi();
   // Cobrar hace un recibo: sin ese módulo, los pagos se anotan con un movimiento manual.
-  const { tiene, etiquetaMin } = useEmpresa();
+  const { tiene, etiqueta, etiquetaMin } = useEmpresa();
   const conRecibos = tiene('recibos');
+  const navigate = useNavigate();
+  // Cada obra del cliente es un filtro más de su cuenta (`?obra=`): ahí se ve y se cobra.
+  const obrasEnCuenta = useObrasEnCuenta();
+  const [params, setParams] = useSearchParams();
+  const obraId = obrasEnCuenta ? (params.get('obra') ?? '') : '';
+  const obrasQ = useQuery({
+    queryKey: ['proyectos', `clienteId=${clienteId}`],
+    queryFn: () => pedir<ProyectoResumen[]>(`/proyectos?clienteId=${encodeURIComponent(clienteId)}`),
+    enabled: obrasEnCuenta,
+  });
+  // En curso primero; las canceladas no se ofrecen, salvo la que está abierta.
+  const obras = useMemo(
+    () => (obrasQ.data ?? []).filter((o) => o.estado !== 'CANCELADO' || o.id === obraId).sort((a, b) => Number(a.estado !== 'EN_CURSO') - Number(b.estado !== 'EN_CURSO')),
+    [obrasQ.data, obraId],
+  );
+  const elegidas = [
+    { id: '', texto: 'Toda la cuenta', icono: Wallet, apagada: false },
+    ...obras.map((o) => ({ id: o.id, texto: o.nombre, icono: o.estado === 'EN_CURSO' ? HardHat : CircleCheck, apagada: o.estado !== 'EN_CURSO' })),
+  ];
+  const nombreObra = obras.find((o) => o.id === obraId)?.nombre;
+  // Entre la cuenta y sus obras es la misma pantalla: no suma pasos al "atrás" del navegador.
+  const elegirObra = (id: string) => setParams(id ? { obra: id } : {}, { replace: true });
   const [elegido, setFiltro] = useState<Filtro>('todos');
   const [monedaElegida, setMoneda] = useState<Moneda | ''>('');
   const [busqueda, setBusqueda] = useState('');
@@ -115,178 +138,219 @@ export function CuentaClientePage() {
       <EncabezadoPagina
         titulo={cliente.razonSocial}
         tituloEnBarra
-        migas={[{ texto: 'Cuenta corriente', a: '/cuenta-corriente' }, { texto: cliente.razonSocial }]}
+        migas={[
+          { texto: 'Cuenta corriente', a: '/cuenta-corriente' },
+          ...(obraId ? [{ texto: cliente.razonSocial, a: `/cuenta-corriente/${encodeURIComponent(cliente.id)}` }, { texto: nombreObra ?? etiqueta }] : [{ texto: cliente.razonSocial }]),
+        ]}
         junto={!cliente.activo && <Etiqueta>Inactivo</Etiqueta>}
       />
 
-      <div className="grid gap-4 sm:auto-cols-fr sm:grid-flow-col">
-        {saldos.map((s) => {
-          const n = Number(s.saldo);
-          return (
-            <Indicador
-              key={s.moneda}
-              titulo={`Saldo en ${s.moneda === 'ARS' ? 'pesos' : 'dólares'}`}
-              valor={dinero(Math.abs(n), s.moneda)}
-              ayuda={
-                s.exigible !== undefined && s.exigible !== s.saldo
-                  ? `Para cobrar hoy: ${dinero(s.exigible, s.moneda)}. El resto, según avance de ${etiquetaMin}.`
-                  : n > 0
-                    ? 'Lo que el cliente debe.'
-                    : n < 0
-                      ? 'A favor del cliente.'
-                      : 'Sin deuda.'
-              }
-            />
-          );
-        })}
-        <section className="rounded-fk border border-fk-borde bg-fk-blanco px-5 py-4 text-sm">
-          <h2 className="fk-etiqueta">Cliente</h2>
-          <p className="mt-2 tabular-nums">{documentoCliente(cliente)}</p>
-          <p className="mt-1 text-fk-gris-texto">
-            {cliente.diasVencimiento != null ? `Vence a los ${cliente.diasVencimiento} días` : 'Sin días de vencimiento'} ·{' '}
-            <Link to={`/clientes/${cliente.id}`} className="font-medium text-fk-fiordo underline underline-offset-2">
-              Ver ficha
-            </Link>
-          </p>
-        </section>
-      </div>
-
-      <Tarjeta
-        titulo="Movimientos"
-        filtros={
-          conBusqueda && (
-            <>
-              <Entrada type="search" placeholder="Buscar" aria-label="Buscar por concepto, número, fecha o importe" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="sm:max-w-sm" />
-              <FiltrosMovil
-                grupos={[grupoOpciones('Movimientos', opciones, filtro, setFiltro)]}
-                activos={moneda ? 1 : 0}
-                onLimpiar={() => setMoneda('')}
-              >
-                {conMonedas && (
-                  <Campo etiqueta="Moneda">
-                    <Selector value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')}>
-                      <option value="">Todas las monedas</option>
-                      <option value="ARS">Pesos</option>
-                      <option value="USD">Dólares</option>
-                    </Selector>
-                  </Campo>
-                )}
-              </FiltrosMovil>
-            </>
-          )
-        }
-        acciones={
-          <div className="flex flex-wrap gap-2 empty:hidden max-sm:w-full max-sm:[&>*]:grow">
-            {data.movimientos.length > 0 && (
-              <Boton variante={conRecibos ? 'terciario' : undefined} onClick={() => setModal({ tipo: 'nuevo' })}>
-                <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
-                Movimiento manual
-              </Boton>
-            )}
-            {conRecibos && (
-              <Boton onClick={() => setModal({ tipo: 'cobrar' })}>
-                <HandCoins className="h-4 w-4" strokeWidth={2} aria-hidden />
-                Cobrar
-              </Boton>
-            )}
-          </div>
-        }
-      >
-        {(opciones.length > 0 || conMonedas) && (
-          <div className="mb-5 flex flex-wrap items-center gap-3 max-sm:hidden">
-            <div role="radiogroup" aria-label="Filtrar movimientos" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
-              {opciones.map((f) => (
+      {/* Sus obras: cada una es un filtro de la cuenta. Con una elegida, se ve y se cobra esa. */}
+      {obrasEnCuenta && (
+        <div className="flex flex-wrap items-center gap-2">
+          {obras.length > 0 && (
+            <div role="radiogroup" aria-label={`Elegir ${etiquetaMin}`} className="flex min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {elegidas.map((x) => (
                 <button
-                  key={f.id}
+                  key={x.id || 'cuenta'}
                   type="button"
                   role="radio"
-                  aria-checked={filtro === f.id}
-                  onClick={() => setFiltro(f.id)}
-                  className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-fk px-3 text-sm font-medium transition-colors ${
-                    filtro === f.id ? 'bg-fk-fiordo text-fk-blanco' : 'text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-fiordo'
+                  aria-checked={obraId === x.id}
+                  onClick={() => elegirObra(x.id)}
+                  className={`inline-flex min-h-10 max-w-64 shrink-0 items-center gap-2 rounded-fk border px-3 text-sm font-medium transition-colors ${
+                    obraId === x.id
+                      ? 'border-fk-fiordo bg-fk-fiordo text-fk-blanco'
+                      : `border-fk-borde bg-fk-blanco hover:bg-fk-niebla hover:text-fk-fiordo ${x.apagada ? 'text-fk-gris-texto' : 'text-fk-grafito'}`
                   }`}
                 >
-                  <f.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                  {f.texto}
+                  <x.icono className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden />
+                  <span className="truncate">{x.texto}</span>
                 </button>
               ))}
             </div>
-            {conMonedas && (
-              <Selector aria-label="Moneda" value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')} className="ml-auto w-auto">
-                <option value="">Todas las monedas</option>
-                <option value="ARS">Pesos</option>
-                <option value="USD">Dólares</option>
-              </Selector>
-            )}
+          )}
+          <Boton variante="fantasma" aria-label={`Nueva ${etiquetaMin}`} onClick={() => navigate(`/proyectos/nuevo?cliente=${encodeURIComponent(cliente.id)}`)}>
+            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
+            {etiqueta}
+          </Boton>
+        </div>
+      )}
+
+      {obraId ? (
+        <PanelObra key={obraId} id={obraId} enCuenta />
+      ) : (
+        <>
+
+          <div className="grid gap-4 sm:auto-cols-fr sm:grid-flow-col">
+            {saldos.map((s) => {
+              const n = Number(s.saldo);
+              return (
+                <Indicador
+                  key={s.moneda}
+                  titulo={`Saldo en ${s.moneda === 'ARS' ? 'pesos' : 'dólares'}`}
+                  valor={dinero(Math.abs(n), s.moneda)}
+                  ayuda={
+                    s.exigible !== undefined && s.exigible !== s.saldo
+                      ? `Para cobrar hoy: ${dinero(s.exigible, s.moneda)}. El resto, según avance de ${etiquetaMin}.`
+                      : n > 0
+                        ? 'Lo que el cliente debe.'
+                        : n < 0
+                          ? 'A favor del cliente.'
+                          : 'Sin deuda.'
+                  }
+                />
+              );
+            })}
+            <section className="rounded-fk border border-fk-borde bg-fk-blanco px-5 py-4 text-sm">
+              <h2 className="fk-etiqueta">Cliente</h2>
+              <p className="mt-2 tabular-nums">{documentoCliente(cliente)}</p>
+              <p className="mt-1 text-fk-gris-texto">
+                {cliente.diasVencimiento != null ? `Vence a los ${cliente.diasVencimiento} días` : 'Sin días de vencimiento'} ·{' '}
+                <Link to={`/clientes/${cliente.id}`} className="font-medium text-fk-fiordo underline underline-offset-2">
+                  Ver ficha
+                </Link>
+              </p>
+            </section>
           </div>
-        )}
 
-        {data.movimientos.length === 0 ? (
-          <Vacio accion={<Boton variante="terciario" onClick={() => setModal({ tipo: 'nuevo' })}>Cargar saldo inicial</Boton>}>
-            Todavía no hay movimientos. Las facturas emitidas y los recibos de cobro aparecen acá solos.
-          </Vacio>
-        ) : visibles.length === 0 ? (
-          <Vacio>{buscado ? 'No hay movimientos con esa búsqueda.' : 'No hay movimientos con este filtro.'}</Vacio>
-        ) : (
-          <ContenedorTabla>
-            <table className="fk-tabla">
-              <thead>
-                <tr>
-                  <th data-movil="meta">Fecha</th>
-                  <th data-movil="titulo">Comprobante</th>
-                  <th data-movil="detalle" data-etiqueta-movil="Vence">
-                    Vencimiento
-                  </th>
-                  {/* En la tarjeta, Debe o Haber (el que tiene importe) es el monto: el otro queda vacío y no se ve. */}
-                  <th className="fk-num" data-movil="monto">
-                    Debe
-                  </th>
-                  <th className="fk-num" data-movil="monto">
-                    Haber
-                  </th>
-                  <th className="fk-num" data-movil="detalle">
-                    Pendiente
-                  </th>
-                  <th className="fk-num" data-movil="detalle">
-                    Saldo
-                  </th>
-                  <th>Estado</th>
-                  <th className="text-right">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibles.map((m) => (
-                  <FilaMovimiento
-                    key={m.id}
-                    m={m}
-                    conCobro={conRecibos && cobrable(m)}
-                    conAplicar={!conRecibos || m.tipo === 'HABER' || !cobrable(m) || monedasACuenta.has(m.moneda)}
-                    onAccion={(tipo) => setModal({ tipo, movimiento: m } as ModalCuenta)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </ContenedorTabla>
-        )}
-      </Tarjeta>
+          <Tarjeta
+            titulo="Movimientos"
+            filtros={
+              conBusqueda && (
+                <>
+                  <Entrada type="search" placeholder="Buscar" aria-label="Buscar por concepto, número, fecha o importe" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} className="sm:max-w-sm" />
+                  <FiltrosMovil
+                    grupos={[grupoOpciones('Movimientos', opciones, filtro, setFiltro)]}
+                    activos={moneda ? 1 : 0}
+                    onLimpiar={() => setMoneda('')}
+                  >
+                    {conMonedas && (
+                      <Campo etiqueta="Moneda">
+                        <Selector value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')}>
+                          <option value="">Todas las monedas</option>
+                          <option value="ARS">Pesos</option>
+                          <option value="USD">Dólares</option>
+                        </Selector>
+                      </Campo>
+                    )}
+                  </FiltrosMovil>
+                </>
+              )
+            }
+            acciones={
+              <div className="flex flex-wrap gap-2 empty:hidden max-sm:w-full max-sm:[&>*]:grow">
+                {data.movimientos.length > 0 && (
+                  <Boton variante={conRecibos ? 'terciario' : undefined} onClick={() => setModal({ tipo: 'nuevo' })}>
+                    <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
+                    Movimiento manual
+                  </Boton>
+                )}
+                {conRecibos && (
+                  <Boton onClick={() => setModal({ tipo: 'cobrar' })}>
+                    <HandCoins className="h-4 w-4" strokeWidth={2} aria-hidden />
+                    Cobrar
+                  </Boton>
+                )}
+              </div>
+            }
+          >
+            {(opciones.length > 0 || conMonedas) && (
+              <div className="mb-5 flex flex-wrap items-center gap-3 max-sm:hidden">
+                <div role="radiogroup" aria-label="Filtrar movimientos" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+                  {opciones.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={filtro === f.id}
+                      onClick={() => setFiltro(f.id)}
+                      className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-fk px-3 text-sm font-medium transition-colors ${
+                        filtro === f.id ? 'bg-fk-fiordo text-fk-blanco' : 'text-fk-gris-texto hover:bg-fk-niebla hover:text-fk-fiordo'
+                      }`}
+                    >
+                      <f.icono className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                      {f.texto}
+                    </button>
+                  ))}
+                </div>
+                {conMonedas && (
+                  <Selector aria-label="Moneda" value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda | '')} className="ml-auto w-auto">
+                    <option value="">Todas las monedas</option>
+                    <option value="ARS">Pesos</option>
+                    <option value="USD">Dólares</option>
+                  </Selector>
+                )}
+              </div>
+            )}
 
-      {modal?.tipo === 'cobrar' && <CobrarModal cuenta={data} desde={modal.movimiento} onCerrar={() => setModal(null)} />}
-      {modal?.tipo === 'nuevo' && (
-        <MovimientoModal clienteId={cliente.id} monedaInicial={cliente.monedaPreferida} pendientes={pendientesDebe} onCerrar={() => setModal(null)} />
+            {data.movimientos.length === 0 ? (
+              <Vacio accion={<Boton variante="terciario" onClick={() => setModal({ tipo: 'nuevo' })}>Cargar saldo inicial</Boton>}>
+                Todavía no hay movimientos. Las facturas emitidas y los recibos de cobro aparecen acá solos.
+              </Vacio>
+            ) : visibles.length === 0 ? (
+              <Vacio>{buscado ? 'No hay movimientos con esa búsqueda.' : 'No hay movimientos con este filtro.'}</Vacio>
+            ) : (
+              <ContenedorTabla>
+                <table className="fk-tabla">
+                  <thead>
+                    <tr>
+                      <th data-movil="meta">Fecha</th>
+                      <th data-movil="titulo">Comprobante</th>
+                      <th data-movil="detalle" data-etiqueta-movil="Vence">
+                        Vencimiento
+                      </th>
+                      {/* En la tarjeta, Debe o Haber (el que tiene importe) es el monto: el otro queda vacío y no se ve. */}
+                      <th className="fk-num" data-movil="monto">
+                        Debe
+                      </th>
+                      <th className="fk-num" data-movil="monto">
+                        Haber
+                      </th>
+                      <th className="fk-num" data-movil="detalle">
+                        Pendiente
+                      </th>
+                      <th className="fk-num" data-movil="detalle">
+                        Saldo
+                      </th>
+                      <th>Estado</th>
+                      <th className="text-right">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibles.map((m) => (
+                      <FilaMovimiento
+                        key={m.id}
+                        m={m}
+                        conCobro={conRecibos && cobrable(m)}
+                        conAplicar={!conRecibos || m.tipo === 'HABER' || !cobrable(m) || monedasACuenta.has(m.moneda)}
+                        onAccion={(tipo) => setModal({ tipo, movimiento: m } as ModalCuenta)}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </ContenedorTabla>
+            )}
+          </Tarjeta>
+
+          {modal?.tipo === 'cobrar' && <CobrarModal cuenta={data} desde={modal.movimiento} onCerrar={() => setModal(null)} />}
+          {modal?.tipo === 'nuevo' && (
+            <MovimientoModal clienteId={cliente.id} monedaInicial={cliente.monedaPreferida} pendientes={pendientesDebe} onCerrar={() => setModal(null)} />
+          )}
+          {modal?.tipo === 'editar' && (
+            <MovimientoModal
+              clienteId={cliente.id}
+              monedaInicial={modal.movimiento.moneda}
+              movimiento={modal.movimiento}
+              pendientes={[]}
+              onCerrar={() => setModal(null)}
+            />
+          )}
+          {modal?.tipo === 'imputar' && <ImputarModal movimiento={modal.movimiento} movimientos={[...data.movimientos].reverse()} onCerrar={() => setModal(null)} />}
+          {modal?.tipo === 'imputaciones' && <ImputacionesModal movimiento={modal.movimiento} onCerrar={() => setModal(null)} />}
+          {modal?.tipo === 'vencimiento' && <VencimientoModal movimiento={modal.movimiento} onCerrar={() => setModal(null)} />}
+          {modal?.tipo === 'eliminar' && <EliminarMovimientoModal movimiento={modal.movimiento} onCerrar={() => setModal(null)} />}
+        </>
       )}
-      {modal?.tipo === 'editar' && (
-        <MovimientoModal
-          clienteId={cliente.id}
-          monedaInicial={modal.movimiento.moneda}
-          movimiento={modal.movimiento}
-          pendientes={[]}
-          onCerrar={() => setModal(null)}
-        />
-      )}
-      {modal?.tipo === 'imputar' && <ImputarModal movimiento={modal.movimiento} movimientos={[...data.movimientos].reverse()} onCerrar={() => setModal(null)} />}
-      {modal?.tipo === 'imputaciones' && <ImputacionesModal movimiento={modal.movimiento} onCerrar={() => setModal(null)} />}
-      {modal?.tipo === 'vencimiento' && <VencimientoModal movimiento={modal.movimiento} onCerrar={() => setModal(null)} />}
-      {modal?.tipo === 'eliminar' && <EliminarMovimientoModal movimiento={modal.movimiento} onCerrar={() => setModal(null)} />}
     </div>
   );
 }
@@ -304,6 +368,7 @@ function FilaMovimiento({
   onAccion: (tipo: AccionFila) => void;
 }) {
   const { tiene } = useEmpresa();
+  const obrasEnCuenta = useObrasEnCuenta();
   const { verEnPestana } = useApi();
   const ruta = m.reciboId && !tiene('recibos') ? null : rutaOrigen(m);
   const esDebe = m.tipo === 'DEBE';
@@ -324,7 +389,7 @@ function FilaMovimiento({
         {m.numero && <span className="ml-1.5 tabular-nums">{m.numero}</span>}
         {m.anulado && <span className="ml-1.5 text-xs text-fk-gris-texto">(anulado)</span>}
         {m.proyecto && (
-          <Link to={`/proyectos/${m.proyecto.id}`} className="block text-xs text-fk-fiordo hover:underline">
+          <Link to={obrasEnCuenta ? `?obra=${encodeURIComponent(m.proyecto.id)}` : `/proyectos/${m.proyecto.id}`} replace={obrasEnCuenta} className="block text-xs text-fk-fiordo hover:underline">
             {m.proyecto.nombre}
           </Link>
         )}
