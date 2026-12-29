@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Link2, Trash2 } from 'lucide-react';
 import { AccionesModal, AlertaError, Boton, BotonCancelar, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { subirFoto } from '@/lib/fotos';
@@ -8,6 +8,7 @@ import { confirmar } from '@/lib/confirmar';
 import type { Material, Moneda } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { SelectorProveedor } from '../proveedores/SelectorProveedor';
+import { FotoDesdeUrl } from './FotoDesdeUrl';
 import { FotoMaterial } from './FotoMaterial';
 import { SelectorUnidad } from './SelectorUnidad';
 
@@ -28,6 +29,7 @@ export function MaterialModal({
   // La foto se sube sola al elegirla; en un alta queda pendiente hasta guardar el material.
   const [fotoActualizada, setFotoActualizada] = useState(material?.fotoActualizada ?? null);
   const [fotoPendiente, setFotoPendiente] = useState<File | null>(null);
+  const [conUrl, setConUrl] = useState(false);
   const [f, setF] = useState({
     nombre: material?.nombre ?? nombreInicial,
     unidad: material?.unidad ?? 'unidades',
@@ -62,6 +64,16 @@ export function MaterialModal({
     },
   });
   useCambiosSinGuardar(f, guardar);
+  const usarFotoUrl = useMutation({
+    meta: { exito: material ? 'Foto guardada.' : undefined, error: 'No se pudo guardar la foto.' },
+    mutationFn: async (foto: File) => {
+      if (!material) return setFotoPendiente(foto);
+      const r = await subirFoto(subir, material.id, foto);
+      setFotoActualizada(r.fotoActualizada);
+      void queryClient.invalidateQueries({ queryKey: ['materiales'] });
+    },
+    onSuccess: () => setConUrl(false),
+  });
   const quitarFoto = useMutation({
     meta: { exito: 'Foto quitada.', error: 'No se pudo quitar la foto.' },
     mutationFn: () => pedir(`/materiales/${material!.id}/foto`, 'DELETE'),
@@ -107,10 +119,19 @@ export function MaterialModal({
               </button>
             )}
           </div>
-          <Campo etiqueta="Nombre" className="min-w-0 flex-1">
-            <Entrada value={f.nombre} onChange={(e) => cambiar('nombre', e.target.value)} required maxLength={200} autoFocus />
-          </Campo>
+          <div className="grid min-w-0 flex-1 gap-1">
+            <Campo etiqueta="Nombre">
+              <Entrada value={f.nombre} onChange={(e) => cambiar('nombre', e.target.value)} required maxLength={200} autoFocus />
+            </Campo>
+            {!conUrl && (
+              <button type="button" onClick={() => setConUrl(true)} className="inline-flex min-h-8 items-center gap-1.5 justify-self-start text-xs font-medium text-fk-gris-texto hover:text-fk-fiordo">
+                <Link2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden />
+                Foto desde la web
+              </button>
+            )}
+          </div>
         </div>
+        {conUrl && <FotoDesdeUrl onUsar={(foto) => usarFotoUrl.mutate(foto)} usando={usarFotoUrl.isPending} onCerrar={() => setConUrl(false)} />}
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectorUnidad value={f.unidad} onChange={(v) => cambiar('unidad', v)} />
           <Campo etiqueta="Categoría">
@@ -144,7 +165,7 @@ export function MaterialModal({
             Activo
           </label>
         )}
-        <AlertaError error={guardar.error ?? eliminar.error ?? quitarFoto.error} />
+        <AlertaError error={guardar.error ?? eliminar.error ?? quitarFoto.error ?? usarFotoUrl.error} />
         <AccionesModal className="justify-between">
           {material ? (
             <Boton variante="destructivo" onClick={async () => (await confirmar({ titulo: '¿Borrar el material?', mensaje: 'Sale del catálogo y no se puede recuperar. Los listados que ya lo usan no cambian.', accion: 'Borrar', peligro: true })) && eliminar.mutate()} cargando={eliminar.isPending}>
