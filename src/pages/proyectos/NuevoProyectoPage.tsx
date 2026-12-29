@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BarraAcciones, AlertaError, Boton, Campo, EncabezadoPagina, Entrada, EntradaNumero, Selector, Tarjeta } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { MODOS_IVA, MODOS_IVA_AYUDA, hoy } from '@/lib/formato';
-import { useEmpresa } from '@/lib/modulos';
+import { rutaObraEnCuenta, useEmpresa, useObrasEnCuenta } from '@/lib/modulos';
 import type { ModoIvaProyecto, Moneda, ProyectoDetalle } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { SelectorCliente } from '@/pages/clientes/SelectorCliente';
@@ -19,6 +19,10 @@ export function NuevoProyectoPage() {
   const [params] = useSearchParams();
   const { etiqueta, etiquetaPlural, etiquetaMin } = useEmpresa();
   const [clienteId, setClienteId] = useState(params.get('cliente') ?? '');
+  // Con Cuenta corriente, la obra se abre en la cuenta de su cliente (y desde ahí se llega acá).
+  const enCuenta = useObrasEnCuenta();
+  const desdeCliente = params.get('cliente');
+  const volverA = enCuenta ? (desdeCliente ? `/cuenta-corriente/${encodeURIComponent(desdeCliente)}` : '/cuenta-corriente') : '/proyectos';
   const [nombre, setNombre] = useState('');
   const [ubicacion, setUbicacion] = useState('');
   const [moneda, setMoneda] = useState<Moneda>('ARS');
@@ -48,7 +52,7 @@ export function NuevoProyectoPage() {
       }),
     onSuccess: (p) => {
       void queryClient.invalidateQueries({ queryKey: ['proyectos'] });
-      navigate(`/proyectos/${p.id}`, { replace: true });
+      navigate(enCuenta ? rutaObraEnCuenta(p) : `/proyectos/${p.id}`, { replace: true });
     },
   });
   useCambiosSinGuardar([clienteId, nombre, ubicacion, moneda, modoIva, tipoCambioFijo, fechaInicio, montoAcordado, hitosParaEnviar(hitos), observaciones], crear);
@@ -63,7 +67,7 @@ export function NuevoProyectoPage() {
       <EncabezadoPagina
         titulo={`Nueva ${etiquetaMin}`}
         tituloEnBarra
-        migas={[{ texto: etiquetaPlural, a: '/proyectos' }, { texto: `Nueva ${etiquetaMin}` }]}
+        migas={[enCuenta ? { texto: 'Cuenta corriente', a: volverA } : { texto: etiquetaPlural, a: '/proyectos' }, { texto: `Nueva ${etiquetaMin}` }]}
       />
       <div className="grid gap-6 xl:grid-cols-2 xl:items-start">
         <Tarjeta titulo="Datos">
@@ -145,7 +149,7 @@ export function NuevoProyectoPage() {
       </div>
       <AlertaError error={crear.error} />
       <BarraAcciones>
-        <Boton variante="terciario" onClick={() => navigate('/proyectos')}>
+        <Boton variante="terciario" onClick={() => navigate(volverA)}>
           Cancelar
         </Boton>
         <Boton type="submit" cargando={crear.isPending} disabled={descuadre}>

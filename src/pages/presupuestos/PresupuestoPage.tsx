@@ -1,37 +1,33 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Copy, FileText, HardHat, Package, Pencil, Plus, Share2, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, FileText, HandCoins, HardHat, Package, Pencil, Plus, Share2, Trash2 } from 'lucide-react';
 import { CompartirModal } from '@/components/CompartirModal';
-import { confirmarCambioEstado, confirmarDuplicado, confirmarEliminacion } from '@/pages/presupuestos/confirmaciones';
+import { confirmarCambioEstado, confirmarCrearObra, confirmarDuplicado, confirmarEliminacion } from '@/pages/presupuestos/confirmaciones';
 import { EntradaConLista } from '@/components/EntradaConLista';
 import { EditorTexto, TextoFormato } from '@/components/EditorTexto';
 import { EsqueletoCampos, EsqueletoLista, EsqueletoPagina, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
-  AccionesModal,
   BarraAcciones,
   AlertaError,
   Aviso,
-  Boton, BotonCancelar,
+  Boton,
   BotonIcono,
   Campo,
   EncabezadoPagina,
   Entrada,
   EntradaNumero,
   EtiquetaEstado,
-  Modal,
   Selector,
   Tarjeta,
 } from '@/components/ui';
 import { confirmarSalida, SIN_AVISO, useCambiosSinGuardar } from '@/lib/cambios';
 import { useAnimarMovimiento } from '@/lib/animarMovimiento';
 import { comoHtml, dinero, escaparHtml, ESTADOS_PRESUPUESTO, hoy, IVA_PRESUPUESTO, textoEnLinea, textoObservacion, textoSinFormato } from '@/lib/formato';
-import { useEmpresa } from '@/lib/modulos';
-import type { Cliente, EstadoPresupuesto, ItemBiblioteca, IvaPresupuesto, Moneda, ObservacionCatalogo, PreferenciasEmpresa, Presupuesto } from '@/lib/tipos';
+import { rutaObraEnCuenta, useEmpresa, useObrasEnCuenta } from '@/lib/modulos';
+import type { Cliente, EstadoPresupuesto, ItemBiblioteca, IvaPresupuesto, Moneda, ObservacionCatalogo, PreferenciasEmpresa, Presupuesto, ProyectoDetalle } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { SelectorCliente } from '@/pages/clientes/SelectorCliente';
-import { EditorPlan } from '@/pages/proyectos/EditorPlan';
-import { hitosParaEnviar, sumaHitos, type HitoEditable } from '@/pages/proyectos/plan';
 import { toast } from '@/lib/toasts';
 import { ElegirItemsModal, ItemsModal } from './ItemsCatalogo';
 import { ObservacionesModal } from './ObservacionesCatalogo';
@@ -172,7 +168,6 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
     setItems((xs) => [...xs.filter((x) => !enBlanco(x)), ...elegidos.map((b) => nuevoItem(b.descripcion, importeFrecuente(b)))]);
     setElegirFrecuentes(false);
   };
-  const [crearObra, setCrearObra] = useState(false);
   const [compartir, setCompartir] = useState(false);
   /** Qué falta completar, al intentar guardar. */
   const [falta, setFalta] = useState<string | null>(null);
@@ -232,7 +227,12 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
     mutationFn: (e: Exclude<EstadoPresupuesto, 'VENCIDO'>) => pedir<Presupuesto>(`/presupuestos/${presupuesto!.id}/estado`, 'PATCH', { estado: e }),
     onSuccess: (p, e) => {
       const mensajes = { BORRADOR: 'Volvió a borrador.', ENVIADO: 'Presupuesto marcado como enviado.', ACEPTADO: 'Presupuesto aceptado.', RECHAZADO: 'Presupuesto rechazado.' };
-      toast.exito(mensajes[e]);
+      // Al aceptarlo nace su obra; al volver atrás, se borra: las listas y la cuenta del cliente cambian.
+      toast.exito(e === 'ACEPTADO' && p.proyectoId ? `Presupuesto aceptado. Ya podés cobrar desde la cuenta del cliente.` : mensajes[e]);
+      if (p.proyectoId || presupuesto?.proyectoId) {
+        void queryClient.invalidateQueries({ queryKey: ['proyectos'] });
+        void queryClient.invalidateQueries({ queryKey: ['cuenta-corriente'] });
+      }
       alGuardar(p);
     },
   });
@@ -258,7 +258,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
   async function cambiarEstado(nuevo: Exclude<EstadoPresupuesto, 'VENCIDO'>) {
     // Las dos parten de lo guardado: los cambios que no se guardaron se pierden.
     if (!(await confirmarSalida())) return;
-    if (presupuesto && (await confirmarCambioEstado(presupuesto.numero, nuevo))) estado.mutate(nuevo);
+    if (presupuesto && (await confirmarCambioEstado(presupuesto.numero, nuevo, tiene('proyectos') ? etiquetaMin : undefined, Boolean(presupuesto.proyectoId)))) estado.mutate(nuevo);
   }
   async function duplicarPresupuesto(reemplaza: boolean) {
     if (!(await confirmarSalida())) return;
@@ -349,19 +349,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                   Duplicar y reemplazar
                 </Boton>
               )}
-              {e === 'ACEPTADO' && tiene('proyectos') && (
-                presupuesto.proyectoId ? (
-                  <Boton variante="fantasma" onClick={() => navigate(`/proyectos/${presupuesto.proyectoId}`)}>
-                    <HardHat className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                    Ver {etiquetaMin}
-                  </Boton>
-                ) : (
-                  <Boton variante="secundario" onClick={() => setCrearObra(true)}>
-                    <HardHat className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                    Crear {etiquetaMin}
-                  </Boton>
-                )
-              )}
+              {e === 'ACEPTADO' && tiene('proyectos') && <ObraDelPresupuesto presupuesto={presupuesto} onDeshacer={() => void cambiarEstado('ENVIADO')} />}
               {/* Aviso en la misma fila que los botones (si no entra, pasa abajo). */}
               {!editable && (
                 <Aviso tono="azul">
@@ -687,7 +675,6 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
       {editarItems && <ItemsModal onCerrar={() => setEditarItems(false)} />}
       {elegirFrecuentes && <ElegirItemsModal onAgregar={agregarFrecuentes} onCerrar={() => setElegirFrecuentes(false)} />}
       {editarObservaciones && <ObservacionesModal onCerrar={() => setEditarObservaciones(false)} />}
-      {crearObra && presupuesto && <CrearObraModal presupuesto={presupuesto} onCerrar={() => setCrearObra(false)} />}
       {compartir && presupuesto && (
         <CompartirModal
           abierto
@@ -715,53 +702,65 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
   );
 }
 
-/** Crear la obra desde el presupuesto aceptado: el acordado sale del total y los hitos de la condición de pago. */
-function CrearObraModal({ presupuesto, onCerrar }: { presupuesto: Presupuesto; onCerrar: () => void }) {
+/**
+ * La obra del presupuesto aceptado (nace sola al aceptarlo): cuánto se cobró, Cobrar y Ver, que abren la
+ * cuenta del cliente con la obra elegida. Mientras no tenga cobros, se puede deshacer el aceptado.
+ */
+function ObraDelPresupuesto({ presupuesto, onDeshacer }: { presupuesto: Presupuesto; onDeshacer: () => void }) {
   const { pedir } = useApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { etiquetaMin } = useEmpresa();
-  const acordado = presupuesto.ivaModo === 'NO_INCLUYE' ? presupuesto.subtotal : presupuesto.total;
-  const condicion = presupuesto.observaciones.find((o) => textoSinFormato(o.texto).toLowerCase().startsWith('condición de pago'));
-  const [nombre, setNombre] = useState(presupuesto.titulo ?? presupuesto.lugar ?? '');
-  const [hitos, setHitos] = useState<HitoEditable[]>([]);
-  const descuadre = hitos.length > 0 && Math.abs(sumaHitos(hitos) - Number(acordado)) > 0.004;
+  const enCuenta = useObrasEnCuenta();
+  const proyectoId = presupuesto.proyectoId;
+  const { data: obra } = useQuery({
+    queryKey: ['proyecto', proyectoId],
+    queryFn: () => pedir<ProyectoDetalle>(`/proyectos/${proyectoId}`),
+    enabled: Boolean(proyectoId),
+  });
+  // Aceptados antes de que la obra naciera sola: se crea con un toque.
   const crear = useMutation({
-    meta: { exito: `Listo: ${etiquetaMin} en marcha.`, error: `No se pudo crear: ${etiquetaMin}.` },
-    mutationFn: () => pedir<{ proyectoId: string }>(`/presupuestos/${presupuesto.id}/proyecto`, 'POST', { nombre: nombre.trim() || undefined, hitos: hitosParaEnviar(hitos) }),
-    onSuccess: (r) => {
+    meta: { exito: 'Listo. Ya podés cobrar desde la cuenta del cliente.', error: `No se pudo crear: ${etiquetaMin}.` },
+    mutationFn: () => pedir<{ proyectoId: string }>(`/presupuestos/${presupuesto.id}/proyecto`, 'POST', {}),
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['proyectos'] });
       void queryClient.invalidateQueries({ queryKey: ['presupuesto', presupuesto.id] });
-      navigate(`/proyectos/${r.proyectoId}`);
+      void queryClient.invalidateQueries({ queryKey: ['cuenta-corriente'] });
     },
   });
-  useCambiosSinGuardar([nombre, hitosParaEnviar(hitos)], crear);
+  const ruta = (extra = '') => (enCuenta ? rutaObraEnCuenta({ id: proyectoId!, clienteId: presupuesto.clienteId }, extra) : `/proyectos/${proyectoId}${extra.replace(/^&/, '?')}`);
+
+  if (!proyectoId)
+    return (
+      <Boton variante="secundario" cargando={crear.isPending} onClick={async () => (await confirmarCrearObra(presupuesto.numero, etiquetaMin)) && crear.mutate()}>
+        <HardHat className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        Crear {etiquetaMin}
+      </Boton>
+    );
+  const sinCobros = obra && obra.entregas.length === 0 && obra.cargos.length === 0 && obra.hitos.every((h) => h.editable);
   return (
-    <Modal abierto titulo={`Crear ${etiquetaMin}`} onCerrar={onCerrar}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          crear.mutate();
-        }}
-      >
-        <Campo etiqueta="Nombre">
-          <Entrada value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={200} />
-        </Campo>
-        <p className="text-sm text-fk-gris-texto">
-          Monto acordado: <strong className="tabular-nums">{dinero(acordado, presupuesto.moneda)}</strong>
-          {presupuesto.ivaModo === 'NO_INCLUYE' ? ' más IVA.' : ' (precio final).'}
-        </p>
-        {condicion && <Aviso tono="azul">{textoSinFormato(textoObservacion(condicion))}</Aviso>}
-        <EditorPlan hitos={hitos} onCambiar={setHitos} montoAcordado={acordado} moneda={presupuesto.moneda} />
-        <AlertaError error={crear.error} />
-        <AccionesModal>
-          <BotonCancelar onClick={onCerrar} />
-          <Boton type="submit" cargando={crear.isPending} disabled={descuadre}>
-            Crear {etiquetaMin}
-          </Boton>
-        </AccionesModal>
-      </form>
-    </Modal>
+    <>
+      {obra && obra.estado !== 'CANCELADO' && Number(obra.saldos.saldo) > 0 && (
+        <Boton variante="secundario" onClick={() => navigate(ruta('&entrega=1'))}>
+          <HandCoins className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+          Cobrar
+        </Boton>
+      )}
+      <Boton variante="fantasma" onClick={() => navigate(ruta())}>
+        <HardHat className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        Ver {etiquetaMin}
+      </Boton>
+      {obra && (
+        <span className="text-sm text-fk-gris-texto tabular-nums">
+          Cobrado {dinero(obra.saldos.totalEntregado, obra.moneda)}
+          {obra.saldos.montoAcordado ? ` de ${dinero(obra.saldos.montoAcordado, obra.moneda)}` : ''}
+        </span>
+      )}
+      {sinCobros && (
+        <Boton variante="terciario" onClick={onDeshacer}>
+          Deshacer aceptado
+        </Boton>
+      )}
+    </>
   );
 }

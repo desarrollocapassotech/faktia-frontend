@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/auth/auth-context';
 import { confirmarSalida } from '@/lib/cambios';
-import { useComprobantesEnCuenta, useEmpresa, type Modulo } from '@/lib/modulos';
+import { useComprobantesEnCuenta, useEmpresa, useObrasEnCuenta, type Modulo } from '@/lib/modulos';
 import type { Certificado } from '@/lib/tipos';
 import { adelantarRuta } from '@/lib/consultas';
 import { useApi } from '@/lib/useApi';
@@ -228,11 +228,14 @@ export function AppLayout() {
   const asistente = useEstadoAsistente(!empresa.esEmpleado);
   // Con Cuenta corriente, Comprobantes es una pestaña de ella: sale del menú y marca Cuenta corriente.
   const comprobantesEnCuenta = useComprobantesEnCuenta();
+  // Las obras también viven en la cuenta de cada cliente: sin sección propia.
+  const obrasEnCuenta = useObrasEnCuenta();
+  const dentroDeCuenta = (comprobantesEnCuenta && location.pathname.startsWith('/comprobantes')) || (obrasEnCuenta && location.pathname.startsWith('/proyectos'));
   // El empleado de mostrador tiene la caja del día, los proveedores y su perfil.
   const NAV = empresa.esEmpleado
     ? itemsNav(empresa.etiquetaPlural, false).filter((i) => i.a === '/caja' || i.a === '/clientes' || i.a === '/proveedores')
     : itemsNav(empresa.etiquetaPlural, asistente.data?.disponible === true).filter(
-        (i) => (!i.modulos || i.modulos.some((m) => empresa.tiene(m))) && !(comprobantesEnCuenta && i.a === '/comprobantes'),
+        (i) => (!i.modulos || i.modulos.some((m) => empresa.tiene(m))) && !(comprobantesEnCuenta && i.a === '/comprobantes') && !(obrasEnCuenta && i.a === '/proyectos'),
       );
   // Con una sola sección no hay nada que navegar: sin barra lateral ni menú; el logo va arriba.
   const sinMenu = NAV.length <= 1;
@@ -269,7 +272,7 @@ export function AppLayout() {
                   claseItem,
                   enRiel ? 'justify-center px-0' : 'gap-3 px-3',
                   primerSecundario ? 'mt-auto' : '',
-                  isActive || (comprobantesEnCuenta && item.a === '/cuenta-corriente' && location.pathname.startsWith('/comprobantes'))
+                  isActive || (item.a === '/cuenta-corriente' && dentroDeCuenta)
                     ? claseItemActivo
                     : claseItemInactivo,
                 ].join(' ')

@@ -41,6 +41,20 @@ export function useComprobantesEnCuenta(): boolean {
   return !esEmpleado && tiene('cuenta-corriente') && (tiene('comprobantes') || tiene('recibos'));
 }
 
+/**
+ * Con Cuenta corriente, cada obra (o proyecto) vive adentro de la cuenta de su cliente, como un filtro
+ * más, y no tiene sección propia en el menú. Sin ese módulo sigue siendo su propia sección.
+ */
+export function useObrasEnCuenta(): boolean {
+  const { tiene } = useEmpresa();
+  return tiene('cuenta-corriente') && tiene('proyectos');
+}
+
+/** Dónde se abre una obra: en la cuenta de su cliente, con la obra elegida. */
+export function rutaObraEnCuenta(o: { id: string; clienteId: string }, extra = ''): string {
+  return `/cuenta-corriente/${encodeURIComponent(o.clienteId)}?obra=${encodeURIComponent(o.id)}${extra}`;
+}
+
 /** Nombre de cada módulo en pantalla, en el orden oficial del backend (shared/modulos). */
 export const NOMBRES_MODULO: Record<Modulo, string> = {
   comprobantes: 'Facturación electrónica',
