@@ -1096,6 +1096,9 @@ export function BarraAcciones({ children }: { children: ReactNode }) {
  */
 export type LugarMovil = 'titulo' | 'monto' | 'linea' | 'texto' | 'estado' | 'meta' | 'detalle' | 'acciones' | 'oculto';
 
+/** Lo menos que puede quedar una columna de nombres largos al achicarla para que la tabla entre (6rem). */
+const TOPE_MINIMO_LARGO = 96;
+
 /**
  * Contenedor de `<table className="fk-tabla">`: la tabla va de borde a borde de la tarjeta.
  * En celular (< 640 px) cada fila se muestra como una tarjeta compacta (`.fk-tabla-movil` en index.css):
@@ -1178,11 +1181,53 @@ export function ContenedorTabla({ children, movil = 'tarjetas' }: { children: Re
         });
       });
     };
-    etiquetar();
+    // En escritorio los nombres largos se cortan con "…" hasta un tope (`--fk-tope-largo` en index.css).
+    // Si con ese tope la tabla no entra en la tarjeta, se baja el tope de esas columnas hasta que entre:
+    // así no aparece una barra de scroll horizontal por unos pocos píxeles.
+    const ajustarAnchos = () => {
+      raiz.style.removeProperty('--fk-tope-largo');
+      if (!window.matchMedia('(min-width: 640px)').matches) return;
+      for (let intento = 0; intento < 4; intento += 1) {
+        const sobra = raiz.scrollWidth - raiz.clientWidth;
+        if (sobra <= 0) return;
+        const largas = Array.from(raiz.querySelectorAll<HTMLTableCellElement>('table.fk-tabla tbody td[data-largo="si"]'));
+        const ancho = largas.reduce((maximo, celda) => Math.max(maximo, celda.offsetWidth), 0);
+        // Solo achican las columnas que están en el tope; las demás ya muestran su texto entero.
+        const columnas = new Set(largas.filter((celda) => celda.offsetWidth >= ancho - 1).map((celda) => celda.cellIndex)).size;
+        if (!columnas) return;
+        const tope = Math.max(TOPE_MINIMO_LARGO, ancho - Math.ceil(sobra / columnas));
+        if (tope >= ancho) return;
+        raiz.style.setProperty('--fk-tope-largo', `${tope}px`);
+      }
+    };
+    const actualizar = () => {
+      etiquetar();
+      ajustarAnchos();
+    };
+    actualizar();
     // Solo cambios de filas y textos (no de atributos): poner la etiqueta no vuelve a disparar esto.
-    const observador = new MutationObserver(etiquetar);
+    const observador = new MutationObserver(actualizar);
     observador.observe(raiz, { childList: true, subtree: true, characterData: true });
-    return () => observador.disconnect();
+    // Al cambiar el ancho (ventana, menú abierto o cerrado) se recalcula el tope. En el cuadro siguiente:
+    // ajustar el tope desde el aviso cambia el alto (se va la barra) y daría un aviso en bucle.
+    let anchoAnterior = raiz.clientWidth;
+    let cuadro = 0;
+    const tamano = new ResizeObserver(() => {
+      if (raiz.clientWidth === anchoAnterior) return;
+      anchoAnterior = raiz.clientWidth;
+      cancelAnimationFrame(cuadro);
+      cuadro = requestAnimationFrame(ajustarAnchos);
+    });
+    tamano.observe(raiz);
+    // La tipografía llega después del primer dibujo y cambia el ancho de los textos.
+    let activo = true;
+    void document.fonts?.ready.then(() => activo && ajustarAnchos());
+    return () => {
+      activo = false;
+      observador.disconnect();
+      tamano.disconnect();
+      cancelAnimationFrame(cuadro);
+    };
   }, [movil]);
   return (
     <div ref={ref} className={`-mx-4 overflow-x-auto sm:-mx-6 ${movil === 'tarjetas' ? 'fk-tabla-movil' : ''}`}>
