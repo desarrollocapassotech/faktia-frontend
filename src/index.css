@@ -151,7 +151,8 @@
      estire la fila ni la tabla. En celular, ver data-movil='titulo'. */
   @media (min-width: 640px) {
     .fk-tabla tbody td[data-largo='si'] {
-      max-width: clamp(8rem, 24vw - 8rem, 26rem);
+      /* ContenedorTabla baja el tope (--fk-tope-largo) si con este la tabla no entra en la tarjeta. */
+      max-width: var(--fk-tope-largo, clamp(8rem, 24vw - 8rem, 26rem));
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
