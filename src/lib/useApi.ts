@@ -117,6 +117,24 @@ export function useApi() {
     [getToken, logout],
   );
 
+  /** POST autenticado que devuelve un archivo (la imagen de una dirección web, para la foto de un material). */
+  const traerArchivoPost = useCallback(
+    async (ruta: string, body: unknown, nombre: string): Promise<File> => {
+      const res = await fetch(`${API_URL}${ruta}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        if (res.status === 401) logout();
+        throw await errorDeRespuesta(res);
+      }
+      const blob = await res.blob();
+      return new File([blob], nombre, { type: blob.type });
+    },
+    [getToken, logout],
+  );
+
   /** Trae una imagen autenticada como object URL (para previsualizar el logo). */
   const imagen = useCallback(
     async (ruta: string): Promise<string | null> => {
@@ -127,5 +145,5 @@ export function useApi() {
     [getToken],
   );
 
-  return { pedir, subir, descargar, verEnPestana, traerArchivo, imagen };
+  return { pedir, subir, descargar, verEnPestana, traerArchivo, traerArchivoPost, imagen };
 }
