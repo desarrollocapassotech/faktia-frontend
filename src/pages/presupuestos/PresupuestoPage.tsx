@@ -608,7 +608,10 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
 
         {(editable || formaPago.length > 0) && (
           <Tarjeta etiqueta="Forma de pago">
-            <FormaPago partes={formaPago} onCambiar={setFormaPago} total={subtotal + iva} editable={editable} formato={$} />
+            <div className="space-y-3">
+              <span className="flex h-5 items-center text-[13px] font-semibold text-fk-grafito">Forma de pago</span>
+              <FormaPago partes={formaPago} onCambiar={setFormaPago} total={subtotal + iva} editable={editable} formato={$} />
+            </div>
           </Tarjeta>
         )}
 
