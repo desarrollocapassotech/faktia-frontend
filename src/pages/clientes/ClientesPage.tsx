@@ -3,6 +3,8 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, Pencil, Plus } from 'lucide-react';
 import { EsqueletoTabla } from '@/components/Esqueletos';
+import { useTituloContactos } from '@/lib/contactos';
+import { PestanasContactos } from './PestanasContactos';
 import { AlertaError, Boton, BotonIcono, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, FiltroInactivos, Tarjeta, TituloOrdenable, Vacio } from '@/components/ui';
 import { hayInactivos, hayParaFiltrar } from '@/lib/filtros';
 import { CONDICIONES_IVA, documentoCliente } from '@/lib/formato';
@@ -30,6 +32,7 @@ function ordenarClientes(lista: Cliente[], orden: { por: OrdenClientes; dir: Ord
 }
 
 export function ClientesPage() {
+  const titulo = useTituloContactos();
   const { pedir } = useApi();
   const [busqueda, setBusqueda] = useState('');
   const [verInactivos, setVerInactivos] = useState(false);
@@ -60,7 +63,8 @@ export function ClientesPage() {
 
   return (
     <div className="space-y-8">
-      <EncabezadoPagina titulo="Clientes" tituloEnBarra />
+      <EncabezadoPagina titulo={titulo} tituloEnBarra />
+      <PestanasContactos />
       <Tarjeta>
         {!sinClientes && (
           <div className="mb-5 flex flex-wrap items-center gap-4">

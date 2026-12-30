@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pencil, Plus, Wallet } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EsqueletoTabla } from '@/components/Esqueletos';
+import { PestanasContactos } from '../clientes/PestanasContactos';
 import { AlertaError, Boton, BotonIcono, ContenedorTabla, EncabezadoPagina, Entrada, Etiqueta, FiltroInactivos, Tarjeta, Vacio } from '@/components/ui';
 import { hayInactivos, hayParaFiltrar } from '@/lib/filtros';
 import { normalizarBusqueda } from '@/lib/formato';
@@ -10,7 +11,7 @@ import { useEmpresa } from '@/lib/modulos';
 import type { Proveedor } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 
-/** Proveedores de la empresa. Es parte del módulo de materiales, con su propia sección en el menú. */
+/** Proveedores de la empresa (con materiales o caja). Comparte la sección Contactos del menú con los clientes. */
 export function ProveedoresPage() {
   const { pedir } = useApi();
   const navigate = useNavigate();
@@ -29,7 +30,8 @@ export function ProveedoresPage() {
   );
   return (
     <div className="space-y-8">
-      <EncabezadoPagina titulo="Proveedores" tituloEnBarra />
+      <EncabezadoPagina titulo="Contactos" tituloEnBarra />
+      <PestanasContactos />
       <Tarjeta>
         {!sinProveedores && (
           <div className="mb-5 flex flex-wrap items-center gap-4">
