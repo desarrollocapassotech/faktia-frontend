@@ -50,7 +50,7 @@ const REGLAS: Array<[RegExp, string[]]> = [
   [/periodo/, ['Período desde', 'Período']],
   [/vencimiento/, ['Vencimiento', 'Válido hasta', 'Vence el']],
   [/monto ?acordado/, ['Monto acordado']],
-  [/tipo ?de ?cambio|tipocambio/, ['Tipo de cambio']],
+  [/tipo ?de ?cambio|tipocambio/, ['Tipo de cambio', 'TC dólar']],
   [/importe total del presupuesto|importeglobal/, ['Importe total del presupuesto']],
   [/preciocosto/, ['Precio de costo', 'Importe unitario']],
   [/precioventa/, ['Precio de venta', 'Importe unitario']],

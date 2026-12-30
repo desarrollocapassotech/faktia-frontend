@@ -191,8 +191,10 @@ export function ambienteTexto(a: Ambiente): string {
 export function dinero(v: string | number, moneda: Moneda = 'ARS'): string {
   const n = Number(v);
   // El signo va antes del símbolo: "-$ 500.000,00", no "$ -500.000,00".
-  const texto = Math.abs(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return `${n < 0 && texto !== '0,00' ? '-' : ''}${moneda === 'USD' ? 'US$' : '$'} ${texto}`;
+  // Sin centavos no se muestran: "$ 2.863.910", pero "$ 2.863.910,50".
+  const centavos = Math.round(Math.abs(n) * 100) % 100 !== 0;
+  const texto = Math.abs(n).toLocaleString('es-AR', { minimumFractionDigits: centavos ? 2 : 0, maximumFractionDigits: centavos ? 2 : 0 });
+  return `${n < 0 && texto !== '0' ? '-' : ''}${moneda === 'USD' ? 'US$' : '$'} ${texto}`;
 }
 
 /** "2026-09-25T00:00:00.000Z" o "2026-09-25" → "25/09/2026" (las fechas de ARCA no tienen hora). */

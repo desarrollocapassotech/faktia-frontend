@@ -122,10 +122,10 @@ export const GUIAS_COBRANZAS: GuiaPantalla[] = [
             { titulo: 'Un trabajo nuevo', texto: 'Tocá acá para cargar un trabajo nuevo de este cliente.', en: boton(`Nueva ${e.etiquetaMin}`) },
           ]
         : []),
-      { titulo: 'Cuando te paga', texto: 'Tocá acá, o el botón de la factura que te pagó. El recibo se hace solo.', en: boton('Cobrar') },
+      { titulo: 'Cuando te paga', texto: 'Tocá acá y elegí qué te pagó: una obra, facturas o un presupuesto.', en: boton('Cobrar') },
       { titulo: 'Anotar a mano', texto: 'Sirve para una deuda vieja o un ajuste que no tiene factura ni recibo.', en: boton('Movimiento manual') },
       { titulo: 'El detalle', texto: 'En Debe está lo que suma a la deuda. En Haber, lo que te pagó.', en: tarjeta('Movimientos') },
-      { titulo: 'Decir qué pagó', texto: 'Con este botón unís un pago con la deuda que cancela.', en: primero(boton('Aplicar un cobro'), boton('Imputar a un comprobante')) },
+      { titulo: 'Decir qué pagó', texto: 'Si quedó un pago a cuenta, con este botón lo unís con la deuda que cancela.', en: primero(boton('Imputar a un comprobante'), boton('Aplicar un cobro')) },
       { titulo: 'Cambiar la fecha', texto: 'Si le diste más tiempo para pagar, cambiala acá.', en: boton('Cambiar vencimiento') },
     ],
   },

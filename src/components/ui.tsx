@@ -1376,13 +1376,13 @@ export function BotonCancelar({ onClick, disabled }: { onClick: () => void; disa
   );
 }
 
-const ANCHOS_MODAL = { normal: 'sm:max-w-lg', grande: 'sm:max-w-3xl' } as const;
+const ANCHOS_MODAL = { normal: 'sm:max-w-lg', grande: 'sm:max-w-3xl', amplio: 'sm:max-w-5xl' } as const;
 
 type PropsModal = {
   titulo: string;
   onCerrar: () => void;
   children: ReactNode;
-  /** `grande` para contenido en dos columnas (ej.: compartir). */
+  /** `grande` para contenido en dos columnas (ej.: compartir); `amplio` para listas con importes (ej.: cobrar). */
   ancho?: keyof typeof ANCHOS_MODAL;
 };
 
@@ -1459,8 +1459,21 @@ function ModalAbierto({ titulo, onCerrar, children, ancho = 'normal' }: PropsMod
  */
 export function Ayuda({ children, etiqueta = 'Ayuda', className = '' }: { children: ReactNode; etiqueta?: string; className?: string }) {
   const [abierta, setAbierta] = useState(false);
+  // Cerca de un borde (de la pantalla o del modal), el globo se abre hacia adentro para no cortarse.
+  const [lado, setLado] = useState<'centro' | 'izquierda' | 'derecha'>('centro');
   const ref = useRef<HTMLSpanElement>(null);
   const id = useId();
+
+  function alternar() {
+    if (!abierta && ref.current) {
+      const r = ref.current.getBoundingClientRect();
+      const caja = ref.current.closest('[role="dialog"]')?.getBoundingClientRect() ?? { left: 0, right: window.innerWidth };
+      const mitad = 152;
+      const centro = r.left + r.width / 2;
+      setLado(centro - mitad < caja.left + 8 ? 'izquierda' : centro + mitad > caja.right - 8 ? 'derecha' : 'centro');
+    }
+    setAbierta((v) => !v);
+  }
 
   useEffect(() => {
     if (!abierta) return;
@@ -1482,7 +1495,7 @@ export function Ayuda({ children, etiqueta = 'Ayuda', className = '' }: { childr
     <span ref={ref} className={`relative inline-flex align-middle ${className}`}>
       <button
         type="button"
-        onClick={() => setAbierta((v) => !v)}
+        onClick={alternar}
         aria-label={etiqueta}
         aria-expanded={abierta}
         aria-controls={id}
@@ -1496,7 +1509,9 @@ export function Ayuda({ children, etiqueta = 'Ayuda', className = '' }: { childr
         <span
           id={id}
           role="tooltip"
-          className="absolute top-full left-1/2 z-40 mt-1.5 block w-72 max-w-[80vw] -translate-x-1/2 rounded-fk border border-fk-borde bg-fk-blanco p-3 text-left text-[13px] leading-relaxed font-normal text-fk-grafito shadow-fk-modal"
+          className={`absolute top-full z-40 mt-1.5 block w-72 max-w-[80vw] rounded-fk border border-fk-borde bg-fk-blanco p-3 text-left text-[13px] leading-relaxed font-normal tracking-normal normal-case text-fk-grafito shadow-fk-modal ${
+            lado === 'izquierda' ? 'left-0' : lado === 'derecha' ? 'right-0' : 'left-1/2 -translate-x-1/2'
+          }`}
         >
           {children}
         </span>

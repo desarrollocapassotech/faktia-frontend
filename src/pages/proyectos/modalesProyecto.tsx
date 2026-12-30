@@ -175,7 +175,7 @@ export function EntregaModal({
             <input type="checkbox" className="mt-1" checked={conRecibo} onChange={(e) => setConRecibo(e.target.checked)} />
             <span>
               Generar el recibo
-              <span className="block text-xs text-fk-gris-texto">Destildalo para entregas viejas sin recibo.</span>
+              {!conRecibo && <span className="block text-xs text-fk-gris-texto">No se hace recibo: el cobro queda anotado en la obra.</span>}
             </span>
           </label>
         )}
@@ -183,7 +183,7 @@ export function EntregaModal({
         <Pie
           onCerrar={onCerrar}
           cargando={guardar.isPending}
-          texto={conRecibo ? 'Cobrar y hacer el recibo' : 'Cobrar'}
+          texto={conRecibo ? 'Generar recibo' : 'Registrar cobro'}
         />
       </form>
     </Modal>
