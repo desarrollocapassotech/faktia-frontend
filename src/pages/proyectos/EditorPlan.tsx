@@ -26,8 +26,8 @@ export function EditorPlan({
     <div className="space-y-3">
       {hitos.length === 0 && <p className="text-sm text-fk-gris-texto">Sin hitos, el monto acordado queda como un único importe.</p>}
       {hitos.map((h, i) => (
-        <div key={h.clave} data-fila={i + 1} className="grid gap-2 rounded-fk border border-fk-borde p-3 sm:grid-cols-[minmax(0,1fr)_9rem_9.5rem_auto] sm:items-start">
-          <Campo etiqueta="Descripción">
+        <div key={h.clave} data-fila={i + 1} className="grid gap-2 rounded-fk border border-fk-borde p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start">
+          <Campo etiqueta="Descripción" className="sm:col-span-3">
             <Entrada
               aria-label={`Descripción del hito ${i + 1}`}
               placeholder="Anticipo, según avance de obra, al terminar…"
@@ -64,7 +64,7 @@ export function EditorPlan({
             disabled={h.bloqueado}
             onClick={() => onCambiar(hitos.filter((x) => x.clave !== h.clave))}
           />
-          {h.bloqueado && <p className="text-xs text-fk-gris-texto sm:col-span-4">Tiene cobros: solo cambian descripción y vencimiento.</p>}
+          {h.bloqueado && <p className="text-xs text-fk-gris-texto sm:col-span-3">Tiene cobros: solo cambian descripción y vencimiento.</p>}
         </div>
       ))}
       <div className="flex flex-wrap items-center justify-between gap-3">
