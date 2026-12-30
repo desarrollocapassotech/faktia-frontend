@@ -1,10 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { HardHat, Truck, Users, type LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { EsqueletoLista } from '@/components/Esqueletos';
 import { AlertaError, Entrada, Modal, Vacio } from '@/components/ui';
-import { confirmar } from '@/lib/confirmar';
 import { hayParaFiltrar } from '@/lib/filtros';
 import { dinero, normalizarBusqueda, saldosTexto } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
@@ -63,40 +62,6 @@ function useObrasEnCurso() {
 }
 
 const opcionObra = (p: ProyectoResumen): Opcion => ({ id: p.id, titulo: p.nombre, detalle: p.cliente.razonSocial, valor: dinero(p.saldos.saldo, p.moneda) });
-
-/** Finalizar desde Inicio: se elige la obra y se confirma, sin salir de la pantalla. */
-export function FinalizarModal({ onCerrar }: { onCerrar: () => void }) {
-  const { pedir } = useApi();
-  const queryClient = useQueryClient();
-  const { etiqueta, etiquetaMin, etiquetaPluralMin } = useEmpresa();
-  const { data, error } = useObrasEnCurso();
-  const guardar = useMutation({
-    meta: { exito: `${etiqueta}: pasó a finalizado.`, error: `No se pudo finalizar: ${etiquetaMin}.` },
-    mutationFn: (id: string) => pedir(`/proyectos/${id}`, 'PATCH', { estado: 'FINALIZADO' }),
-    onSuccess: (_r, id) => {
-      void queryClient.invalidateQueries({ queryKey: ['proyectos'] });
-      void queryClient.invalidateQueries({ queryKey: ['proyecto', id] });
-      onCerrar();
-    },
-  });
-
-  async function elegir(id: string) {
-    const p = data?.find((x) => x.id === id);
-    if (!p) return;
-    const ok = await confirmar({
-      titulo: `¿Finalizar "${p.nombre}"?`,
-      mensaje: Number(p.saldos.saldo) > 0 ? `Todavía falta cobrar ${dinero(p.saldos.saldo, p.moneda)}: la deuda sigue en la cuenta corriente.` : 'No queda nada por cobrar.',
-      accion: 'Finalizar',
-    });
-    if (ok) guardar.mutate(id);
-  }
-
-  return (
-    <Modal abierto titulo={`Finalizar ${etiquetaMin}`} onCerrar={() => !guardar.isPending && onCerrar()}>
-      <ListaParaElegir opciones={data?.map(opcionObra)} error={error} icono={HardHat} vacio={`No hay ${etiquetaPluralMin} en curso.`} ocupado={guardar.isPending} onElegir={(id) => void elegir(id)} />
-    </Modal>
-  );
-}
 
 const LADOS = [
   { id: 'cliente', texto: 'Me pagó un cliente', icono: Users },

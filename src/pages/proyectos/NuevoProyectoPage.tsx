@@ -131,17 +131,10 @@ export function NuevoProyectoPage() {
               <Boton
                 variante="fantasma"
                 onClick={() =>
-                  setHitos([
-                    nuevoHito('Anticipo', ''),
-                    {
-                      ...nuevoHito('Según avance de obra', ''),
-                      porCertificacion: true,
-                    },
-                    nuevoHito('Al terminar', ''),
-                  ])
+                  setHitos([nuevoHito('Anticipo', ''), nuevoHito('Al terminar', '')])
                 }
               >
-                Usar anticipo, avance y final
+                Usar anticipo y saldo al terminar
               </Boton>
             )}
           </div>

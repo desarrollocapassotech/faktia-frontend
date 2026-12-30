@@ -33,25 +33,12 @@ export const GUIAS_MODALES: GuiaModal[] = [
     ],
   },
   {
-    id: 'modal-certificar',
-    modal: /^Certificar avance$/,
-    pasos: () => [
-      { titulo: 'Avanzaste con una parte', texto: 'Cuando la marcás acá, ya se la podés cobrar al cliente.' },
-      { titulo: 'Qué hiciste', texto: 'Escribilo corto. Por ejemplo: "Estructura terminada".', en: campo('Descripción del avance') },
-      { titulo: 'Cuánto de esa parte', texto: 'Si la terminaste toda, es 100. Si hiciste la mitad, 50.', en: campo('% del hito') },
-      { titulo: 'Cuánta plata es', texto: 'Lo que le vas a cobrar por este avance.', en: campo('Importe') },
-      { titulo: 'Hasta cuándo puede pagar', texto: 'Pasado ese día te aparece como atrasado.', en: campo('Vencimiento') },
-      guardar,
-    ],
-  },
-  {
     id: 'modal-adicional',
-    modal: /^Agregar adicional$/,
+    modal: /^Sumar adicional$/,
     pasos: () => [
       { titulo: 'Un trabajo de más', texto: 'Es para lo que el cliente pidió después y no estaba en el precio.' },
       { titulo: 'Qué es', texto: 'Por ejemplo: "Portón extra".', en: campo('Concepto') },
       { titulo: 'Cuánto sale', texto: 'Se suma a lo que te debe.', en: campo('Importe') },
-      { titulo: 'Hasta cuándo puede pagar', texto: 'Si no tiene fecha, dejalo vacío.', en: campo('Vencimiento') },
       guardar,
     ],
   },
@@ -70,15 +57,10 @@ export const GUIAS_MODALES: GuiaModal[] = [
     modal: /^Editar datos$/,
     pasos: () => [
       { titulo: 'Cambiar los datos', texto: 'Corregí lo que haga falta de este trabajo.' },
-      { titulo: 'En qué está', texto: 'Cuando termines, ponelo como finalizado. Si todavía te deben, la deuda sigue.', en: campo('Estado') },
+      { titulo: 'En qué está', texto: 'No hace falta tocarlo. Sirve para archivar un trabajo que se canceló o que ya no querés ver en la cuenta.', en: campo('Estado') },
       { titulo: 'El IVA', texto: 'Elegí si al precio se le suma el IVA o si ya está incluido.', en: campo('IVA') },
       guardar,
     ],
-  },
-  {
-    id: 'modal-finalizar',
-    modal: /^Finalizar /,
-    pasos: () => [{ titulo: 'Elegí cuál terminaste', texto: 'Tocalo y confirmá. A la derecha ves lo que falta cobrar.', en: css('ul') }],
   },
   {
     id: 'modal-crear-proyecto',
@@ -86,7 +68,7 @@ export const GUIAS_MODALES: GuiaModal[] = [
     pasos: () => [
       { titulo: 'Empezar el trabajo', texto: 'El cliente y el precio ya vienen del presupuesto.' },
       { titulo: 'El nombre', texto: 'Poné uno que reconozcas fácil.', en: campo('Nombre') },
-      { titulo: 'Si te pagan por partes', texto: 'Agregá un hito por cada pago: el anticipo, un avance, el final. Si no, queda un solo pago.', en: boton('Agregar hito') },
+      { titulo: 'Si te pagan por partes', texto: 'Agregá un hito por cada pago, por ejemplo el anticipo y el saldo al terminar. Si no, queda un solo pago.', en: boton('Agregar hito') },
       { titulo: 'Listo', texto: 'Tocá acá y ya podés anotar los pagos.', en: boton('Crear') },
     ],
   },

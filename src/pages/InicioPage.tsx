@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Banknote, CircleCheck, FilePlus, HandCoins, Package, Receipt, ScrollText } from 'lucide-react';
+import { Banknote, FilePlus, HandCoins, Package, Receipt, ScrollText } from 'lucide-react';
 import { EsqueletoTarjeta } from '@/components/Esqueletos';
 import { EncabezadoPagina } from '@/components/ui';
 import { useEmpresa } from '@/lib/modulos';
 import { Asistente } from './inicio/Asistente';
 import { useEstadoAsistente, type Atajo } from '@/lib/asistente';
-import { FinalizarModal, RegistrarPagoModal } from './inicio/modalesInicio';
+import { RegistrarPagoModal } from './inicio/modalesInicio';
 
 /** En pantallas anchas, todos los botones en una fila. */
 const COLUMNAS: Record<number, string> = { 1: '', 2: '', 4: 'xl:grid-cols-4', 5: 'xl:grid-cols-5' };
@@ -17,15 +17,14 @@ const COLUMNAS: Record<number, string> = { 1: '', 2: '', 4: 'xl:grid-cols-4', 5:
  */
 export function InicioPage() {
   const navigate = useNavigate();
-  const { tiene, etiquetaMin } = useEmpresa();
+  const { tiene } = useEmpresa();
   const asistente = useEstadoAsistente();
-  const [modal, setModal] = useState<'finalizar' | 'pago' | null>(null);
+  const [modal, setModal] = useState<'pago' | null>(null);
   const cerrar = () => setModal(null);
 
   const atajos: Atajo[] = [
     ...(tiene('caja') ? [{ id: 'caja', titulo: 'Caja del día', icono: Banknote, ir: () => navigate('/caja') }] : []),
     ...(tiene('presupuestos') ? [{ id: 'presupuesto', titulo: 'Nuevo presupuesto', icono: FilePlus, ir: () => navigate('/presupuestos/nuevo') }] : []),
-    ...(tiene('proyectos') ? [{ id: 'finalizar', titulo: `Finalizar ${etiquetaMin}`, icono: CircleCheck, ir: () => setModal('finalizar') }] : []),
     ...(tiene('proyectos') || (tiene('cuenta-corriente') && tiene('materiales')) ? [{ id: 'pago', titulo: 'Registrar pago', icono: HandCoins, ir: () => setModal('pago') }] : []),
     ...(tiene('comprobantes') ? [{ id: 'factura', titulo: 'Nueva factura', icono: Receipt, ir: () => navigate('/comprobantes/nuevo?tipo=factura') }] : []),
     ...(tiene('recibos') && !tiene('proyectos')
@@ -60,7 +59,6 @@ export function InicioPage() {
         </div>
       )}
 
-      {modal === 'finalizar' && <FinalizarModal onCerrar={cerrar} />}
       {modal === 'pago' && <RegistrarPagoModal onCerrar={cerrar} />}
     </div>
   );

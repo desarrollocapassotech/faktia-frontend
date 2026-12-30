@@ -51,7 +51,7 @@ function CuentasDeClientes() {
     });
     return {
       total: r.porCobrar,
-      ayuda: r.aCertificar?.length ? `Incluye ${saldosTexto(r.aCertificar)} que falta certificar.` : 'Suma de los saldos de todas las cuentas.',
+      ayuda: 'Suma de los saldos de todas las cuentas.',
       vencido: r.vencido,
       proximo: r.proximo,
       pendientes: [...r.vencidos.map(pendiente(true)), ...r.proximos.map(pendiente(false))],

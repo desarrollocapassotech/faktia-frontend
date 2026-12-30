@@ -4,10 +4,7 @@ import { dinero } from '@/lib/formato';
 import type { Moneda } from '@/lib/tipos';
 import { nuevoHito, sumaHitos, type HitoEditable } from './plan';
 
-/**
- * Plan de pagos: el monto acordado dividido en hitos (anticipo, según avance, al terminar…). Un hito
- * "por certificación" cuenta en el saldo pero solo se cobra lo que se va certificando.
- */
+/** Plan de pagos: el monto acordado dividido en hitos (anticipo, al terminar…), cada uno con su vencimiento si tiene. */
 export function EditorPlan({
   hitos,
   onCambiar,
@@ -22,7 +19,7 @@ export function EditorPlan({
   const total = sumaHitos(hitos);
   const acordado = Number(montoAcordado) || 0;
   const diferencia = Math.round((acordado - total) * 100) / 100;
-  const cambiar = (clave: string, campo: keyof HitoEditable, valor: string | boolean) =>
+  const cambiar = (clave: string, campo: keyof HitoEditable, valor: string) =>
     onCambiar(hitos.map((h) => (h.clave === clave ? { ...h, [campo]: valor } : h)));
 
   return (
@@ -57,7 +54,6 @@ export function EditorPlan({
               aria-label={`Vencimiento del hito ${i + 1}`}
               value={h.fechaVencimiento}
               onChange={(e) => cambiar(h.clave, 'fechaVencimiento', e.target.value)}
-              disabled={h.porCertificacion}
             />
           </Campo>
           <BotonIcono
@@ -68,28 +64,7 @@ export function EditorPlan({
             disabled={h.bloqueado}
             onClick={() => onCambiar(hitos.filter((x) => x.clave !== h.clave))}
           />
-          <label className="flex items-center gap-2 text-sm text-fk-gris-texto sm:col-span-4">
-            <input
-              type="checkbox"
-              checked={h.porCertificacion}
-              disabled={h.bloqueado}
-              onChange={(e) =>
-                onCambiar(
-                  hitos.map((x) =>
-                    x.clave === h.clave
-                      ? {
-                          ...x,
-                          porCertificacion: e.target.checked,
-                          fechaVencimiento: '',
-                        }
-                      : x,
-                  ),
-                )
-              }
-            />
-            Se cobra por certificación de avance (cada certificación tiene su vencimiento)
-            {h.bloqueado && <span className="text-xs">· Tiene cobros: solo cambian descripción y vencimiento.</span>}
-          </label>
+          {h.bloqueado && <p className="text-xs text-fk-gris-texto sm:col-span-4">Tiene cobros: solo cambian descripción y vencimiento.</p>}
         </div>
       ))}
       <div className="flex flex-wrap items-center justify-between gap-3">

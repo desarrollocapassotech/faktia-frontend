@@ -398,9 +398,6 @@ function FilaMovimiento({
             Pagó {dinero(m.importeOrigen, m.monedaOrigen)} a TC {dinero(m.tipoCambio ?? 0)}
           </span>
         )}
-        {m.porCertificacion && Number(m.aCertificar) > 0 && (
-          <span className="block text-xs text-fk-gris-texto">{dinero(m.aCertificar ?? 0, m.moneda)} según avance</span>
-        )}
         {m.observaciones && <span className="block text-xs text-fk-gris-texto">{m.observaciones}</span>}
       </td>
       <td className="whitespace-nowrap tabular-nums">{esDebe ? fecha(m.fechaVencimiento) : ''}</td>
