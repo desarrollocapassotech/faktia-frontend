@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Undo2 } from 'lucide-react';
-import { AccionesModal, AlertaError, Boton, BotonCancelar, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
+import { AccionesModal, AlertaError, Aviso, Boton, BotonCancelar, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, fecha, hoy } from '@/lib/formato';
 import type { Moneda, MovimientoCc, TipoMovimientoCc } from '@/lib/tipos';
@@ -21,7 +21,8 @@ function nombreMovimiento(m: { concepto: string; numero: string | null }): strin
 
 const CONCEPTOS: Record<TipoMovimientoCc, string[]> = {
   DEBE: ['Saldo inicial', 'Venta sin factura', 'Ajuste'],
-  HABER: ['Cobro', 'Saldo inicial a favor', 'Ajuste a favor'],
+  // Los cobros van por "Cobrar" (recibo, imputación y dólar): acá quedan los ajustes.
+  HABER: ['Ajuste a favor', 'Saldo inicial a favor'],
 };
 
 /**
@@ -48,7 +49,6 @@ export function MovimientoModal({
   const editando = Boolean(movimiento);
   const [tipo, setTipo] = useState<TipoMovimientoCc>(movimiento?.tipo ?? 'DEBE');
   const [concepto, setConcepto] = useState(movimiento?.concepto ?? CONCEPTOS.DEBE[0]);
-  const [numero, setNumero] = useState(movimiento?.numero ?? '');
   const [fechaMov, setFechaMov] = useState(movimiento?.fecha ?? hoy());
   const [vencimiento, setVencimiento] = useState(movimiento?.fechaVencimiento ?? '');
   const [moneda, setMoneda] = useState<Moneda>(movimiento?.moneda ?? monedaInicial);
@@ -63,7 +63,6 @@ export function MovimientoModal({
     mutationFn: () => {
       const comunes = {
         concepto: concepto.trim(),
-        numero: numero.trim() || (editando ? null : undefined),
         fecha: fechaMov,
         importe: Number(importe).toFixed(2),
         observaciones: observaciones.trim() || (editando ? null : undefined),
@@ -88,7 +87,7 @@ export function MovimientoModal({
       onCerrar();
     },
   });
-  useCambiosSinGuardar([tipo, concepto, numero, fechaMov, vencimiento, moneda, importe, observaciones, imputarA], guardar);
+  useCambiosSinGuardar([tipo, concepto, fechaMov, vencimiento, moneda, importe, observaciones, imputarA], guardar);
 
   function cambiarTipo(t: TipoMovimientoCc) {
     setTipo(t);
@@ -112,7 +111,7 @@ export function MovimientoModal({
             <Campo etiqueta="Tipo" className="sm:col-span-6" ayuda={tipo === 'DEBE' ? 'Suma a lo que el cliente debe.' : 'Resta de lo que el cliente debe.'}>
               <Selector value={tipo} onChange={(e) => cambiarTipo(e.target.value as TipoMovimientoCc)}>
                 <option value="DEBE">Debe (cargo al cliente)</option>
-                <option value="HABER">Haber (cobro o crédito)</option>
+                <option value="HABER">Haber (ajuste a favor)</option>
               </Selector>
             </Campo>
           )}
@@ -141,11 +140,8 @@ export function MovimientoModal({
           <Campo etiqueta="Importe" className={anchoDato}>
             <EntradaNumero value={importe} onValueChange={setImporte} sinNegativos required mayorACero />
           </Campo>
-          <Campo etiqueta="Número de comprobante" className="sm:col-span-6">
-            <Entrada value={numero} onChange={(e) => setNumero(e.target.value)} maxLength={40} placeholder="Opcional" />
-          </Campo>
-          <Campo etiqueta="Observaciones" className="sm:col-span-6">
-            <Entrada value={observaciones} onChange={(e) => setObservaciones(e.target.value)} maxLength={500} placeholder="Opcional" />
+          <Campo etiqueta="Observaciones" className="sm:col-span-12">
+            <Entrada value={observaciones} onChange={(e) => setObservaciones(e.target.value)} maxLength={500} />
           </Campo>
         </div>
 
@@ -173,6 +169,10 @@ export function MovimientoModal({
               ))}
             </ul>
           </fieldset>
+        )}
+
+        {!editando && tipo === 'HABER' && pendientes.some((p) => p.moneda !== moneda) && (
+          <Aviso tono="azul">Para cobrar en otra moneda usá Cobrar: ahí se carga el dólar.</Aviso>
         )}
 
         <AlertaError error={guardar.error} />
