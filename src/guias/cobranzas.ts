@@ -119,10 +119,9 @@ export const GUIAS_COBRANZAS: GuiaPantalla[] = [
       ...(e.tiene('proyectos')
         ? [
             { titulo: 'Sus trabajos', texto: 'Cada trabajo tiene su botón. Tocalo para ver lo acordado, lo que te pagó y cobrar.', en: nombrado(`Elegir ${e.etiquetaMin}`) },
-            { titulo: 'Un trabajo nuevo', texto: 'Se crea solo cuando aceptan un presupuesto. Si no hubo presupuesto, cargalo acá.', en: boton(`Nueva ${e.etiquetaMin}`) },
+            { titulo: 'Un trabajo nuevo', texto: 'Tocá acá para cargar un trabajo nuevo de este cliente.', en: boton(`Nueva ${e.etiquetaMin}`) },
           ]
         : []),
-      { titulo: 'Cuánto te debe', texto: 'Este es el total de hoy. Si dice "A favor del cliente", pagó de más.', en: tarjeta('Saldo en') },
       { titulo: 'Cuando te paga', texto: 'Tocá acá, o el botón de la factura que te pagó. El recibo se hace solo.', en: boton('Cobrar') },
       { titulo: 'Anotar a mano', texto: 'Sirve para una deuda vieja o un ajuste que no tiene factura ni recibo.', en: boton('Movimiento manual') },
       { titulo: 'El detalle', texto: 'En Debe está lo que suma a la deuda. En Haber, lo que te pagó.', en: tarjeta('Movimientos') },

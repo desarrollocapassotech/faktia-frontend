@@ -19,7 +19,7 @@ import {
   Campo,
 } from '@/components/ui';
 import { grupoOpciones, hayParaFiltrar, opcionesUtiles } from '@/lib/filtros';
-import { dinero, documentoCliente, ESTADOS_CC, fecha, normalizarBusqueda, VENCIDO } from '@/lib/formato';
+import { dinero, ESTADOS_CC, fecha, normalizarBusqueda, VENCIDO } from '@/lib/formato';
 import { useEmpresa, useObrasEnCuenta } from '@/lib/modulos';
 import type { CuentaClienteCc, Moneda, MovimientoCc, ProyectoResumen } from '@/lib/tipos';
 import { toast } from '@/lib/toasts';
@@ -27,7 +27,6 @@ import { useApi } from '@/lib/useApi';
 import { PanelObra } from '@/pages/proyectos/PanelObra';
 import { CobrarModal } from './CobrarModal';
 import { cobrable } from './cobrable';
-import { Indicador } from './CuentaCorrientePage';
 import { EliminarMovimientoModal, ImputacionesModal, ImputarModal, MovimientoModal, VencimientoModal } from './modalesCuenta';
 
 type Filtro = 'todos' | 'pendientes' | 'a-cuenta';
@@ -67,6 +66,7 @@ export function CuentaClientePage() {
   const { pedir } = useApi();
   // Cobrar hace un recibo: sin ese módulo, los pagos se anotan con un movimiento manual.
   const { tiene, etiqueta, etiquetaMin } = useEmpresa();
+  const [lugarAcciones, setLugarAcciones] = useState<HTMLElement | null>(null);
   const conRecibos = tiene('recibos');
   const navigate = useNavigate();
   // Cada obra del cliente es un filtro más de su cuenta (`?obra=`): ahí se ve y se cobra.
@@ -124,14 +124,13 @@ export function CuentaClientePage() {
   if (error) return <AlertaError error={error} />;
   if (!data)
     return (
-      <EsqueletoPagina migas={[{ texto: 'Cuenta corriente', a: '/cuenta-corriente' }]} indicadores={2}>
+      <EsqueletoPagina migas={[{ texto: 'Cuenta corriente', a: '/cuenta-corriente' }]}>
         <EsqueletoTarjeta>
           <EsqueletoTabla columnas={5} numericas={[3, 4]} />
         </EsqueletoTarjeta>
       </EsqueletoPagina>
     );
   const { cliente } = data;
-  const saldos = data.saldos.length ? data.saldos : [{ moneda: cliente.monedaPreferida, saldo: '0' }];
 
   return (
     <div className="space-y-6">
@@ -169,50 +168,22 @@ export function CuentaClientePage() {
               ))}
             </div>
           )}
-          <Boton variante="fantasma" aria-label={`Nueva ${etiquetaMin}`} onClick={() => navigate(`/proyectos/nuevo?cliente=${encodeURIComponent(cliente.id)}`)}>
-            <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
-            {etiqueta}
-          </Boton>
+          {/* Con presupuestos, cada obra nace sola al aceptarlo: crearla a mano sobra. */}
+          {!tiene('presupuestos') && (
+            <Boton variante="fantasma" aria-label={`Nueva ${etiquetaMin}`} onClick={() => navigate(`/proyectos/nuevo?cliente=${encodeURIComponent(cliente.id)}`)}>
+              <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
+              {etiqueta}
+            </Boton>
+          )}
+          {/* Los botones de la obra elegida (⋯ y Cobrar) los pone PanelObra acá. */}
+          {obraId && <div ref={setLugarAcciones} className="ml-auto flex items-center gap-2 max-sm:w-full max-sm:[&>button:last-child]:grow" />}
         </div>
       )}
 
       {obraId ? (
-        <PanelObra key={obraId} id={obraId} enCuenta />
+        <PanelObra key={obraId} id={obraId} enCuenta lugarAcciones={lugarAcciones} />
       ) : (
         <>
-
-          <div className="grid gap-4 sm:auto-cols-fr sm:grid-flow-col">
-            {saldos.map((s) => {
-              const n = Number(s.saldo);
-              return (
-                <Indicador
-                  key={s.moneda}
-                  titulo={`Saldo en ${s.moneda === 'ARS' ? 'pesos' : 'dólares'}`}
-                  valor={dinero(Math.abs(n), s.moneda)}
-                  ayuda={
-                    s.exigible !== undefined && s.exigible !== s.saldo
-                      ? `Para cobrar hoy: ${dinero(s.exigible, s.moneda)}. El resto, según avance de ${etiquetaMin}.`
-                      : n > 0
-                        ? 'Lo que el cliente debe.'
-                        : n < 0
-                          ? 'A favor del cliente.'
-                          : 'Sin deuda.'
-                  }
-                />
-              );
-            })}
-            <section className="rounded-fk border border-fk-borde bg-fk-blanco px-5 py-4 text-sm">
-              <h2 className="fk-etiqueta">Cliente</h2>
-              <p className="mt-2 tabular-nums">{documentoCliente(cliente)}</p>
-              <p className="mt-1 text-fk-gris-texto">
-                {cliente.diasVencimiento != null ? `Vence a los ${cliente.diasVencimiento} días` : 'Sin días de vencimiento'} ·{' '}
-                <Link to={`/clientes/${cliente.id}`} className="font-medium text-fk-fiordo underline underline-offset-2">
-                  Ver ficha
-                </Link>
-              </p>
-            </section>
-          </div>
-
           <Tarjeta
             titulo="Movimientos"
             filtros={

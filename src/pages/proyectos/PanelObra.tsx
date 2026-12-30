@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarRange, FileText, HandCoins, Package, Pencil, Plus, Trash2 } from 'lucide-react';
-import { EsqueletoIndicadores, EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta, EsqueletoTexto } from '@/components/Esqueletos';
+import { EsqueletoIndicadores, EsqueletoPagina, EsqueletoTabla, EsqueletoTarjeta } from '@/components/Esqueletos';
 import {
   AlertaError,
   Boton,
@@ -36,7 +37,7 @@ type ModalAbierto =
  * plan de pagos, los adicionales y los datos van en el menú "⋯". El plan y los adicionales se ven solo si hay. Con `enCuenta`
  * se dibuja dentro de la cuenta corriente de su cliente (sin encabezado de página); si no, es su pantalla.
  */
-export function PanelObra({ id, enCuenta = false }: { id: string; enCuenta?: boolean }) {
+export function PanelObra({ id, enCuenta = false, lugarAcciones }: { id: string; enCuenta?: boolean; lugarAcciones?: HTMLElement | null }) {
   const { pedir, verEnPestana } = useApi();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -86,7 +87,6 @@ export function PanelObra({ id, enCuenta = false }: { id: string; enCuenta?: boo
   if (!p && enCuenta)
     return (
       <div className="space-y-6">
-        <EsqueletoTexto lineas={2} className="max-w-md" />
         <EsqueletoIndicadores cantidad={3} className="sm:grid-cols-3" />
         <EsqueletoTarjeta>
           <EsqueletoTabla columnas={4} numericas={[3]} filas={3} />
@@ -149,16 +149,8 @@ export function PanelObra({ id, enCuenta = false }: { id: string; enCuenta?: boo
   return (
     <div className="space-y-6">
       {enCuenta ? (
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="fk-subtitulo min-w-0 break-words">{p.nombre}</h2>
-              {etiquetaEstado}
-            </div>
-            <p className="mt-1 text-sm text-fk-gris-texto">{datos}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>button:last-child]:grow">{acciones}</div>
-        </div>
+        // En la cuenta, la obra ya se nombra en su pestaña: sus botones van en esa misma fila, a la derecha.
+        lugarAcciones && createPortal(acciones, lugarAcciones)
       ) : (
         <EncabezadoPagina
           titulo={p.nombre}
