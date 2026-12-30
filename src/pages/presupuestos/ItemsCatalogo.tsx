@@ -261,9 +261,10 @@ function AumentarPreciosModal({ items, onCerrar }: { items: ItemBiblioteca[]; on
   const aumentar = useMutation({
     meta: { error: 'No se pudieron actualizar los precios.' },
     mutationFn: () => pedir<{ actualizados: number }>('/presupuestos/biblioteca/items/aumentar', 'POST', { porcentaje: String(pct), ...(moneda ? { moneda } : {}) }),
-    onSuccess: (r) => {
+    // Espera la lista nueva: si no, un ítem abierto enseguida tendría el precio viejo y al guardarlo lo pisaría.
+    onSuccess: async (r) => {
+      await queryClient.invalidateQueries({ queryKey: ['presupuestos', 'biblioteca'] });
       toast.exito(r.actualizados === 1 ? 'Se actualizó 1 precio.' : `Se actualizaron ${r.actualizados} precios.`);
-      void queryClient.invalidateQueries({ queryKey: ['presupuestos', 'biblioteca'] });
       onCerrar();
     },
   });
@@ -296,7 +297,7 @@ function AumentarPreciosModal({ items, onCerrar }: { items: ItemBiblioteca[]; on
         </div>
         {ejemplo && pct !== 0 && pct > -100 && (
           <p className="text-sm text-fk-gris-texto">
-            Por ejemplo, {recortar(textoEnLinea(ejemplo.descripcion))}: {dinero(ejemplo.importeUnitario!, ejemplo.moneda)} pasa a {dinero(precioAumentado(ejemplo.importeUnitario!, pct), ejemplo.moneda)}.
+            Por ejemplo, {recortar(textoEnLinea(ejemplo.descripcion)).replace(/[.:;,\s]+$/, '')}: {dinero(ejemplo.importeUnitario!, ejemplo.moneda)} pasa a {dinero(precioAumentado(ejemplo.importeUnitario!, pct), ejemplo.moneda)}.
           </p>
         )}
         <AlertaError error={aumentar.error} />
