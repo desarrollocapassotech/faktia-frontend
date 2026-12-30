@@ -150,7 +150,7 @@ export function ReciboDetallePage() {
 }
 
 /** Anular no borra el recibo: queda con la marca y la cuenta corriente revierte su cobro. */
-function AnularReciboModal({ id, onCerrar }: { id: string; onCerrar: () => void }) {
+export function AnularReciboModal({ id, onCerrar }: { id: string; onCerrar: () => void }) {
   const { pedir } = useApi();
   const queryClient = useQueryClient();
   const [motivo, setMotivo] = useState('');

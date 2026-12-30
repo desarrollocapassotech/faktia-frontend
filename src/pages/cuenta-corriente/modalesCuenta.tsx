@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type FormEvent } from 'react';
-import { Undo2 } from 'lucide-react';
-import { AccionesModal, AlertaError, Aviso, Boton, BotonCancelar, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
+import { AccionesModal, AlertaError, Aviso, Boton, BotonCancelar, Campo, Entrada, EntradaNumero, Modal, Selector } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, fecha, hoy } from '@/lib/formato';
 import type { Moneda, MovimientoCc, TipoMovimientoCc } from '@/lib/tipos';
@@ -277,54 +276,6 @@ export function ImputarModal({ movimiento, movimientos, onCerrar }: { movimiento
           </Boton>
         </AccionesModal>
       </form>
-    </Modal>
-  );
-}
-
-/** Qué cobros cancelan una factura (o a qué facturas se aplicó un cobro), con la opción de deshacer cada uno. */
-export function ImputacionesModal({ movimiento, onCerrar }: { movimiento: MovimientoCc; onCerrar: () => void }) {
-  const { pedir } = useApi();
-  const refrescar = useRefrescarCuentas();
-  const deshacer = useMutation({
-    meta: { exito: 'Imputación deshecha.', error: 'No se pudo deshacer la imputación.' },
-    mutationFn: (id: string) => pedir(`/cuenta-corriente/imputaciones/${id}`, 'DELETE'),
-    onSuccess: () => {
-      void refrescar();
-      onCerrar();
-    },
-  });
-
-  return (
-    <Modal abierto titulo={`Imputaciones de ${nombreMovimiento(movimiento)}`} onCerrar={onCerrar}>
-      <div className="space-y-4">
-        <ul className="divide-y divide-fk-borde rounded-fk border border-fk-borde text-sm">
-          {movimiento.imputaciones.map((i) => (
-            <li key={i.id} className="flex min-h-12 items-center justify-between gap-3 px-3 py-2">
-              <span>
-                {nombreMovimiento(i.movimiento)} <span className="text-fk-gris-texto tabular-nums">{fecha(i.movimiento.fecha)}</span>
-                {i.automatica && <span className="block text-xs text-fk-gris-texto">Imputada automáticamente</span>}
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="fk-num">{dinero(i.importe, movimiento.moneda)}</span>
-                <BotonIcono
-                  etiqueta="Deshacer imputación"
-                  icono={Undo2}
-                  peligro
-                  cargando={deshacer.isPending && deshacer.variables === i.id}
-                  disabled={deshacer.isPending}
-                  onClick={async () => (await confirmar({ titulo: '¿Deshacer la imputación?', mensaje: 'El pago deja de aplicarse a ese comprobante y vuelve a quedar disponible.', accion: 'Deshacer', peligro: true })) && deshacer.mutate(i.id)}
-                />
-              </span>
-            </li>
-          ))}
-        </ul>
-        <AlertaError error={deshacer.error} />
-        <AccionesModal>
-          <Boton variante="terciario" onClick={onCerrar}>
-            Cerrar
-          </Boton>
-        </AccionesModal>
-      </div>
     </Modal>
   );
 }

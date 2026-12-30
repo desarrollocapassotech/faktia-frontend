@@ -8,13 +8,14 @@ const guardar: PasoGuia = { titulo: 'Guardar', texto: 'Cuando esté, tocá acá.
 export const GUIAS_MODALES: GuiaModal[] = [
   {
     id: 'modal-cobrar',
-    modal: /^Cobrar$/,
+    modal: /^Cobrar a /,
     pasos: () => [
-      { titulo: 'Qué te pagó', texto: 'Marcá las facturas o el presupuesto que te pagó. El recibo se arma solo.', en: nombrado('Qué paga') },
+      { titulo: 'Qué te pagó', texto: 'Marcá la obra, las facturas o el presupuesto que te pagó.', en: nombrado('Qué paga') },
       { titulo: 'Cuánto', texto: 'Ya viene cargado. Si te pagó una parte o una seña, cambialo.', en: campo('Importe') },
       { titulo: 'Si paga en otra moneda', texto: 'Tocá Pesos o Dólares. El dólar viene cargado (el oficial al medio) y lo podés cambiar.', en: nombrado('Paga en') },
       { titulo: 'Cómo te pagó', texto: 'Tocá uno. Es opcional.', en: css('[data-campo="Cómo pagó"]') },
-      { titulo: 'Listo', texto: 'Tocá acá: se hace el recibo y queda anotado en la cuenta.', en: enviar },
+      { titulo: 'El recibo', texto: 'Dejalo marcado para que se haga solo. Sacalo si es un cobro viejo o ya tiene su recibo.', en: campo('Generar el recibo') },
+      { titulo: 'Listo', texto: 'Tocá acá y queda anotado en la cuenta.', en: enviar },
     ],
   },
   {

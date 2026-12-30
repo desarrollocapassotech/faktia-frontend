@@ -48,13 +48,14 @@ export function PanelObra({ id, enCuenta = false, lugarAcciones }: { id: string;
     const importe = Number(params.get('importe'));
     return importe > 0 && Number.isFinite(importe) ? { importe: String(importe), moneda: params.get('moneda') === 'USD' ? ('USD' as const) : ('ARS' as const) } : undefined;
   });
-  const [modal, setModalEstado] = useState<ModalAbierto>(params.get('entrega') ? { tipo: 'entrega' } : null);
+  // `?plan=1` (desde el tachito de un pago del plan en la cuenta) abre directo el plan de pagos.
+  const [modal, setModalEstado] = useState<ModalAbierto>(params.get('entrega') ? { tipo: 'entrega' } : params.get('plan') ? { tipo: 'plan' } : null);
   const setModal = (m: ModalAbierto) => {
     setModalEstado(m);
-    if (!m && params.get('entrega')) {
-      // Se sacan solo los datos de la entrega: en la cuenta corriente, `obra` queda.
+    if (!m && (params.get('entrega') || params.get('plan'))) {
+      // Se sacan solo los datos del modal: en la cuenta corriente, `obra` queda.
       const resto = new URLSearchParams(params);
-      for (const k of ['entrega', 'importe', 'moneda']) resto.delete(k);
+      for (const k of ['entrega', 'importe', 'moneda', 'plan']) resto.delete(k);
       setParams(resto, { replace: true, state: SIN_AVISO });
     }
   };
