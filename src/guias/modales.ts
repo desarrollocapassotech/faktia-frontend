@@ -19,7 +19,7 @@ export const GUIAS_MODALES: GuiaModal[] = [
   },
   {
     id: 'modal-entrega',
-    modal: /^Registrar entrega$/,
+    modal: /^Cobrar · /,
     pasos: () => [
       { titulo: 'Anotar un pago', texto: 'Cargá acá la plata que te dio el cliente.' },
       { titulo: 'Cuándo', texto: 'El día que te pagó.', en: campo('Fecha') },

@@ -61,7 +61,7 @@ Estilo nórdico: minimalista, mucho aire, pocos colores bien usados, nada recarg
   - Copiar la forma real (cantidad de columnas, columnas de importes en `numericas`, cards lado a lado) para que al llegar los datos no se mueva nada.
   - `Cargando` (la impresora de tickets) queda solo para arrancar la sesión o la app (`RequireAuth`, `LayoutAdmin`, `AccesoPage`, `VerificarReciboPage`), donde todavía no hay pantalla que dibujar.
 - **Acciones por fila:** pocas (idealmente una o dos: abrir y PDF). Las demás van dentro de la pantalla del registro. **No mostrar íconos deshabilitados**: solo los que se pueden usar en esa fila.
-- `MenuAcciones` (botón "⋯"): en el encabezado de una pantalla de detalle, para lo que no es del día a día (editar datos, eliminar, listados). A la vista queda solo la acción principal (ej.: obra → Registrar entrega).
+- `MenuAcciones` (botón "⋯"): en el encabezado de una pantalla de detalle, para lo que no es del día a día (editar datos, eliminar, listados). A la vista queda solo la acción principal (ej.: obra → Cobrar).
 - **Toasts (éxito y error):** toda acción que guarda, crea, borra o cambia algo avisa con un toast. Tienen forma de ticket (`components/Toasts.tsx`, estilos `.fk-ticket*` en `index.css`): no cambiarlo por un toast genérico.
   - **Cada `useMutation` lleva `meta`** con mensajes propios, cortos y en voseo: `meta: { exito: 'Cliente creado.', error: 'No se pudo guardar el cliente.' }`. El `MutationCache` de `main.tsx` los muestra solo.
   - `exito`: sin él no hay toast de éxito (sirve para consultas que ya muestran su resultado en pantalla, y para lo que corre solo al abrir una pantalla: el usuario no hizo nada). Puede depender del render: `cliente ? 'Cliente actualizado.' : 'Cliente creado.'`.

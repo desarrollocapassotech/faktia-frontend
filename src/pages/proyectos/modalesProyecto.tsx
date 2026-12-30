@@ -76,7 +76,7 @@ export function EntregaModal({
   const equivalente = otraMoneda && tc > 0 && Number(importe) > 0 ? (moneda === 'ARS' ? Number(importe) / tc : Number(importe) * tc) : null;
 
   const guardar = useMutation({
-    meta: { exito: 'Entrega registrada.', error: 'No se pudo registrar la entrega.' },
+    meta: { exito: 'Cobro anotado.', error: 'No se pudo anotar el cobro.' },
     mutationFn: () =>
       pedir<{ reciboId: string | null }>(`/proyectos/${proyecto.id}/entregas`, 'POST', {
         fecha,
@@ -102,7 +102,7 @@ export function EntregaModal({
   }
 
   return (
-    <Modal abierto titulo="Registrar entrega" onCerrar={onCerrar}>
+    <Modal abierto titulo={`Cobrar · ${proyecto.nombre}`} onCerrar={onCerrar}>
       <form onSubmit={enviar} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Campo etiqueta="Fecha">
@@ -183,7 +183,7 @@ export function EntregaModal({
         <Pie
           onCerrar={onCerrar}
           cargando={guardar.isPending}
-          texto={conRecibo ? 'Registrar y generar recibo' : 'Registrar'}
+          texto={conRecibo ? 'Cobrar y hacer el recibo' : 'Cobrar'}
         />
       </form>
     </Modal>

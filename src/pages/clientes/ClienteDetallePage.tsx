@@ -19,13 +19,16 @@ export function ClienteDetallePage() {
   const { pedir } = useApi();
   const navigate = useNavigate();
   // El mostrador ve y corrige los datos; lo de la oficina (cuenta corriente, comprobantes, trabajos) no.
-  const { esEmpleado } = useEmpresa();
+  const { esEmpleado, tiene } = useEmpresa();
+  // Sin facturación ni recibos no hay comprobantes que mostrar; sin facturación, los recibos salen de "Cobrar".
+  const conComprobantes = !esEmpleado && (tiene('comprobantes') || tiene('recibos'));
+  const puedeFacturar = tiene('comprobantes');
 
   const { data: c, error } = useQuery({ queryKey: ['cliente', id], queryFn: () => pedir<Cliente>(`/clientes/${id}`) });
   const comprobantes = useQuery({
     queryKey: ['comprobantes', { clienteId: id, ultimos: ULTIMOS }],
     queryFn: () => pedir<Paginado<FilaComprobantes>>(`/comprobantes?clienteId=${encodeURIComponent(id)}&porPagina=${ULTIMOS}&incluirRecibos=true`),
-    enabled: !esEmpleado,
+    enabled: conComprobantes,
   });
 
   if (error) return <AlertaError error={error} />;
@@ -54,7 +57,7 @@ export function ClienteDetallePage() {
         titulo="Datos"
         acciones={
           <div className="flex flex-wrap gap-2">
-            {!esEmpleado && (
+            {!esEmpleado && tiene('cuenta-corriente') && (
               <Boton variante="terciario" onClick={() => navigate(`/cuenta-corriente/${c.id}`)}>
                 <Wallet className="h-4 w-4" strokeWidth={2} aria-hidden />
                 Cuenta corriente
@@ -83,10 +86,11 @@ export function ClienteDetallePage() {
         <>
         <ObrasYPresupuestos clienteId={c.id} />
 
+        {conComprobantes && (
         <Tarjeta
           titulo="Últimos comprobantes"
           acciones={
-            comprobantes.data?.items.length !== 0 && (
+            puedeFacturar && comprobantes.data?.items.length !== 0 && (
               <Boton onClick={() => navigate('/comprobantes/nuevo')}>
                 <Plus className="h-4 w-4" strokeWidth={2.25} aria-hidden />
                 Nuevo comprobante
@@ -99,7 +103,7 @@ export function ClienteDetallePage() {
           ) : !comprobantes.data ? (
             <EsqueletoTabla columnas={5} numericas={[1, 3]} filas={4} />
           ) : comprobantes.data.items.length === 0 ? (
-            <Vacio accion={<Boton onClick={() => navigate('/comprobantes/nuevo')}>Nuevo comprobante</Boton>}>Todavía no hay comprobantes para este cliente.</Vacio>
+            <Vacio accion={puedeFacturar && <Boton onClick={() => navigate('/comprobantes/nuevo')}>Nuevo comprobante</Boton>}>Todavía no hay comprobantes para este cliente.</Vacio>
           ) : (
             <>
               <ContenedorTabla>
@@ -152,6 +156,7 @@ export function ClienteDetallePage() {
             </>
           )}
         </Tarjeta>
+        )}
         </>
       )}
     </div>
