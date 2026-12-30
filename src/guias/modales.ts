@@ -131,8 +131,8 @@ export const GUIAS_MODALES: GuiaModal[] = [
     id: 'modal-movimiento',
     modal: /^(Movimiento manual|Editar movimiento)$/,
     pasos: () => [
-      { titulo: 'Anotar a mano', texto: 'Para una deuda vieja o un ajuste que no tiene factura ni recibo.' },
-      { titulo: '¿Suma o resta?', texto: 'Debe: el cliente te debe más. Haber: te debe menos, porque pagó.', en: campo('Tipo') },
+      { titulo: 'Anotar a mano', texto: 'Para una deuda vieja o un ajuste. Los pagos del cliente van por Cobrar.' },
+      { titulo: '¿Suma o resta?', texto: 'Debe: el cliente te debe más. Haber: te debe menos, por un ajuste a su favor.', en: campo('Tipo') },
       { titulo: 'Qué es', texto: 'Por ejemplo: "Saldo anterior".', en: campo('Concepto') },
       { titulo: 'Cuánto', texto: 'La plata de este movimiento.', en: campo('Importe') },
       { titulo: 'Hasta cuándo puede pagar', texto: 'Si no tiene fecha, dejalo vacío.', en: campo('Vencimiento') },
