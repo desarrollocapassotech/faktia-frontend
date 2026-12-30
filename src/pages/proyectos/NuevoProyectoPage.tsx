@@ -9,7 +9,7 @@ import type { ModoIvaProyecto, Moneda, ProyectoDetalle } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { SelectorCliente } from '@/pages/clientes/SelectorCliente';
 import { EditorPlan } from './EditorPlan';
-import { hitosParaEnviar, nuevoHito, sumaHitos, type HitoEditable } from './plan';
+import { hitosParaEnviar, reescalar, sumaHitos, type HitoEditable } from './plan';
 
 /** Alta de un proyecto (obra): cliente, datos, monto acordado y plan de pagos. */
 export function NuevoProyectoPage() {
@@ -110,7 +110,15 @@ export function NuevoProyectoPage() {
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo etiqueta="Monto acordado" ayuda="Si lo dejás vacío, suman las facturas.">
-                <EntradaNumero value={montoAcordado} onValueChange={setMontoAcordado} sinNegativos />
+                <EntradaNumero
+            value={montoAcordado}
+            onValueChange={(v) => {
+              // Los pagos sin cobros mantienen su porcentaje.
+              setHitos((hs) => reescalar(hs, montoAcordado, v));
+              setMontoAcordado(v);
+            }}
+            sinNegativos
+          />
               </Campo>
               <Campo etiqueta="IVA" ayuda={MODOS_IVA_AYUDA[modoIva]}>
                 <Selector value={modoIva} onChange={(e) => setModoIva(e.target.value as ModoIvaProyecto)}>
@@ -126,16 +134,6 @@ export function NuevoProyectoPage() {
               <EditorPlan hitos={hitos} onCambiar={setHitos} montoAcordado={montoAcordado} moneda={moneda} />
             ) : (
               <p className="text-sm text-fk-gris-texto">Cargá el monto acordado para dividirlo en hitos.</p>
-            )}
-            {hitos.length === 0 && montoAcordado && (
-              <Boton
-                variante="fantasma"
-                onClick={() =>
-                  setHitos([nuevoHito('Anticipo', ''), nuevoHito('Al terminar', '')])
-                }
-              >
-                Usar anticipo y saldo al terminar
-              </Boton>
             )}
           </div>
         </Tarjeta>

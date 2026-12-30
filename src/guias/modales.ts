@@ -7,6 +7,27 @@ const guardar: PasoGuia = { titulo: 'Guardar', texto: 'Cuando esté, tocá acá.
 /** Los modales con algo para completar. Los que solo confirman ya dicen qué va a pasar. */
 export const GUIAS_MODALES: GuiaModal[] = [
   {
+    id: 'modal-item-frecuente',
+    modal: /^(Nuevo|Editar) ítem$/,
+    pasos: (e) => [
+      { titulo: 'Qué trabajo es', texto: 'Escribilo como se lo explicarías al cliente. Sale así en el presupuesto.', en: nombrado('Descripción') },
+      { titulo: 'Cuánto cobrás', texto: 'El precio de cada uno. Se pone solo cuando lo usás en un presupuesto.', en: campo('Importe unitario') },
+      ...(e.tiene('materiales')
+        ? [{ titulo: 'Qué materiales lleva', texto: 'Lo que usás por cada uno. Cuando hagas el listado de materiales de un presupuesto, se carga solo.', en: boton('Agregar material') }]
+        : []),
+      guardar,
+    ],
+  },
+  {
+    id: 'modal-aumentar-precios',
+    modal: /^Actualizar precios$/,
+    pasos: () => [
+      { titulo: 'Cuánto aumentó', texto: 'Escribí el porcentaje. Para bajar, con el signo menos.', en: campo('Porcentaje') },
+      { titulo: 'Qué precios', texto: 'Si tenés precios en pesos y en dólares, elegí cuáles cambian.', en: campo('Moneda') },
+      { titulo: 'Listo', texto: 'Tocá acá. Los presupuestos que ya hiciste quedan igual.', en: enviar },
+    ],
+  },
+  {
     id: 'modal-cobrar',
     modal: /^Cobrar a /,
     pasos: () => [

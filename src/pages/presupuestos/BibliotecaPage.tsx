@@ -5,7 +5,7 @@ import { AlertaError, Aviso, Boton, EncabezadoPagina, Tarjeta } from '@/componen
 import { confirmar } from '@/lib/confirmar';
 import type { ItemBiblioteca, ObservacionCatalogo } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
-import { BuscadorItems, ItemModal, ListaItems, NuevoItem } from './ItemsCatalogo';
+import { AumentarPrecios, BuscadorItems, ItemModal, ListaItems, NuevoItem } from './ItemsCatalogo';
 import { BuscadorObservaciones, ListaObservaciones, NuevaObservacion, ObservacionModal } from './ObservacionesCatalogo';
 
 type Pestana = 'items' | 'observaciones';
@@ -76,7 +76,12 @@ function Items() {
     <Tarjeta
       titulo="Ítems"
       filtros={<BuscadorItems value={busqueda} onChange={setBusqueda} />}
-      acciones={<NuevoItem onClick={() => setEditando('nuevo')} />}
+      acciones={
+        <div className="flex flex-wrap gap-2">
+          <AumentarPrecios />
+          <NuevoItem onClick={() => setEditando('nuevo')} />
+        </div>
+      }
     >
       <ListaItems onEditar={setEditando} onNuevo={() => setEditando('nuevo')} busqueda={busqueda} enColumnas />
       {editando && <ItemModal item={editando === 'nuevo' ? null : editando} onCerrar={() => setEditando(null)} />}

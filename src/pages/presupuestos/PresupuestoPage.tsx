@@ -31,6 +31,8 @@ import { SelectorCliente } from '@/pages/clientes/SelectorCliente';
 import { toast } from '@/lib/toasts';
 import { ElegirItemsModal, ItemsModal } from './ItemsCatalogo';
 import { ObservacionesModal } from './ObservacionesCatalogo';
+import { FormaPago } from './FormaPago';
+import { nuevaParte, sumaPartes } from './partesPago';
 import { alEscribirUnidad, cantidadTexto, itemsDePresupuesto, nuevoItem, resultadoMedidas, separarCantidad, totalRenglon, UNIDADES_ITEM, unidadVisible, type ItemForm } from './renglon';
 
 const ALICUOTAS = ['21', '10.5', '27', '5', '2.5', '0'];
@@ -144,6 +146,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
     setObservaciones(conCatalogo(observaciones, catalogo, editarObservaciones));
   }
   const [notas, setNotas] = useState(presupuesto?.notas ?? '');
+  const [formaPago, setFormaPago] = useState(() => (presupuesto?.planPagos ?? []).map((p) => nuevaParte(p.descripcion, p.porcentaje)));
   /** Con algún ítem con importe, el total es la suma; si ninguno tiene, se escribe un importe por todo. */
   const conImportes = items.some((i) => totalRenglon(i) !== null);
   /** Con el importe por todo ya escrito, los ítems no muestran sus importes. Al borrarlo, vuelven. */
@@ -204,6 +207,7 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
       })),
     observaciones: observaciones.filter((o) => o.elegida).map((o) => ({ texto: o.texto, ...(textoSinFormato(o.valor).trim() ? { valor: o.valor.trim() } : {}) })),
     notas: notas.replace(/<[^>]*>/g, '').trim() ? notas : undefined,
+    planPagos: formaPago.map((p) => ({ descripcion: p.descripcion.trim(), porcentaje: String(Number(p.porcentaje) || 0) })),
   });
 
   const alGuardar = (p: Presupuesto) => {
@@ -283,7 +287,9 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
         ? 'Escribí al menos un ítem.'
         : !conImportes && !Number(importeGlobal)
           ? 'Poné el importe de algún ítem o el importe total del presupuesto.'
-          : null;
+          : formaPago.length && sumaPartes(formaPago) !== 100
+            ? 'La forma de pago tiene que sumar 100%.'
+            : null;
     setFalta(falta);
     return !falta;
   }
@@ -324,10 +330,17 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
         inicio={
           presupuesto && (
             <>
+              {/* Mandarlo desde acá (WhatsApp o mail) ya lo marca como enviado: es el camino corto. */}
               {e === 'BORRADOR' && (
-                <Boton variante="secundario" onClick={() => void cambiarEstado('ENVIADO')} cargando={estado.isPending && estado.variables === 'ENVIADO'}>
-                  Marcar como enviado
-                </Boton>
+                <>
+                  <Boton variante="secundario" onClick={() => setCompartir(true)}>
+                    <Share2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                    Mandar al cliente
+                  </Boton>
+                  <Boton variante="fantasma" onClick={() => void cambiarEstado('ENVIADO')} cargando={estado.isPending && estado.variables === 'ENVIADO'}>
+                    Ya se lo mandé
+                  </Boton>
+                </>
               )}
               {e === 'ENVIADO' && (
                 <Boton variante="terciario" onClick={() => void cambiarEstado('BORRADOR')}>
@@ -372,10 +385,12 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
                 <Copy className="h-4 w-4" strokeWidth={1.75} aria-hidden />
                 Duplicar
               </Boton>
-              <Boton variante="terciario" onClick={() => setCompartir(true)}>
-                <Share2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />
-                Compartir
-              </Boton>
+              {e !== 'BORRADOR' && (
+                <Boton variante="terciario" onClick={() => setCompartir(true)}>
+                  <Share2 className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+                  Compartir
+                </Boton>
+              )}
             </>
           )
         }
@@ -590,6 +605,12 @@ function Formulario({ presupuesto, catalogo, diasValidez }: { presupuesto?: Pres
             </dl>
           </div>
         </Tarjeta>
+
+        {(editable || formaPago.length > 0) && (
+          <Tarjeta etiqueta="Forma de pago">
+            <FormaPago partes={formaPago} onCambiar={setFormaPago} total={subtotal + iva} editable={editable} formato={$} />
+          </Tarjeta>
+        )}
 
         <Tarjeta etiqueta="Observaciones y notas">
           <div className="grid gap-5 xl:grid-cols-2 xl:gap-6 [&>*]:min-w-0">

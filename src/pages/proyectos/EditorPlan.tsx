@@ -1,8 +1,9 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { Boton, BotonIcono, Campo, Entrada, EntradaNumero } from '@/components/ui';
+import { confirmar } from '@/lib/confirmar';
 import { dinero } from '@/lib/formato';
 import type { Moneda } from '@/lib/tipos';
-import { nuevoHito, sumaHitos, type HitoEditable } from './plan';
+import { conPorcentaje, hitosDePlantilla, nuevoHito, PLANTILLAS_PLAN, porcentajeDe, sumaHitos, type HitoEditable } from './plan';
 
 /** Plan de pagos: el monto acordado dividido en hitos (anticipo, al terminar…), cada uno con su vencimiento si tiene. */
 export function EditorPlan({
@@ -20,14 +21,37 @@ export function EditorPlan({
   const acordado = Number(montoAcordado) || 0;
   const diferencia = Math.round((acordado - total) * 100) / 100;
   const cambiar = (clave: string, campo: keyof HitoEditable, valor: string) =>
-    onCambiar(hitos.map((h) => (h.clave === clave ? { ...h, [campo]: valor } : h)));
+    // Un importe escrito a mano manda: el porcentaje pasa a salir de él.
+    onCambiar(hitos.map((h) => (h.clave === clave ? { ...h, [campo]: valor, ...(campo === 'importe' ? { porcentaje: undefined } : {}) } : h)));
+  const conCobros = hitos.some((h) => h.bloqueado);
+
+  async function usarPlantilla(partes: Array<[string, number]>) {
+    const conDatos = hitos.some((h) => h.descripcion.trim() || Number(h.importe));
+    if (conDatos && !(await confirmar({ titulo: '¿Reemplazar el plan?', mensaje: 'Los pagos que cargaste se cambian por los de esta forma de pago.', accion: 'Reemplazar' }))) return;
+    onCambiar(hitosDePlantilla(partes, acordado));
+  }
 
   return (
     <div className="space-y-3">
+      {!conCobros && (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Formas de pago">
+          <span className="text-sm text-fk-gris-texto">Armar rápido:</span>
+          {PLANTILLAS_PLAN.map((p) => (
+            <button
+              key={p.nombre}
+              type="button"
+              onClick={() => void usarPlantilla(p.partes)}
+              className="min-h-9 rounded-full border border-fk-borde px-3 text-sm text-fk-grafito transition-colors hover:bg-fk-niebla"
+            >
+              {p.nombre}
+            </button>
+          ))}
+        </div>
+      )}
       {hitos.length === 0 && <p className="text-sm text-fk-gris-texto">Sin hitos, el monto acordado queda como un único importe.</p>}
       {hitos.map((h, i) => (
-        <div key={h.clave} data-fila={i + 1} className="grid gap-2 rounded-fk border border-fk-borde p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start">
-          <Campo etiqueta="Descripción" className="sm:col-span-3">
+        <div key={h.clave} data-fila={i + 1} className="grid gap-2 rounded-fk border border-fk-borde p-3 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start">
+          <Campo etiqueta="Descripción" className="sm:col-span-4">
             <Entrada
               aria-label={`Descripción del hito ${i + 1}`}
               placeholder="Anticipo, según avance de obra, al terminar…"
@@ -35,6 +59,16 @@ export function EditorPlan({
               onChange={(e) => cambiar(h.clave, 'descripcion', e.target.value)}
               required
               maxLength={200}
+            />
+          </Campo>
+          <Campo etiqueta="%">
+            <EntradaNumero
+              aria-label={`Porcentaje del hito ${i + 1}`}
+              value={porcentajeDe(h, acordado)}
+              onValueChange={(v) => onCambiar(conPorcentaje(hitos, h.clave, v, acordado))}
+              sinNegativos
+              maxDecimales={2}
+              disabled={h.bloqueado || !acordado}
             />
           </Campo>
           <Campo etiqueta="Importe">
@@ -64,7 +98,7 @@ export function EditorPlan({
             disabled={h.bloqueado}
             onClick={() => onCambiar(hitos.filter((x) => x.clave !== h.clave))}
           />
-          {h.bloqueado && <p className="text-xs text-fk-gris-texto sm:col-span-3">Tiene cobros: solo cambian descripción y vencimiento.</p>}
+          {h.bloqueado && <p className="text-xs text-fk-gris-texto sm:col-span-4">Tiene cobros: solo cambian descripción y vencimiento.</p>}
         </div>
       ))}
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -204,6 +204,36 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
   const hayFotos = cargados.some((r) => porId.get(r.materialId)?.fotoActualizada);
   // El PDF muestra lo que está escrito: sin ningún importe, sale sin precios.
   const precios: PreciosListado = !cargados.some((r) => precioDe(r).p) ? 'NINGUNO' : deVenta ? 'VENTA' : 'COSTO';
+  /** Lo que lleva el presupuesto elegido, según las recetas de sus ítems frecuentes. */
+  const deRecetas = useQuery({
+    queryKey: ['presupuesto', presupuestoId, 'materiales'],
+    queryFn: () => pedir<Array<{ materialId: string; cantidad: string }>>(`/presupuestos/${presupuestoId}/materiales`),
+    enabled: Boolean(presupuestoId) && tiene('presupuestos'),
+  });
+  const renglonesDeRecetas = (): RenglonForm[] =>
+    (deRecetas.data ?? []).flatMap((x) => {
+      const m = porId.get(x.materialId);
+      if (!m) return [];
+      return [{ ...vacio(), materialId: m.id, nombre: m.nombre, unidad: m.unidad, cantidad: x.cantidad, monedaCosto: m.monedaCosto ?? null, precioVenta: m.precioVenta ?? null, monedaVenta: m.precioVenta ? m.monedaVenta : null }];
+    });
+  // Un listado nuevo sin nada cargado se completa solo con lo que lleva el presupuesto.
+  const [recetaAplicada, setRecetaAplicada] = useState(listado?.presupuesto?.id ?? '');
+  const [completadoSolo, setCompletadoSolo] = useState(false);
+  if (!listado && presupuestoId && presupuestoId !== recetaAplicada && deRecetas.data && materiales.data && cargados.length === 0) {
+    setRecetaAplicada(presupuestoId);
+    const nuevos = renglonesDeRecetas();
+    if (nuevos.length) {
+      setRenglones(nuevos);
+      setCompletadoSolo(true);
+    }
+  }
+  const paraTraer = presupuestoId !== recetaAplicada ? renglonesDeRecetas() : [];
+  async function traerDelPresupuesto() {
+    if (cargados.length && !(await confirmar({ titulo: '¿Cargar los materiales del presupuesto?', mensaje: 'Los renglones que cargaste se cambian por los materiales que lleva el presupuesto.', accion: 'Cargar' }))) return;
+    setRecetaAplicada(presupuestoId);
+    setRenglones(paraTraer);
+    setCompletadoSolo(true);
+  }
   // Como en un presupuesto: no se agrega otro mientras alguno no diga qué es.
   const hayIncompletos = renglones.some((r) => !r.materialId && !r.nombre.trim());
   const totales = useMemo(() => {
@@ -399,6 +429,15 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
       <Tarjeta etiqueta="Renglones">
         {/* Igual que los ítems de un presupuesto: material, unidad, cantidad, importe unitario y subtotal. */}
         <div className="space-y-4">
+          {completadoSolo && <Aviso tono="verde">Cargamos los materiales que lleva el presupuesto. Revisá las cantidades.</Aviso>}
+          {paraTraer.length > 0 && (
+            <Aviso tono="azul">
+              El presupuesto lleva {paraTraer.length === 1 ? '1 material' : `${paraTraer.length} materiales`} según tus ítems frecuentes.{' '}
+              <button type="button" className="font-semibold text-fk-fiordo underline-offset-2 hover:underline" onClick={() => void traerDelPresupuesto()}>
+                Cargarlos
+              </button>
+            </Aviso>
+          )}
           {renglones.map((r, i) => {
             const x = precioDe(r);
             return (

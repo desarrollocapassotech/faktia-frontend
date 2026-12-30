@@ -1,14 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { Check, Pencil, Plus, Trash2, TrendingUp } from 'lucide-react';
 import { EditorTexto, TextoFormato } from '@/components/EditorTexto';
 import { EsqueletoLista } from '@/components/Esqueletos';
-import { AccionesModal, AlertaError, Boton, BotonCancelar, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector, Vacio } from '@/components/ui';
+import { AccionesModal, AlertaError, Boton, BotonCancelar, BotonIcono, Campo, Entrada, EntradaNumero, Modal, Selector, SelectorBuscable, Vacio } from '@/components/ui';
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { confirmar } from '@/lib/confirmar';
 import { hayParaFiltrar } from '@/lib/filtros';
 import { dinero, normalizarBusqueda, textoEnLinea } from '@/lib/formato';
-import type { ItemBiblioteca, Moneda } from '@/lib/tipos';
+import { useEmpresa } from '@/lib/modulos';
+import type { ItemBiblioteca, Material, Moneda } from '@/lib/tipos';
+import { toast } from '@/lib/toasts';
 import { useApi } from '@/lib/useApi';
 
 // Ítems frecuentes: se administran desde su página y, sin salir, desde un presupuesto, donde también se eligen.
@@ -166,10 +168,18 @@ export function ItemModal({ item, onCerrar }: { item: ItemBiblioteca | null; onC
   const [descripcion, setDescripcion] = useState(item?.descripcion ?? '');
   const [importeUnitario, setImporteUnitario] = useState(item?.importeUnitario ?? '');
   const [moneda, setMoneda] = useState<Moneda>(item?.moneda ?? 'ARS');
+  const { tiene } = useEmpresa();
+  const conMateriales = tiene('materiales');
+  const [receta, setReceta] = useState<RenglonReceta[]>(() => (item?.receta ?? []).map((r) => ({ clave: crypto.randomUUID(), ...r })));
   const guardar = useMutation({
     meta: { exito: item ? 'Ítem actualizado.' : 'Ítem agregado a los frecuentes.', error: 'No se pudo guardar el ítem.' },
     mutationFn: () => {
-      const body = { descripcion, importeUnitario: importeUnitario === '' ? null : Number(importeUnitario).toFixed(2), moneda };
+      const body = {
+        descripcion,
+        importeUnitario: importeUnitario === '' ? null : Number(importeUnitario).toFixed(2),
+        moneda,
+        ...(conMateriales ? { receta: receta.filter((r) => r.materialId).map((r) => ({ materialId: r.materialId, cantidad: String(Number(r.cantidad) || 1) })) } : {}),
+      };
       return item ? pedir(`/presupuestos/biblioteca/items/${item.id}`, 'PUT', body) : pedir('/presupuestos/biblioteca/items', 'POST', body);
     },
     onSuccess: () => {
@@ -177,7 +187,7 @@ export function ItemModal({ item, onCerrar }: { item: ItemBiblioteca | null; onC
       onCerrar();
     },
   });
-  useCambiosSinGuardar([descripcion, importeUnitario, moneda], guardar);
+  useCambiosSinGuardar([descripcion, importeUnitario, moneda, receta], guardar);
   return (
     <Modal abierto titulo={item ? 'Editar ítem' : 'Nuevo ítem'} onCerrar={onCerrar} ancho="grande">
       <form
@@ -202,6 +212,7 @@ export function ItemModal({ item, onCerrar }: { item: ItemBiblioteca | null; onC
             </Selector>
           </Campo>
         </div>
+        {conMateriales && <EditorReceta receta={receta} onCambiar={setReceta} />}
         <AlertaError error={guardar.error} />
         <AccionesModal>
           <BotonCancelar onClick={onCerrar} />
@@ -211,5 +222,134 @@ export function ItemModal({ item, onCerrar }: { item: ItemBiblioteca | null; onC
         </AccionesModal>
       </form>
     </Modal>
+  );
+}
+
+/** Botón para subir (o bajar) los precios de todos los ítems frecuentes. Sin ítems con precio, no aparece. */
+export function AumentarPrecios() {
+  const { data } = useItemsGuardados();
+  const [abierto, setAbierto] = useState(false);
+  const conPrecio = (data ?? []).filter((i) => i.importeUnitario);
+  if (!conPrecio.length) return null;
+  return (
+    <>
+      <Boton variante="terciario" onClick={() => setAbierto(true)}>
+        <TrendingUp className="h-4 w-4" strokeWidth={1.75} aria-hidden />
+        Actualizar precios
+      </Boton>
+      {abierto && <AumentarPreciosModal items={conPrecio} onCerrar={() => setAbierto(false)} />}
+    </>
+  );
+}
+
+/** Redondeo igual al del backend: un precio sin centavos queda sin centavos. */
+function precioAumentado(importe: string, porcentaje: number) {
+  const actual = Number(importe);
+  const nuevo = (actual * (100 + porcentaje)) / 100;
+  return Number.isInteger(actual) ? Math.round(nuevo) : Math.round(nuevo * 100) / 100;
+}
+
+function AumentarPreciosModal({ items, onCerrar }: { items: ItemBiblioteca[]; onCerrar: () => void }) {
+  const { pedir } = useApi();
+  const queryClient = useQueryClient();
+  const [porcentaje, setPorcentaje] = useState('');
+  const monedas = [...new Set(items.map((i) => i.moneda))];
+  const [moneda, setMoneda] = useState<Moneda | ''>(monedas.length > 1 ? 'ARS' : '');
+  const alcanzados = items.filter((i) => !moneda || i.moneda === moneda);
+  const pct = Number(porcentaje) || 0;
+  const ejemplo = alcanzados[0];
+  const aumentar = useMutation({
+    meta: { error: 'No se pudieron actualizar los precios.' },
+    mutationFn: () => pedir<{ actualizados: number }>('/presupuestos/biblioteca/items/aumentar', 'POST', { porcentaje: String(pct), ...(moneda ? { moneda } : {}) }),
+    onSuccess: (r) => {
+      toast.exito(r.actualizados === 1 ? 'Se actualizó 1 precio.' : `Se actualizaron ${r.actualizados} precios.`);
+      void queryClient.invalidateQueries({ queryKey: ['presupuestos', 'biblioteca'] });
+      onCerrar();
+    },
+  });
+  useCambiosSinGuardar([porcentaje], aumentar);
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    const sube = pct > 0;
+    const ok = await confirmar({
+      titulo: '¿Actualizar los precios?',
+      mensaje: `${alcanzados.length === 1 ? 'El ítem' : `Los ${alcanzados.length} ítems`} con precio${moneda && monedas.length > 1 ? ` en ${moneda === 'USD' ? 'dólares' : 'pesos'}` : ''} ${sube ? 'suben' : 'bajan'} ${String(Math.abs(pct)).replace('.', ',')}%. Los presupuestos ya hechos no cambian.`,
+      accion: 'Actualizar',
+    });
+    if (ok) aumentar.mutate();
+  }
+  return (
+    <Modal abierto titulo="Actualizar precios" onCerrar={onCerrar}>
+      <form className="space-y-4" onSubmit={(e) => void enviar(e)}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo etiqueta="Porcentaje" ayuda="Para bajar, poné el signo menos: -5.">
+            <EntradaNumero value={porcentaje} onValueChange={setPorcentaje} maxDecimales={2} required />
+          </Campo>
+          {monedas.length > 1 && (
+            <Campo etiqueta="Moneda">
+              <Selector value={moneda} onChange={(e) => setMoneda(e.target.value as Moneda)}>
+                <option value="ARS">Pesos</option>
+                <option value="USD">Dólares</option>
+              </Selector>
+            </Campo>
+          )}
+        </div>
+        {ejemplo && pct !== 0 && pct > -100 && (
+          <p className="text-sm text-fk-gris-texto">
+            Por ejemplo, {recortar(textoEnLinea(ejemplo.descripcion))}: {dinero(ejemplo.importeUnitario!, ejemplo.moneda)} pasa a {dinero(precioAumentado(ejemplo.importeUnitario!, pct), ejemplo.moneda)}.
+          </p>
+        )}
+        <AlertaError error={aumentar.error} />
+        <AccionesModal>
+          <BotonCancelar onClick={onCerrar} />
+          <Boton type="submit" cargando={aumentar.isPending}>
+            Actualizar {alcanzados.length === 1 ? '1 precio' : `${alcanzados.length} precios`}
+          </Boton>
+        </AccionesModal>
+      </form>
+    </Modal>
+  );
+}
+
+interface RenglonReceta {
+  clave: string;
+  materialId: string;
+  cantidad: string;
+}
+
+/** Materiales que lleva cada unidad del ítem: con ellos, el listado de materiales de un presupuesto se arma solo. */
+function EditorReceta({ receta, onCambiar }: { receta: RenglonReceta[]; onCambiar: (r: RenglonReceta[]) => void }) {
+  const { pedir } = useApi();
+  const materiales = useQuery({ queryKey: ['materiales', ''], queryFn: () => pedir<Material[]>('/materiales') });
+  const porId = new Map((materiales.data ?? []).map((m) => [m.id, m]));
+  const cambiar = (clave: string, cambio: Partial<RenglonReceta>) => onCambiar(receta.map((r) => (r.clave === clave ? { ...r, ...cambio } : r)));
+  const usados = new Set(receta.map((r) => r.materialId));
+  if (materiales.data?.length === 0) return null;
+  return (
+    <fieldset className="space-y-3" aria-label="Materiales que lleva">
+      <legend className="text-[13px] font-semibold text-fk-grafito">Materiales que lleva</legend>
+      <p className="text-sm text-fk-gris-texto">Lo que usás por cada uno. Así, el listado de materiales de un presupuesto se arma solo.</p>
+      {receta.map((r, i) => (
+        <div key={r.clave} data-fila={i + 1} className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-end gap-2">
+          <Campo etiqueta="Material">
+            <SelectorBuscable
+              value={r.materialId}
+              onChange={(v) => cambiar(r.clave, { materialId: v })}
+              placeholder="Elegí un material"
+              aria-label={`Material ${i + 1}`}
+              opciones={(materiales.data ?? []).filter((m) => m.activo && (m.id === r.materialId || !usados.has(m.id))).map((m) => ({ value: m.id, label: m.nombre }))}
+            />
+          </Campo>
+          <Campo etiqueta={porId.get(r.materialId)?.unidad ? `Cantidad (${porId.get(r.materialId)!.unidad})` : 'Cantidad'}>
+            <EntradaNumero aria-label={`Cantidad del material ${i + 1}`} value={r.cantidad} onValueChange={(v) => cambiar(r.clave, { cantidad: v })} maxDecimales={3} sinNegativos mayorACero />
+          </Campo>
+          <BotonIcono etiqueta={`Quitar el material ${i + 1}`} icono={Trash2} peligro onClick={() => onCambiar(receta.filter((x) => x.clave !== r.clave))} />
+        </div>
+      ))}
+      <Boton variante="terciario" type="button" onClick={() => onCambiar([...receta, { clave: crypto.randomUUID(), materialId: '', cantidad: '1' }])}>
+        <Plus className="h-4 w-4" strokeWidth={2} aria-hidden />
+        Agregar material
+      </Boton>
+    </fieldset>
   );
 }
