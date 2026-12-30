@@ -4,7 +4,7 @@ import { AccionesModal, AlertaError, Aviso, Boton, BotonCancelar, Campo, Entrada
 import { useCambiosSinGuardar } from '@/lib/cambios';
 import { dinero, ESTADOS_PROYECTO, hoy, MODOS_IVA, MODOS_IVA_AYUDA } from '@/lib/formato';
 import { useEmpresa } from '@/lib/modulos';
-import type { EstadoProyecto, HitoProyecto, ModoIvaProyecto, Moneda, ProyectoDetalle } from '@/lib/tipos';
+import type { EstadoProyecto, ModoIvaProyecto, Moneda, ProyectoDetalle } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { EditorPlan } from './EditorPlan';
 import { hitosParaEnviar, sumaHitos, type HitoEditable } from './plan';
@@ -190,114 +190,26 @@ export function EntregaModal({
   );
 }
 
-/** Certificación de avance: la parte del hito que pasa a ser exigible. El porcentaje es solo una ayuda para calcular el importe. */
-export function CertificacionModal({ proyecto, hito, onCerrar }: { proyecto: ProyectoDetalle; hito: HitoProyecto; onCerrar: () => void }) {
-  const { pedir } = useApi();
-  const alGuardar = useAlGuardar(proyecto.id, onCerrar);
-  const [fecha, setFecha] = useState(hoy());
-  const [descripcion, setDescripcion] = useState('');
-  const [importe, setImporte] = useState('');
-  const [porcentaje, setPorcentaje] = useState('');
-  const [vencimiento, setVencimiento] = useState('');
-  const resta = Number(hito.aCertificar);
-
-  const guardar = useMutation({
-    meta: { exito: 'Certificación registrada.', error: 'No se pudo registrar la certificación.' },
-    mutationFn: () =>
-      pedir<ProyectoDetalle>(`/proyectos/${proyecto.id}/hitos/${hito.id}/certificaciones`, 'POST', {
-        fecha,
-        descripcion: descripcion.trim(),
-        importe: Number(importe).toFixed(2),
-        fechaVencimiento: vencimiento || null,
-      }),
-    onSuccess: alGuardar,
-  });
-  useCambiosSinGuardar([fecha, descripcion, importe, vencimiento], guardar);
-
-  return (
-    <Modal abierto titulo="Certificar avance" onCerrar={onCerrar}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          guardar.mutate();
-        }}
-      >
-        <p className="text-sm text-fk-gris-texto">
-          {hito.descripcion}: {dinero(hito.importe, proyecto.moneda)}. Quedan {dinero(resta, proyecto.moneda)} por certificar.
-        </p>
-        <Campo etiqueta="Descripción del avance">
-          <Entrada
-            value={descripcion}
-            onChange={(e) => setDescripcion(e.target.value)}
-            required
-            maxLength={300}
-            placeholder="Estructura y columnas"
-            autoFocus
-          />
-        </Campo>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Campo etiqueta="% del hito">
-            <EntradaNumero
-              value={porcentaje}
-              onValueChange={(v) => {
-                setPorcentaje(v);
-                if (v) setImporte(((Number(hito.importe) * Number(v)) / 100).toFixed(2));
-              }}
-              sinNegativos
-            />
-          </Campo>
-          <Campo etiqueta="Importe" className="sm:col-span-2">
-            <EntradaNumero
-              value={importe}
-              onValueChange={(v) => {
-                setImporte(v);
-                setPorcentaje('');
-              }}
-              sinNegativos
-              required
-              mayorACero
-            />
-          </Campo>
-          <Campo etiqueta="Fecha">
-            <Entrada type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
-          </Campo>
-          <Campo etiqueta="Vencimiento" className="sm:col-span-2" ayuda="Desde esa fecha aparece como vencida y en los avisos.">
-            <Entrada type="date" value={vencimiento} onChange={(e) => setVencimiento(e.target.value)} />
-          </Campo>
-        </div>
-        {Number(importe) > resta && (
-          <Aviso tono="ambar">Supera lo que queda por certificar. Si el trabajo creció, cargá la diferencia como adicional.</Aviso>
-        )}
-        <AlertaError error={guardar.error} />
-        <Pie onCerrar={onCerrar} cargando={guardar.isPending} texto="Certificar" deshabilitado={Number(importe) > resta} />
-      </form>
-    </Modal>
-  );
-}
-
-/** Trabajo adicional: deuda aparte del acordado, asociada a la obra. */
+/** Trabajo adicional: algo que no estaba en el precio. Se suma a lo que falta cobrar de la obra, con fecha de hoy. */
 export function AdicionalModal({ proyecto, onCerrar }: { proyecto: ProyectoDetalle; onCerrar: () => void }) {
   const { pedir } = useApi();
   const alGuardar = useAlGuardar(proyecto.id, onCerrar);
-  const [fecha, setFecha] = useState(hoy());
   const [concepto, setConcepto] = useState('');
   const [importe, setImporte] = useState('');
-  const [vencimiento, setVencimiento] = useState('');
   const guardar = useMutation({
-    meta: { exito: 'Adicional agregado.', error: 'No se pudo agregar el adicional.' },
+    meta: { exito: 'Adicional sumado.', error: 'No se pudo sumar el adicional.' },
     mutationFn: () =>
       pedir<ProyectoDetalle>(`/proyectos/${proyecto.id}/adicionales`, 'POST', {
-        fecha,
+        fecha: hoy(),
         concepto: concepto.trim(),
         importe: Number(importe).toFixed(2),
-        fechaVencimiento: vencimiento || null,
+        fechaVencimiento: null,
       }),
     onSuccess: alGuardar,
   });
-  useCambiosSinGuardar([fecha, concepto, importe, vencimiento], guardar);
+  useCambiosSinGuardar([concepto, importe], guardar);
   return (
-    <Modal abierto titulo="Agregar adicional" onCerrar={onCerrar}>
+    <Modal abierto titulo="Sumar adicional" onCerrar={onCerrar}>
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -315,19 +227,11 @@ export function AdicionalModal({ proyecto, onCerrar }: { proyecto: ProyectoDetal
             autoFocus
           />
         </Campo>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Campo etiqueta={`Importe (${proyecto.moneda === 'USD' ? 'dólares' : 'pesos'})`} className="sm:col-span-3">
-            <EntradaNumero value={importe} onValueChange={setImporte} sinNegativos required mayorACero />
-          </Campo>
-          <Campo etiqueta="Fecha">
-            <Entrada type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
-          </Campo>
-          <Campo etiqueta="Vencimiento" className="sm:col-span-2">
-            <Entrada type="date" value={vencimiento} onChange={(e) => setVencimiento(e.target.value)} />
-          </Campo>
-        </div>
+        <Campo etiqueta={`Importe (${proyecto.moneda === 'USD' ? 'dólares' : 'pesos'})`}>
+          <EntradaNumero value={importe} onValueChange={setImporte} sinNegativos required mayorACero />
+        </Campo>
         <AlertaError error={guardar.error} />
-        <Pie onCerrar={onCerrar} cargando={guardar.isPending} texto="Agregar" />
+        <Pie onCerrar={onCerrar} cargando={guardar.isPending} texto="Sumar" />
       </form>
     </Modal>
   );
@@ -345,7 +249,6 @@ export function PlanModal({ proyecto, onCerrar }: { proyecto: ProyectoDetalle; o
       descripcion: h.descripcion,
       importe: h.importe,
       fechaVencimiento: h.fechaVencimiento ?? '',
-      porCertificacion: h.porCertificacion,
       bloqueado: !h.editable,
     })),
   );
@@ -369,7 +272,7 @@ export function PlanModal({ proyecto, onCerrar }: { proyecto: ProyectoDetalle; o
           guardar.mutate();
         }}
       >
-        <Campo etiqueta="Monto acordado" ayuda="Si ya hubo cobros, ajustá con hitos nuevos o con adicionales.">
+        <Campo etiqueta="Monto acordado" ayuda="Si ya hubo cobros, sumá lo nuevo como adicional.">
           <EntradaNumero value={montoAcordado} onValueChange={setMontoAcordado} sinNegativos />
         </Campo>
         {montoAcordado && <EditorPlan hitos={hitos} onCambiar={setHitos} montoAcordado={montoAcordado} moneda={proyecto.moneda} />}
@@ -421,7 +324,7 @@ export function DatosProyectoModal({ proyecto, onCerrar }: { proyecto: ProyectoD
           <Entrada value={ubicacion} onChange={(e) => setUbicacion(e.target.value)} maxLength={300} />
         </Campo>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo etiqueta="Estado" ayuda="Se puede finalizar con saldo: sigue en la cuenta corriente.">
+          <Campo etiqueta="Estado" ayuda="Para archivarla. Si todavía te deben, la deuda sigue en la cuenta.">
             <Selector value={estado} onChange={(e) => setEstado(e.target.value as EstadoProyecto)}>
               {Object.entries(ESTADOS_PROYECTO).map(([v, t]) => (
                 <option key={v} value={v}>

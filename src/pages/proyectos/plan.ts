@@ -7,8 +7,7 @@ export interface HitoEditable {
   descripcion: string;
   importe: string;
   fechaVencimiento: string;
-  porCertificacion: boolean;
-  /** Con cobros o certificaciones: solo cambian descripción y vencimiento. */
+  /** Con cobros: solo cambian descripción y vencimiento. */
   bloqueado?: boolean;
 }
 
@@ -18,7 +17,6 @@ export const nuevoHito = (descripcion = '', importe = ''): HitoEditable => ({
   descripcion,
   importe,
   fechaVencimiento: '',
-  porCertificacion: false,
 });
 
 export function sumaHitos(hitos: HitoEditable[]): number {
@@ -34,6 +32,6 @@ export function hitosParaEnviar(hitos: HitoEditable[]) {
       descripcion: h.descripcion.trim(),
       importe: Number(h.importe).toFixed(2),
       fechaVencimiento: h.fechaVencimiento || null,
-      porCertificacion: h.porCertificacion,
+      porCertificacion: false,
     }));
 }

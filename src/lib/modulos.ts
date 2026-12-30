@@ -76,7 +76,7 @@ export const DESCRIPCIONES_MODULO: Record<Modulo, string> = {
   recibos: 'Recibos de cobro en PDF con la plantilla de la empresa.',
   'recibos-pago': 'Recibos de pago a empleados, contratistas o proveedores.',
   'cuenta-corriente': 'Deudas, cobros, imputaciones, vencimientos y avisos por correo electrónico.',
-  proyectos: 'Obras o proyectos con monto acordado, hitos, certificaciones y entregas.',
+  proyectos: 'Obras o proyectos con monto acordado, plan de pagos y entregas.',
   presupuestos: 'Presupuestos con ítems frecuentes, observaciones y PDF.',
   materiales: 'Catálogo de materiales, proveedores y listados por obra.',
   importaciones: 'Facturación masiva desde Excel o CSV, con tarifas.',
