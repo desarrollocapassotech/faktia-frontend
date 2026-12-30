@@ -141,6 +141,16 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
   function completarCliente(dueno: string | undefined) {
     if (dueno && !clienteId) setClienteId(dueno);
   }
+  /** La obra que nació de un presupuesto ya dice cuál es, y al revés. */
+  const presupuestoDeObra = (obra: string) => (obra ? presupuestos.data?.find((p) => p.proyectoId === obra)?.id : undefined);
+  const obraDePresupuesto = (presupuesto: string) => presupuestos.data?.find((p) => p.id === presupuesto)?.proyectoId ?? undefined;
+  // Al abrir un listado nuevo desde una obra, el presupuesto llega cuando terminan de cargar.
+  const [presupuestoCompletado, setPresupuestoCompletado] = useState(Boolean(listado));
+  if (!presupuestoCompletado && presupuestos.data) {
+    setPresupuestoCompletado(true);
+    const deLaObra = presupuestoDeObra(proyectoId);
+    if (deLaObra && !presupuestoId) setPresupuestoId(deLaObra);
+  }
 
   const porId = useMemo(() => new Map((materiales.data ?? []).map((m) => [m.id, m])), [materiales.data]);
   function elegirMaterial(clave: string, elegido: string, creado?: Material) {
@@ -358,6 +368,8 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
                 onChange={(elegida) => {
                   setProyectoId(elegida);
                   completarCliente(clienteDeObra(elegida));
+                  const deLaObra = presupuestoDeObra(elegida);
+                  if (deLaObra && !presupuestoId) setPresupuestoId(deLaObra);
                 }}
               />
             </Campo>
@@ -369,6 +381,8 @@ function Formulario({ listado }: { listado?: ListadoMateriales }) {
                 onChange={(elegido) => {
                   setPresupuestoId(elegido);
                   completarCliente(clienteDePresupuesto(elegido));
+                  const obra = obraDePresupuesto(elegido);
+                  if (obra && !proyectoId && tiene('proyectos')) setProyectoId(obra);
                 }}
                 placeholder="Sin presupuesto"
                 aria-label="Presupuesto"
