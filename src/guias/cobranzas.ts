@@ -17,6 +17,7 @@ export const GUIAS_COBRANZAS: GuiaPantalla[] = [
     ruta: '/clientes',
     pasos: () => [
       { titulo: 'Tus clientes', texto: 'Acá están los datos de todos tus clientes.' },
+      { titulo: 'Clientes y proveedores', texto: 'Están juntos en Contactos. Con estas pestañas pasás de unos a otros.', en: css('[role="tablist"][aria-label="Contactos"]') },
       { titulo: 'Agregar uno', texto: 'Tocá acá para cargar un cliente nuevo.', en: boton('Nuevo cliente') },
       { titulo: 'Buscar', texto: 'Escribí el nombre o el CUIT.', en: css('input[type="search"]') },
       { titulo: 'La lista', texto: 'Tocá un cliente para ver todo lo suyo. Con el lápiz cambiás sus datos.', en: tabla },

@@ -16,7 +16,6 @@ import {
   Receipt,
   Settings,
   Sparkles,
-  Truck,
   Users,
   Wallet,
   X,
@@ -29,6 +28,7 @@ import type { Certificado } from '@/lib/tipos';
 import { adelantarRuta } from '@/lib/consultas';
 import { useApi } from '@/lib/useApi';
 import { useEstadoAsistente } from '@/lib/asistente';
+import { useTituloContactos } from '@/lib/contactos';
 import { BotonGuia, Guias } from './Guias';
 import { EntornoBadge } from './EntornoBadge';
 import { AccionesModal, Aviso, Boton, Etiqueta, ID_BARRA_MIGAS, Modal } from '@/components/ui';
@@ -36,7 +36,7 @@ import { AccionesModal, Aviso, Boton, Etiqueta, ID_BARRA_MIGAS, Modal } from '@/
 /** `modulos`: el ítem se ve si la empresa tiene alguno de esos módulos habilitado. */
 type ItemNav = { a: string; texto: string; icono: LucideIcon; secundario?: boolean; modulos?: Modulo[]; fin?: boolean };
 
-function itemsNav(etiquetaPlural: string, conAsistente: boolean): ItemNav[] {
+function itemsNav(etiquetaPlural: string, conAsistente: boolean, tituloContactos: string): ItemNav[] {
   return [
     // Lo de todos los días primero; lo administrativo después. Con asistente, la primera pantalla es el chat.
     conAsistente ? { a: '/', texto: 'Asistente', icono: Sparkles, fin: true } : { a: '/', texto: 'Inicio', icono: House, fin: true },
@@ -48,9 +48,8 @@ function itemsNav(etiquetaPlural: string, conAsistente: boolean): ItemNav[] {
     { a: '/materiales', texto: 'Materiales', icono: Package, modulos: ['materiales'] },
     { a: '/cuenta-corriente', texto: 'Cuenta corriente', icono: Wallet, modulos: ['cuenta-corriente'] },
     { a: '/comprobantes', texto: 'Comprobantes', icono: Receipt, modulos: ['comprobantes', 'recibos'] },
-    { a: '/clientes', texto: 'Clientes', icono: Users },
-    { a: '/proveedores', texto: 'Proveedores', icono: Truck, modulos: ['materiales', 'caja'] },
-    // Secundario: va pegado al fondo del menú.
+    // Secundario: va pegado al fondo del menú. Clientes y proveedores son una sola sección, con pestañas adentro.
+    { a: '/clientes', texto: tituloContactos, icono: Users, secundario: true },
     { a: '/configuracion', texto: 'Configuración', icono: Settings, secundario: true },
   ];
 }
@@ -231,10 +230,11 @@ export function AppLayout() {
   // Las obras también viven en la cuenta de cada cliente: sin sección propia.
   const obrasEnCuenta = useObrasEnCuenta();
   const dentroDeCuenta = (comprobantesEnCuenta && location.pathname.startsWith('/comprobantes')) || (obrasEnCuenta && location.pathname.startsWith('/proyectos'));
-  // El empleado de mostrador tiene la caja del día, los proveedores y su perfil.
+  const tituloContactos = useTituloContactos();
+  // El empleado de mostrador tiene la caja del día, los clientes y proveedores, y su perfil.
   const NAV = empresa.esEmpleado
-    ? itemsNav(empresa.etiquetaPlural, false).filter((i) => i.a === '/caja' || i.a === '/clientes' || i.a === '/proveedores')
-    : itemsNav(empresa.etiquetaPlural, asistente.data?.disponible === true).filter(
+    ? itemsNav(empresa.etiquetaPlural, false, tituloContactos).filter((i) => i.a === '/caja' || i.a === '/clientes')
+    : itemsNav(empresa.etiquetaPlural, asistente.data?.disponible === true, tituloContactos).filter(
         (i) => (!i.modulos || i.modulos.some((m) => empresa.tiene(m))) && !(comprobantesEnCuenta && i.a === '/comprobantes') && !(obrasEnCuenta && i.a === '/proyectos'),
       );
   // Con una sola sección no hay nada que navegar: sin barra lateral ni menú; el logo va arriba.
@@ -272,7 +272,7 @@ export function AppLayout() {
                   claseItem,
                   enRiel ? 'justify-center px-0' : 'gap-3 px-3',
                   primerSecundario ? 'mt-auto' : '',
-                  isActive || (item.a === '/cuenta-corriente' && dentroDeCuenta)
+                  isActive || (item.a === '/cuenta-corriente' && dentroDeCuenta) || (item.a === '/clientes' && location.pathname.startsWith('/proveedores'))
                     ? claseItemActivo
                     : claseItemInactivo,
                 ].join(' ')

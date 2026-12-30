@@ -152,6 +152,7 @@ export const GUIAS_TRABAJO: GuiaPantalla[] = [
     ruta: '/proveedores',
     pasos: () => [
       { titulo: 'Tus proveedores', texto: 'Son los negocios donde comprás. Acá tenés sus datos a mano.' },
+      { titulo: 'Clientes y proveedores', texto: 'Están juntos en Contactos. Con estas pestañas pasás de unos a otros.', en: css('[role="tablist"][aria-label="Contactos"]') },
       { titulo: 'Agregar uno', texto: 'Tocá acá. Con el nombre alcanza; el resto lo completás cuando quieras.', en: boton('Nuevo proveedor') },
       { titulo: 'Buscar', texto: 'Escribí el nombre o con quién hablás.', en: css('input[type="search"]') },
       { titulo: 'La lista', texto: 'Tocá uno para ver o cambiar sus datos.', en: tabla },
