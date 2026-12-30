@@ -710,6 +710,8 @@ export interface Presupuesto {
   total: string;
   observaciones: Array<{ texto: string; valor?: string }>;
   notas: string | null;
+  /** Forma de pago en porcentajes del total (suman 100). */
+  planPagos: Array<{ descripcion: string; porcentaje: string }>;
   cliente: { razonSocial: string; documento: string | null; domicilio: string | null };
   proyectoId: string | null;
   duplicadoDeId: string | null;
@@ -724,6 +726,8 @@ export interface ItemBiblioteca {
   importeUnitario: string | null;
   moneda: Moneda;
   activo: boolean;
+  /** Materiales que lleva cada unidad (para armar el listado de materiales de un presupuesto). */
+  receta?: Array<{ materialId: string; cantidad: string }>;
 }
 
 export interface ObservacionCatalogo {

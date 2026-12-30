@@ -7,7 +7,7 @@ import { useEmpresa } from '@/lib/modulos';
 import type { EstadoProyecto, ModoIvaProyecto, Moneda, ProyectoDetalle } from '@/lib/tipos';
 import { useApi } from '@/lib/useApi';
 import { EditorPlan } from './EditorPlan';
-import { hitosParaEnviar, sumaHitos, type HitoEditable } from './plan';
+import { hitosParaEnviar, reescalar, sumaHitos, type HitoEditable } from './plan';
 
 /** Después de cualquier cambio: el proyecto, el listado y todo lo que muestra saldos. */
 function useAlGuardar(id: string, onCerrar: () => void) {
@@ -273,7 +273,15 @@ export function PlanModal({ proyecto, onCerrar }: { proyecto: ProyectoDetalle; o
         }}
       >
         <Campo etiqueta="Monto acordado" ayuda="Si ya hubo cobros, sumá lo nuevo como adicional.">
-          <EntradaNumero value={montoAcordado} onValueChange={setMontoAcordado} sinNegativos />
+          <EntradaNumero
+            value={montoAcordado}
+            onValueChange={(v) => {
+              // Los pagos sin cobros mantienen su porcentaje.
+              setHitos((hs) => reescalar(hs, montoAcordado, v));
+              setMontoAcordado(v);
+            }}
+            sinNegativos
+          />
         </Campo>
         {montoAcordado && <EditorPlan hitos={hitos} onCambiar={setHitos} montoAcordado={montoAcordado} moneda={proyecto.moneda} />}
         <AlertaError error={guardar.error} />
